@@ -30,7 +30,11 @@ RUN apt-get update \
     # Purge the -dev headers but keep the runtime libraries they pulled in.
     && apt-get purge -y libicu-dev libzip-dev libonig-dev \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* /tmp/pear
+    && rm -rf /var/lib/apt/lists/* /tmp/pear \
+    # The checkout is read-only to us and its owner is whatever the CI runner
+    # happens to be (uid 1000 locally, 1001 on GitHub, root on Bitbucket), so
+    # git must not refuse to inspect the repository it did not create.
+    && git config --system --add safe.directory /var/www/html
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
@@ -65,6 +69,21 @@ RUN pecl install xdebug \
 COPY docker/xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint
+
+# The directories the container writes to are named volumes (see compose.yml),
+# and Docker seeds an empty volume from the image, ownership included. Creating
+# them here as "app" is what makes the volumes writable without touching the
+# ownership of the checkout itself.
+RUN mkdir -p \
+        vendor \
+        node_modules \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache \
+        public/build \
+    && chown -R app:app vendor node_modules storage bootstrap/cache public/build
 
 ENV APP_ENV=local
 

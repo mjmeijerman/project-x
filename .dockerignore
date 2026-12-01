@@ -1,9 +1,12 @@
-# Build context hygiene: only what the image needs.
+# Build context hygiene: only what the image needs. Everything below is
+# development tooling; none of it belongs in the image that ships.
 .git
 .gitignore
+.gitattributes
 .github
+.editorconfig
 .worktrees
-.e2e
+e2e
 docs
 deploy
 tests
@@ -11,8 +14,13 @@ Makefile
 README.md
 AGENTS.md
 bitbucket-pipelines.yml
+.dockerignore
+phpunit.xml
+.phpunit.cache
 phpstan.neon
 pint.json
+playwright-report
+test-results
 
 # Local state
 .env

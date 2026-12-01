@@ -9,13 +9,16 @@ DC := $(COMPOSE) exec -T app
 IMAGE := credentia/app
 
 .DEFAULT_GOAL := help
-.PHONY: help up down build restart sh logs ps test lint stan arch assets install image ci migrate fresh queue
+.PHONY: help env up down build restart sh logs ps test lint stan arch assets install image smoke ci migrate fresh queue
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-up: ## Start the local stack (builds the dev image when needed)
-	$(COMPOSE) up -d --build
+env: ## Create .env from .env.example when it is missing (best effort)
+	@test -f .env || { cp .env.example .env 2>/dev/null && echo "env: created .env from .env.example" || echo "env: checkout is read-only; the compose environment is used instead (tests will log a phpdotenv warning about the missing .env)" >&2; }
+
+up: env ## Start the local stack (builds the dev image when needed)
+	$(COMPOSE) up -d --build --wait --wait-timeout 300
 	@$(COMPOSE) ps
 
 down: ## Stop the local stack
@@ -55,7 +58,10 @@ assets: ## Build the frontend assets with Vite
 image: ## Build the production image
 	docker build -f docker/Dockerfile --target prod -t $(IMAGE):prod .
 
-ci: up install lint stan test assets image ## The quality gate: identical locally and in CI
+smoke: ## Boot the production image and check that /up answers 200
+	./docker/smoke-prod.sh $(IMAGE):prod
+
+ci: up install lint stan test assets image smoke ## The quality gate: identical locally and in CI
 
 migrate: ## Run the database migrations
 	$(DC) php artisan migrate --force

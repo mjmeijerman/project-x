@@ -47,13 +47,15 @@ wait_for_redis() {
 
 cd "${APP_ROOT}"
 
-if [ "${APP_ENV:-local}" != "production" ] && [ ! -d vendor ]; then
+if [ "${APP_ENV:-local}" != "production" ] && [ ! -f vendor/autoload.php ]; then
     composer install --no-interaction --prefer-dist --no-progress
 fi
 
 # Local convenience only: in production APP_KEY comes from the deployment
 # environment and a missing one must fail loudly instead of being invented.
-if [ "${APP_ENV:-local}" != "production" ]; then
+# A checkout the container cannot write to (CI) simply keeps the environment
+# variables compose provides instead of a .env file.
+if [ "${APP_ENV:-local}" != "production" ] && [ -w . ]; then
     if [ ! -f .env ] && [ -f .env.example ]; then
         cp .env.example .env
     fi
@@ -63,9 +65,13 @@ if [ "${APP_ENV:-local}" != "production" ]; then
     fi
 fi
 
+# The production smoke test in "make smoke" boots this image without MariaDB or
+# Redis, because /up has to answer on a fresh container. Deployments keep the wait.
 if [ "${APP_ENV:-local}" = "production" ]; then
-    wait_for_database
-    wait_for_redis
+    if [ "${WAIT_FOR_SERVICES:-true}" = "true" ]; then
+        wait_for_database
+        wait_for_redis
+    fi
     php artisan config:cache --no-interaction
     php artisan route:cache --no-interaction
     php artisan view:cache --no-interaction
@@ -74,6 +80,7 @@ if [ "${APP_ENV:-local}" = "production" ]; then
         php artisan migrate --force --no-interaction
     fi
 else
+    # Migrations only touch MariaDB, so a read-only checkout is fine here.
     wait_for_database
     wait_for_redis
     php artisan migrate --force --no-interaction || echo "entrypoint: migrations skipped" >&2

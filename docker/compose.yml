@@ -14,8 +14,10 @@ x-app: &app
       UID: ${UID:-1000}
       GID: ${GID:-1000}
   image: credentia/app:dev
-  # The application reads its own .env from the bind mount; passing it through
-  # env_file as well would freeze the values at container creation time.
+  # Configuration comes from here rather than from env_file: env_file freezes the
+  # values at container creation time. A .env in the checkout is a convenience for
+  # a developer and stays optional, because a CI checkout is read-only to the
+  # container user (see the volumes below).
   environment:
     APP_ENV: local
     DB_CONNECTION: mysql
@@ -31,7 +33,17 @@ x-app: &app
     QUEUE_CONNECTION: redis
     XDEBUG_MODE: ${XDEBUG_MODE:-develop}
   volumes:
+    # The checkout is mounted for reading. Everything the application writes goes
+    # to a named volume instead: the checkout belongs to whoever ran git (uid 1000
+    # on a laptop, 1001 on GitHub, root on Bitbucket) and the container must not
+    # depend on that. Docker seeds an empty volume from the image, so ownership
+    # arrives from the "chown" in the dev stage of the Dockerfile.
     - ..:/var/www/html
+    - vendor:/var/www/html/vendor
+    - node_modules:/var/www/html/node_modules
+    - storage:/var/www/html/storage
+    - bootstrap-cache:/var/www/html/bootstrap/cache
+    - public-build:/var/www/html/public/build
   restart: unless-stopped
 
 services:
@@ -93,11 +105,14 @@ services:
       - mariadb-data:/var/lib/mysql
       - ./mariadb-init.sql:/docker-entrypoint-initdb.d/10-testing-database.sql:ro
     healthcheck:
+      # Generous on purpose: a fresh volume has to initialise before the server
+      # answers, and a CI runner is slower than a laptop. A flaky healthcheck is
+      # a flaky quality gate.
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 5s
+      interval: 3s
       timeout: 5s
-      retries: 20
-      start_period: 20s
+      retries: 60
+      start_period: 60s
     restart: unless-stopped
 
   redis:
@@ -121,6 +136,7 @@ services:
     volumes:
       - ..:/var/www/html
       - node_modules:/var/www/html/node_modules
+      - public-build:/var/www/html/public/build
     ports:
       - "5173:5173"
     profiles: ["dev"]
@@ -129,4 +145,8 @@ services:
 volumes:
   mariadb-data:
   redis-data:
+  vendor:
   node_modules:
+  storage:
+  bootstrap-cache:
+  public-build:
