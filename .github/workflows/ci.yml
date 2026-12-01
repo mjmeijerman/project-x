@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start the stack
+        # Same compose file as local development, so CI runs what a developer
+        # runs: the MariaDB and Redis containers are the services for the tests.
+        run: docker compose -f docker/compose.yml up -d --build
+
+      - name: Install dependencies
+        run: make install
+
+      - name: Pint
+        run: make lint
+
+      - name: Larastan level 8
+        run: make stan
+
+      - name: Pest (unit, integration, functional, arch)
+        run: make test
+
+      - name: Frontend build
+        run: make assets
+
+      - name: Production image
+        run: make image
+
+      # Playwright browser flows are added in PR 6 and run here, against the
+      # same stack.
+
+      - name: Container status
+        if: always()
+        run: docker compose -f docker/compose.yml ps
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f docker/compose.yml logs --tail=200

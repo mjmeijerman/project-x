@@ -1,0 +1,35 @@
+# The same quality gate as .github/workflows/ci.yml, expressed for Bitbucket
+# Pipelines: identical steps, identical compose stack. The gate is portable
+# because it lives in the Makefile, not in the CI configuration.
+
+image: docker:27-cli
+
+services:
+  - docker:27-dind
+
+options:
+  size: 2x
+
+variables:
+  DOCKER_HOST: tcp://localhost:2375
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_BUILDKIT: "1"
+
+pipelines:
+  default:
+    - step:
+        name: quality gate
+        caches:
+          - docker
+        script:
+          - apk add --no-cache make git
+          - docker compose -f docker/compose.yml up -d --build
+          - make install
+          - make lint
+          - make stan
+          - make test
+          - make assets
+          - make image
+        after-script:
+          - docker compose -f docker/compose.yml ps || true
+          - docker compose -f docker/compose.yml logs --tail=200 || true
