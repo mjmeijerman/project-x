@@ -10,6 +10,9 @@ wordt.
 - Container publiceert op `127.0.0.1:8095`, nginx op de host proxyt met TLS
 - MariaDB draait op de host, bereikbaar vanaf de container via `172.17.0.1`
 - Redis in de stack, Horizon voor queue-beheer
+- nginx serveert in productie nog geen statische assets (`public/build`): die
+  container heeft de broncode niet in huis. In PR 7 komt daar een volume dat app
+  en nginx delen.
 
 ## Deploy
 

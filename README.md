@@ -10,7 +10,7 @@ architectuurregels en de lege bounded contexts. Nog geen domeinlogica.
 ## Quickstart
 
 ```sh
-make up                    # stack bouwen en starten (app, nginx, MariaDB, Redis, Horizon, Vite)
+make up                    # maakt .env aan en start de stack (app, nginx, MariaDB, Redis, Horizon, Vite)
 make migrate               # database-migraties
 curl localhost:8080/up     # -> 200
 ```
@@ -22,6 +22,7 @@ kwaliteitspoort.
 
 | Target | Wat het doet |
 |---|---|
+| `make env` | `.env` aanmaken uit `.env.example` als hij nog niet bestaat |
 | `make up` | Stack bouwen en starten |
 | `make down` | Stack stoppen |
 | `make sh` | Shell in de app-container |
@@ -34,6 +35,7 @@ kwaliteitspoort.
 | `make stan` | Larastan level 8 |
 | `make assets` | Frontend bouwen met Vite |
 | `make image` | Productie-image bouwen |
+| `make smoke` | Productie-image starten en `GET /up` controleren |
 | `make ci` | De kwaliteitspoort: alles hierboven, in volgorde |
 | `make queue` | Queue-worker in de voorgrond |
 
@@ -89,6 +91,17 @@ Playwright volgen in een latere PR.
 ## Kwaliteitspoort
 
 `make ci` draait Pint, Larastan level 8 zonder baseline, alle vier de Pest-suites,
-`npm run build` en de productie-image. Dezelfde stappen staan in
-`.github/workflows/ci.yml` en in `bitbucket-pipelines.yml`, zodat de poort
-overdraagbaar is tussen GitHub en Bitbucket.
+`npm run build`, de productie-image en een rooktest die die image echt start en
+`GET /up` op 200 controleert. Dezelfde stappen staan in
+`.github/workflows/ci.yml` en in `bitbucket-pipelines.yml`; beide roepen alleen
+`make ci` aan, zodat de poort overdraagbaar is tussen GitHub en Bitbucket.
+
+## Waar schrijft de container?
+
+De checkout wordt alleen gelezen. Alles wat de applicatie schrijft gaat naar
+named volumes: `vendor`, `node_modules`, `storage`, `bootstrap/cache` en
+`public/build`. Daardoor maakt het niet uit van wie de checkout is — uid 1000 op
+deze machine, 1001 op een GitHub-runner, root in een Bitbucket-pipeline — en
+draait `make ci` overal hetzelfde. Een gevolg: `storage/logs/laravel.log` staat
+niet meer in je checkout; gebruik `make sh` en `tail -f storage/logs/laravel.log`,
+of `make logs` voor de containeruitvoer.
