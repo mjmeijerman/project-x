@@ -1,0 +1,93 @@
+name: credentia
+
+# Production stack for vps1. MariaDB runs on the host and is reached over the
+# docker bridge (172.17.0.1); the app publishes on 127.0.0.1 only, nginx on the
+# host proxies to that port.
+#
+# Filled in further and deployed in PR 7; here it exists so that
+# "docker compose -f deploy/docker-compose.prod.yml config" can be validated.
+
+x-prod: &prod
+  image: credentia/app:${IMAGE_TAG:-latest}
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+    target: prod
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    APP_ENV: production
+    APP_DEBUG: "false"
+    DB_CONNECTION: mysql
+    DB_HOST: ${DB_HOST:-172.17.0.1}
+    DB_PORT: ${DB_PORT:-3306}
+    DB_DATABASE: ${DB_DATABASE:-credentia}
+    DB_USERNAME: ${DB_USERNAME:-credentia_app}
+    DB_PASSWORD: ${DB_PASSWORD:-}
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    CACHE_STORE: redis
+    SESSION_DRIVER: redis
+    QUEUE_CONNECTION: redis
+    RUN_MIGRATIONS: "false"
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *prod
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:8095:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  horizon:
+    <<: *prod
+    command: ["php", "artisan", "horizon"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *prod
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  redis-data:
