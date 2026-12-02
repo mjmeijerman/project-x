@@ -37,6 +37,11 @@ make up APP_PORT=8081 MARIADB_PORT=3308 REDIS_PORT=6381 VITE_PORT=5174
 `make fresh` dropt elke tabel in de ontwikkeldatabase en weigert daarom zonder
 `FRESH=yes`.
 
+De dev-image heeft één tag (`credentia/app:dev`) voor alle checkouts. Bouw je in
+checkout B een image, dan start `make restart` in A de code van B; `make down &&
+make up` in A bouwt de eigen checkout weer. Een tag per project zou het image dat
+CI vooraf bouwt niet meer laten matchen, dus dat is een aparte PR.
+
 ## Make-targets
 
 | Target | Wat het doet |
@@ -50,12 +55,13 @@ make up APP_PORT=8081 MARIADB_PORT=3308 REDIS_PORT=6381 VITE_PORT=5174
 | `make fresh` | Alle tabellen droppen en opnieuw migreren (`FRESH=yes`) |
 | `make install` | Composer- en Node-dependencies installeren |
 | `make test` | Alle Pest-suites, in een eigen teststack |
-| `make test-up` | Teststack starten en de PHP-dependencies installeren |
+| `make test-up` | Teststack starten en de dependencies installeren |
 | `make test-down` | Teststack, database en volumes verwijderen |
 | `make lint` | Pint (code style) controleren |
 | `make stan` | Larastan level 8 |
 | `make assets` | Frontend bouwen met Vite |
 | `make image` | Productie-image bouwen |
+| `make dev-image` | Dev-image bouwen (doet de kwaliteitspoort ook) |
 | `make smoke` | Productie-image starten en `GET /up` controleren |
 | `make ci` | De kwaliteitspoort: alles hierboven, in volgorde |
 | `make queue` | Queue-worker in de voorgrond |

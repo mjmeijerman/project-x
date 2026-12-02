@@ -43,7 +43,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest lint stan arch assets install image smoke ci migrate fresh queue
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest lint stan arch assets install image dev-image smoke ci migrate fresh queue
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -80,18 +80,23 @@ install: ## Install Composer and Node dependencies inside the container
 # The test stack: own compose project, own MariaDB, no published ports. Its
 # volumes belong to that project too, so `make test` cannot touch the vendor/,
 # storage/ or database of the stack the browser is talking to. The costs are
-# honest: a cold test stack installs the PHP dependencies once (~40 s), and the
-# stack is thrown away afterwards so nothing is left behind.
+# honest: a cold test stack installs both dependency sets once (Composer and npm,
+# ~1 min), and the stack is thrown away afterwards so nothing is left behind.
+#
+# Both sets, because every gate step that needs a dependency runs here: the suites
+# need vendor/, the asset build needs node_modules/. Installing them in the dev
+# stack only was the bug that made `make ci` fail with `vite: not found`.
 #
 # The image is built only when it is missing. `docker compose build` would bypass
 # the buildx builder CI created, so a forced build here would be cold on every run
 # (the PR #2 lesson: a compose build step with 0 CACHED lines); CI loads
-# credentia/app:dev before this runs, and on a laptop `make up` (or this guard)
-# builds it once.
+# credentia/app:dev before this runs, and on a laptop `make ci` builds it with
+# `make dev-image`.
 test-up: ## Start the test stack and install its dependencies
 	@docker image inspect $(IMAGE):dev >/dev/null 2>&1 || $(TEST_COMPOSE) build app
 	$(TEST_COMPOSE) up -d --no-build --wait --wait-timeout 300
 	$(TEST_DC) composer install --no-interaction --prefer-dist --no-progress
+	$(TEST_DC) npm ci --no-audit --no-fund
 
 test-down: ## Remove the test stack, its database and its volumes
 	$(TEST_COMPOSE) down -v --remove-orphans
@@ -118,13 +123,21 @@ assets: ## Build the frontend assets with Vite
 image: ## Build the production image
 	docker buildx build --load -f docker/Dockerfile --target prod -t $(IMAGE):prod .
 
+dev-image: ## Build the dev image with buildx (the gate builds it too)
+	docker buildx build --load -f docker/Dockerfile --target dev -t $(IMAGE):dev .
+
 smoke: ## Boot the production image and check that /up answers 200
 	./docker/smoke-prod.sh $(IMAGE):prod
 
 # The gate runs on the test stack from start to finish, so running it while the
 # development stack is open in the browser changes nothing there. A failing step
 # leaves the test stack up to look at (`make test-logs`); `make test-down` removes it.
+#
+# `dev-image` comes first: the gate is also the thing that proves the dev target of
+# docker/Dockerfile still builds, and buildx is the builder whose cache works (the
+# test stack only builds an image when none exists).
 ci: ## The quality gate: identical locally and in CI, on the test stack
+	@$(MAKE) --no-print-directory dev-image
 	@$(MAKE) --no-print-directory test-up
 	@$(MAKE) --no-print-directory lint STACK=test
 	@$(MAKE) --no-print-directory stan STACK=test
