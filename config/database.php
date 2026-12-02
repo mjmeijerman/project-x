@@ -34,6 +34,14 @@ return [
 
     'connections' => [
 
+        /*
+        | Each bounded context owns its schema and its credentials; there is no
+        | foreign key across schemas and no Eloquent model shared between them
+        | (ADR-0004). The local stack points all of them at one database so a
+        | single `make migrate` creates everything; a production instance sets
+        | one schema per context.
+        */
+
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
@@ -75,6 +83,60 @@ return [
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
+        'catalog' => [
+            'driver' => 'mysql',
+            'host' => env('CATALOG_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('CATALOG_DB_PORT', env('DB_PORT', '3306')),
+            'database' => env('CATALOG_DB_DATABASE', env('DB_DATABASE', 'laravel').'_catalog'),
+            'username' => env('CATALOG_DB_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('CATALOG_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
+        'enrollment' => [
+            'driver' => 'mysql',
+            'host' => env('ENROLLMENT_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('ENROLLMENT_DB_PORT', env('DB_PORT', '3306')),
+            'database' => env('ENROLLMENT_DB_DATABASE', env('DB_DATABASE', 'laravel').'_enrollment'),
+            'username' => env('ENROLLMENT_DB_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('ENROLLMENT_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
+        'certification' => [
+            'driver' => 'mysql',
+            'host' => env('CERTIFICATION_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('CERTIFICATION_DB_PORT', env('DB_PORT', '3306')),
+            'database' => env('CERTIFICATION_DB_DATABASE', env('DB_DATABASE', 'laravel').'_certification'),
+            'username' => env('CERTIFICATION_DB_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('CERTIFICATION_DB_PASSWORD', env('DB_PASSWORD', '')),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
             'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
             'prefix' => '',

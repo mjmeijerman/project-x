@@ -38,6 +38,14 @@
         <env name="DB_DATABASE" value="credentia_testing" force="true"/>
         <env name="DB_USERNAME" value="credentia" force="true"/>
         <env name="DB_PASSWORD" value="credentia" force="true"/>
+        <!--
+            Each bounded context owns a schema in production (ADR-0004). The test
+            database is one schema for all of them: a suite that needs two schemas
+            proves less about the code than it costs to run.
+        -->
+        <env name="CATALOG_DB_DATABASE" value="credentia_testing" force="true"/>
+        <env name="ENROLLMENT_DB_DATABASE" value="credentia_testing" force="true"/>
+        <env name="CERTIFICATION_DB_DATABASE" value="credentia_testing" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
