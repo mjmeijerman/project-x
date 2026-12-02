@@ -20,6 +20,9 @@ use Tests\Support\RecordingEventDispatcher;
 
 beforeEach(function (): void {
     emptyEnrollmentSchema();
+    emptyCatalogSchema();
+
+    seedCourseCurriculum(uuid(3), [uuid(10)]);
 });
 
 function enrolOneLessonCourse(): string
@@ -28,7 +31,6 @@ function enrolOneLessonCourse(): string
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'course_id' => uuid(3)->toString(),
-            'curriculum' => [uuid(10)->toString()],
         ])
         ->assertStatus(201);
 
@@ -81,11 +83,12 @@ it('answers 409 when the lesson is not in the curriculum', function (): void {
 });
 
 it('answers 409 when the same lesson is completed twice', function (): void {
+    seedCourseCurriculum(uuid(3), [uuid(10), uuid(11)]);
+
     $response = $this->actingAs(User::factory()->create())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'course_id' => uuid(3)->toString(),
-            'curriculum' => [uuid(10)->toString(), uuid(11)->toString()],
         ])
         ->assertStatus(201);
 
@@ -100,15 +103,17 @@ it('answers 409 when the same lesson is completed twice', function (): void {
 });
 
 it('answers 409 when the prerequisites of the lesson are not met', function (): void {
+    // The prerequisite is Catalog's, projected into Enrollment: the request no longer
+    // has any say in it.
+    seedCourseCurriculum(uuid(4), [uuid(10), uuid(11)], [[
+        'lesson_id' => uuid(11)->toString(),
+        'required_lesson_ids' => [uuid(10)->toString()],
+    ]]);
+
     $response = $this->actingAs(User::factory()->create())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
-            'course_id' => uuid(3)->toString(),
-            'curriculum' => [uuid(10)->toString(), uuid(11)->toString()],
-            'prerequisites' => [[
-                'lesson_id' => uuid(11)->toString(),
-                'required_lesson_ids' => [uuid(10)->toString()],
-            ]],
+            'course_id' => uuid(4)->toString(),
         ])
         ->assertStatus(201);
 

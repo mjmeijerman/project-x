@@ -47,7 +47,54 @@ function at(string $moment): DateTimeImmutable
  */
 function emptyEnrollmentSchema(): void
 {
-    foreach (['outbox_messages', 'processed_events', 'enrollment_progress', 'enrollments'] as $table) {
+    foreach (['course_curriculum', 'outbox_messages', 'processed_events', 'enrollment_progress', 'enrollments'] as $table) {
         DB::connection('enrollment')->table($table)->delete();
     }
+}
+
+/**
+ * Empties the catalog context's own tables, outbox included.
+ */
+function emptyCatalogSchema(): void
+{
+    foreach (['catalog_outbox_messages', 'course_prerequisites', 'course_lessons', 'courses'] as $table) {
+        DB::connection('catalog')->table($table)->delete();
+    }
+}
+
+/**
+ * Puts a course in Enrollment's curriculum projection the way a relayed Catalog fact
+ * would, for the tests that are about Enrollment and not about the relay.
+ *
+ * @param  list<Id>  $lessons
+ * @param  list<array{lesson_id: string, required_lesson_ids: list<string>}>  $prerequisites
+ */
+function seedCourseCurriculum(
+    Id $courseId,
+    array $lessons,
+    array $prerequisites = [],
+    string $status = 'published',
+    int $version = 1,
+): void {
+    $rows = [];
+
+    foreach (array_values($lessons) as $index => $lessonId) {
+        $rows[] = [
+            'lesson_id' => $lessonId->toString(),
+            'title' => sprintf('Lesson %d', $index + 1),
+            'position' => $index + 1,
+        ];
+    }
+
+    DB::connection('enrollment')->table('course_curriculum')->updateOrInsert(
+        ['course_id' => $courseId->toString()],
+        [
+            'version' => $version,
+            'status' => $status,
+            'lessons' => json_encode($rows, JSON_THROW_ON_ERROR),
+            'prerequisites' => json_encode($prerequisites, JSON_THROW_ON_ERROR),
+            'source_event_id' => uuid(900)->toString(),
+            'updated_at' => '2026-01-01 09:00:00',
+        ],
+    );
 }
