@@ -224,10 +224,14 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           done
 
+      # Through the Makefile, not a bare `docker compose`: the Makefile sets
+      # COMPOSE_PROJECT_NAME from the checkout directory, so a raw `docker compose ps` asks
+      # Docker about a project called `project-x` and prints nothing while the containers live
+      # under `credentia-project-x`. That is why run 46895476990 failed with an empty log step.
       - name: Container status
         if: always()
-        run: docker compose -f docker/compose.yml ps
+        run: make ps
 
       - name: Logs
         if: failure()
-        run: docker compose -f docker/compose.yml logs --tail=200
+        run: make logs
