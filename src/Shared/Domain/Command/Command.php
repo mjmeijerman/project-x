@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Command;
+namespace Vakproef\Shared\Domain\Command;
 
 /**
  * A request to change one aggregate.

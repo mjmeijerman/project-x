@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Application\Translation\ShippedTranslations;
-use Credentia\Shared\Domain\Exception\InvalidTranslationKey;
-use Credentia\Shared\Domain\Translation\Locale;
-use Credentia\Shared\Domain\Translation\TranslationKey;
-use Credentia\Shared\Infrastructure\Translation\DatabaseTranslationOverrides;
-use Credentia\Shared\Infrastructure\Translation\TranslationCache;
-use Credentia\Shared\Infrastructure\Translation\TranslationOverrideWriter;
-use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
+use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Domain\Exception\InvalidTranslationKey;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\TranslationKey;
+use Vakproef\Shared\Infrastructure\Translation\DatabaseTranslationOverrides;
+use Vakproef\Shared\Infrastructure\Translation\TranslationCache;
+use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
@@ -24,7 +24,7 @@ beforeEach(function (): void {
 });
 
 it('ships a key for every entry in the lang files', function (): void {
-    expect(Artisan::call('credentia:translations:sync'))->toBe(0);
+    expect(Artisan::call('vakproef:translations:sync'))->toBe(0);
 
     $shipped = app(ShippedTranslations::class)->forLocale(Locale::fromString('nl'));
 
@@ -46,7 +46,7 @@ it('stores an override and busts the cache that served the old value', function 
     $overrides = app(DatabaseTranslationOverrides::class);
     $cache = app(TranslationCache::class);
 
-    expect(Artisan::call('credentia:translations:sync'))->toBe(0);
+    expect(Artisan::call('vakproef:translations:sync'))->toBe(0);
 
     expect($overrides->forLocale(Locale::fromString('nl')))->not->toHaveKey('enrollment.title');
 
@@ -88,11 +88,11 @@ it('refuses to write a key the lang files do not ship', function (): void {
 });
 
 it('deletes a row whose key the lang files no longer ship', function (): void {
-    expect(Artisan::call('credentia:translations:sync'))->toBe(0);
+    expect(Artisan::call('vakproef:translations:sync'))->toBe(0);
 
     TranslationRecord::query()->create(['locale' => 'nl', 'key' => 'gone.key', 'value' => 'Weg']);
 
-    expect(Artisan::call('credentia:translations:sync'))->toBe(0)
+    expect(Artisan::call('vakproef:translations:sync'))->toBe(0)
         ->and(Artisan::output())->toContain('1 stale row(s) removed.');
 
     expect(TranslationRecord::query()->where('key', 'gone.key')->exists())->toBeFalse();

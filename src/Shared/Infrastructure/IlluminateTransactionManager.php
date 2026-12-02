@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure;
+namespace Vakproef\Shared\Infrastructure;
 
-use Credentia\Shared\Application\TransactionManager;
+use Vakproef\Shared\Application\TransactionManager;
 use Illuminate\Database\DatabaseManager;
 
 /**

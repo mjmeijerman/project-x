@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Console;
+namespace Vakproef\Shared\Infrastructure\Console;
 
 use App\Models\AdminUser;
 use Illuminate\Console\Command;
@@ -22,7 +22,7 @@ final class CreateDevAdminCommand extends Command
 
     public const PASSWORD = 'admin';
 
-    protected $signature = 'credentia:dev-admin {--check : Report whether the demo admin exists, and fail when it does not}';
+    protected $signature = 'vakproef:dev-admin {--check : Report whether the demo admin exists, and fail when it does not}';
 
     protected $description = 'Create the demo admin of a local or testing stack, and refuse anywhere else';
 

@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Application\Command;
+namespace Vakproef\Certification\Application\Command;
 
-use Credentia\Certification\Application\CourseTitles;
-use Credentia\Certification\Application\EventLedger;
-use Credentia\Certification\Domain\Certificate;
-use Credentia\Certification\Domain\CertificateNumbers;
-use Credentia\Certification\Domain\CertificateRepository;
-use Credentia\Certification\Domain\Exception\CertificateAlreadyIssued;
-use Credentia\Shared\Application\CommandHandler;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Application\Exception\UnexpectedCommand;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Application\TransactionManager;
-use Credentia\Shared\Domain\Clock;
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Application\CourseTitles;
+use Vakproef\Certification\Application\EventLedger;
+use Vakproef\Certification\Domain\Certificate;
+use Vakproef\Certification\Domain\CertificateNumbers;
+use Vakproef\Certification\Domain\CertificateRepository;
+use Vakproef\Certification\Domain\Exception\CertificateAlreadyIssued;
+use Vakproef\Shared\Application\CommandHandler;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Application\Exception\UnexpectedCommand;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Writes the certificate, its outbox row and its dedupe row in one transaction.

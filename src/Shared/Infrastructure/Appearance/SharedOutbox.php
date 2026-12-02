@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Appearance;
+namespace Vakproef\Shared\Infrastructure\Appearance;
 
-use Credentia\Shared\Application\CorrelationContext;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * Outbox in the shared schema, written inside the caller's transaction.

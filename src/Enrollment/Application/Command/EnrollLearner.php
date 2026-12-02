@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application\Command;
+namespace Vakproef\Enrollment\Application\Command;
 
-use Credentia\Enrollment\Domain\LearnerName;
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Domain\LearnerName;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Dispatched by the listener on EnrollmentRequested, and by nothing else.

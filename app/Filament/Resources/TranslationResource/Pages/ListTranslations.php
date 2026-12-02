@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\TranslationResource\Pages;
 
 use App\Filament\Resources\TranslationResource;
-use Credentia\Shared\Infrastructure\Translation\TranslationIndex;
+use Vakproef\Shared\Infrastructure\Translation\TranslationIndex;
 use Filament\Resources\Pages\ListRecords;
 
 final class ListTranslations extends ListRecords

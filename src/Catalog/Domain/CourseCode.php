@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain;
+namespace Vakproef\Catalog\Domain;
 
-use Credentia\Catalog\Domain\Exception\InvalidCourseCode;
+use Vakproef\Catalog\Domain\Exception\InvalidCourseCode;
 
 /**
  * The short code an administrator recognises a course by, e.g. "BLS-2026".

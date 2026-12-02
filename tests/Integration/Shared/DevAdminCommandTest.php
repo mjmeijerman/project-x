@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AdminUser;
-use Credentia\Shared\Infrastructure\Console\CreateDevAdminCommand;
+use Vakproef\Shared\Infrastructure\Console\CreateDevAdminCommand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 
@@ -19,7 +19,7 @@ beforeEach(function (): void {
 });
 
 it('creates the demo admin and reports it', function (): void {
-    expect(Artisan::call('credentia:dev-admin'))->toBe(0)
+    expect(Artisan::call('vakproef:dev-admin'))->toBe(0)
         ->and(Artisan::output())->toContain('created');
 
     $admin = AdminUser::query()->where('email', CreateDevAdminCommand::EMAIL)->firstOrFail();
@@ -34,7 +34,7 @@ it('creates the demo admin only once, so a changed password survives a restart',
         'password' => 'een-heel-ander-wachtwoord',
     ]);
 
-    expect(Artisan::call('credentia:dev-admin'))->toBe(0)
+    expect(Artisan::call('vakproef:dev-admin'))->toBe(0)
         ->and(Artisan::output())->toContain('left untouched');
 
     $admin = AdminUser::query()->where('email', CreateDevAdminCommand::EMAIL)->sole();
@@ -44,17 +44,17 @@ it('creates the demo admin only once, so a changed password survives a restart',
 });
 
 it('answers whether the demo admin exists, for the from-empty check', function (): void {
-    expect(Artisan::call('credentia:dev-admin', ['--check' => true]))->toBe(1);
+    expect(Artisan::call('vakproef:dev-admin', ['--check' => true]))->toBe(1);
 
-    Artisan::call('credentia:dev-admin');
+    Artisan::call('vakproef:dev-admin');
 
-    expect(Artisan::call('credentia:dev-admin', ['--check' => true]))->toBe(0);
+    expect(Artisan::call('vakproef:dev-admin', ['--check' => true]))->toBe(0);
 });
 
 it('refuses to create the demo admin anywhere real people sign in', function (string $environment): void {
     app()->detectEnvironment(fn (): string => $environment);
 
-    expect(Artisan::call('credentia:dev-admin'))->toBe(1)
+    expect(Artisan::call('vakproef:dev-admin'))->toBe(1)
         ->and(Artisan::output())->toContain('Refusing');
 
     expect(AdminUser::query()->count())->toBe(0);

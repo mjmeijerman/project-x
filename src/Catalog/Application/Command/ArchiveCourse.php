@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Application\Command;
+namespace Vakproef\Catalog\Application\Command;
 
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Dispatched by the listener on CourseArchivalRequested, and by nothing else.

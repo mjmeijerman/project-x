@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\CertificateResource\Pages\ListCertificates;
-use Credentia\Certification\Infrastructure\Persistence\CertificateRecord;
+use Vakproef\Certification\Infrastructure\Persistence\CertificateRecord;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;

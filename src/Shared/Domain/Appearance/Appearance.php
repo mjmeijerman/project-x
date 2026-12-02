@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Appearance;
+namespace Vakproef\Shared\Domain\Appearance;
 
-use Credentia\Shared\Domain\Event\AppearanceChanged;
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Exception\InvalidTheme;
-use Credentia\Shared\Domain\Id;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Event\AppearanceChanged;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Exception\InvalidTheme;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /**
  * The appearance of one instance: the token set an admin saved, and the logo that

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Console;
+namespace Vakproef\Shared\Infrastructure\Console;
 
 use App\Models\AdminUser;
 use Illuminate\Console\Command;
@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  */
 final class CreateAdminCommand extends Command
 {
-    protected $signature = 'credentia:admin {email : The address the admin signs in with} {--name= : The display name} {--password= : Set a password instead of generating one}';
+    protected $signature = 'vakproef:admin {email : The address the admin signs in with} {--name= : The display name} {--password= : Set a password instead of generating one}';
 
     protected $description = 'Create or update an admin user for the panel';
 

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain;
+namespace Vakproef\Catalog\Domain;
 
-use Credentia\Catalog\Domain\Event\CourseArchived;
-use Credentia\Catalog\Domain\Event\CourseDrafted;
-use Credentia\Catalog\Domain\Event\CoursePublished;
-use Credentia\Catalog\Domain\Event\LessonAdded;
-use Credentia\Catalog\Domain\Exception\ArchivedCourseCannotBeEdited;
-use Credentia\Catalog\Domain\Exception\CourseAlreadyArchived;
-use Credentia\Catalog\Domain\Exception\CourseAlreadyPublished;
-use Credentia\Catalog\Domain\Exception\CourseCannotBePublishedWithoutLessons;
-use Credentia\Catalog\Domain\Exception\InvalidCourseTitle;
-use Credentia\Catalog\Domain\Exception\PublishedCourseCannotBeEdited;
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Domain\Event\CourseArchived;
+use Vakproef\Catalog\Domain\Event\CourseDrafted;
+use Vakproef\Catalog\Domain\Event\CoursePublished;
+use Vakproef\Catalog\Domain\Event\LessonAdded;
+use Vakproef\Catalog\Domain\Exception\ArchivedCourseCannotBeEdited;
+use Vakproef\Catalog\Domain\Exception\CourseAlreadyArchived;
+use Vakproef\Catalog\Domain\Exception\CourseAlreadyPublished;
+use Vakproef\Catalog\Domain\Exception\CourseCannotBePublishedWithoutLessons;
+use Vakproef\Catalog\Domain\Exception\InvalidCourseTitle;
+use Vakproef\Catalog\Domain\Exception\PublishedCourseCannotBeEdited;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * A course and its curriculum.

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Translation;
+namespace Vakproef\Shared\Infrastructure\Translation;
 
-use Credentia\Shared\Application\Translation\TranslationOverrides;
-use Credentia\Shared\Application\Translation\TranslationResolver;
-use Credentia\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Application\Translation\TranslationOverrides;
+use Vakproef\Shared\Application\Translation\TranslationResolver;
+use Vakproef\Shared\Domain\Translation\Locale;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Translation\Translator as BaseTranslator;
 

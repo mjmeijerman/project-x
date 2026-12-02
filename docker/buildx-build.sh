@@ -28,7 +28,7 @@ shift 2
 # ${XDG_CACHE_HOME:-$HOME/.cache} and not the checkout: a cache inside the working
 # tree would be rebuilt from scratch with every `git worktree add`, and it would have
 # to be git-ignored, which is one more thing to get wrong.
-CACHE_DIR="${BUILDX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/credentia/buildx}"
+CACHE_DIR="${BUILDX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/vakproef/buildx}"
 
 DRIVER="$(docker buildx inspect 2>/dev/null | awk '/^Driver:/{print $2; exit}' || true)"
 

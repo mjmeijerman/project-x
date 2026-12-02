@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Instance;
+namespace Vakproef\Shared\Domain\Instance;
 
-use Credentia\Shared\Domain\Exception\UnknownInstance;
-use Credentia\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Exception\UnknownInstance;
+use Vakproef\Shared\Domain\Translation\Locale;
 
 /**
  * Which customer this deployment serves.

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Persistence;
+namespace Vakproef\Certification\Infrastructure\Persistence;
 
-use Credentia\Certification\Domain\Certificate;
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Certification\Domain\CertificateRepository;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Domain\Certificate;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\CertificateRepository;
+use Vakproef\Shared\Domain\Id;
 
 final readonly class EloquentCertificateRepository implements CertificateRepository
 {

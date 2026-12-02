@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\OutboxMessageResource\Pages\ListOutboxMessages;
-use Credentia\Enrollment\Domain\Event\OutboxRetryRequested;
-use Credentia\Enrollment\Infrastructure\Persistence\OutboxMessageRecord;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
+use Vakproef\Enrollment\Infrastructure\Persistence\OutboxMessageRecord;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Id;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;

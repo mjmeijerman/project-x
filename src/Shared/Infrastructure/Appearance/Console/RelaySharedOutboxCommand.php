@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Appearance\Console;
+namespace Vakproef\Shared\Infrastructure\Appearance\Console;
 
-use Credentia\Shared\Infrastructure\Appearance\SharedOutboxRelay;
+use Vakproef\Shared\Infrastructure\Appearance\SharedOutboxRelay;
 use Illuminate\Console\Command;
 
 /**
@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
  */
 final class RelaySharedOutboxCommand extends Command
 {
-    protected $signature = 'credentia:outbox:relay {--limit=100 : How many messages to publish in this run}';
+    protected $signature = 'vakproef:outbox:relay {--limit=100 : How many messages to publish in this run}';
 
     protected $description = 'Publish the pending outbox messages of the shared layer';
 

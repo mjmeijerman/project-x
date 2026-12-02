@@ -93,7 +93,7 @@ else
 
     # The demo admin: its password is in the README, so the command itself refuses
     # outside local and testing and creates the account only when it is missing.
-    php artisan credentia:dev-admin --no-interaction || echo "entrypoint: demo admin skipped" >&2
+    php artisan vakproef:dev-admin --no-interaction || echo "entrypoint: demo admin skipped" >&2
 
     # Filament ships its CSS and JS in the package and publishes them into public/.
     # Without them /admin/login answers 200 and looks like unstyled HTML, which is

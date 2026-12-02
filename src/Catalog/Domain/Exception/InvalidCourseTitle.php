@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain\Exception;
+namespace Vakproef\Catalog\Domain\Exception;
 
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
 
 final class InvalidCourseTitle extends \RuntimeException implements DomainRuleViolation
 {

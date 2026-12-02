@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Application\Listener;
+namespace Vakproef\Certification\Application\Listener;
 
-use Credentia\Certification\Application\Command\IssueCertificate;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Domain\Event\RehydratedEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Application\Command\IssueCertificate;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The only way this context learns that an enrollment finished.

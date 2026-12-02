@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Appearance;
+namespace Vakproef\Shared\Domain\Appearance;
 
 /**
  * The appearance row of this instance, if an admin ever saved one.

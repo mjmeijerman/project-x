@@ -1,4 +1,4 @@
-# Credentia
+# Vakproef
 
 Trainings- en certificeringsplatform voor medische professionals: cursussen
 worden gepubliceerd, deelnemers schrijven zich in en werken door de lessen,
@@ -46,7 +46,7 @@ meer bestaat, en de build-cache en dangling images ouder dan zeven dagen. Zonder
 `REAP=yes` laat het alleen zien wat het zou verwijderen. `make from-scratch` draait
 het als laatste stap.
 
-De dev-image heeft één tag (`credentia/app:dev`) voor alle checkouts. Bouw je in
+De dev-image heeft één tag (`vakproef/app:dev`) voor alle checkouts. Bouw je in
 checkout B een image, dan start `make restart` in A de code van B; `make down &&
 make up` in A bouwt de eigen checkout weer. Een tag per project zou het image dat
 CI vooraf bouwt niet meer laten matchen, dus dat is een aparte PR.
@@ -128,7 +128,7 @@ De regels staan in [AGENTS.md](AGENTS.md); de beslissingen en het waarom in
 ### Eén codebase, één instance per klant
 
 Elke klant krijgt dezelfde code en dezelfde image, maar een eigen instance: eigen
-database, eigen subdomain (`amstelacademie.credentia.nl`, `rav.credentia.nl`), eigen
+database, eigen subdomain (`amstelacademie.vakproef.nl`, `rav.vakproef.nl`), eigen
 beheerder en eigen backups. Er zit geen tenancy-laag in de applicatie: de scheiding
 is de database zelf. Huisstijl (kleuren, logo, typografie) en vertalingen stel je per
 instance in, zonder dat de code daarvan verandert.

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Persistence;
+namespace Vakproef\Certification\Infrastructure\Persistence;
 
-use Credentia\Certification\Domain\Certificate;
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Domain\Certificate;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The only place that knows the column shape of a certificate.

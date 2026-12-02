@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain;
+namespace Vakproef\Shared\Domain;
 
 /**
  * Port for reading the current time.

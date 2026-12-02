@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /*
 |--------------------------------------------------------------------------

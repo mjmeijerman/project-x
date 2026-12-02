@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application;
+namespace Vakproef\Shared\Application;
 
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The one id that follows an incoming request through every event, command and

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Application\ChainGuard;
-use Credentia\Shared\Domain\Exception\EventChainTooDeep;
+use Vakproef\Shared\Application\ChainGuard;
+use Vakproef\Shared\Domain\Exception\EventChainTooDeep;
 
 /*
  * Pure PHP, no Laravel bootstrap: the counter is the rule, and the rule is testable

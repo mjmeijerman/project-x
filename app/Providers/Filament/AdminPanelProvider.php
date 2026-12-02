@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
-use Credentia\Shared\Application\Appearance\CurrentAppearance;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
-use Credentia\Shared\Infrastructure\Theme\PublicLogo;
+use Vakproef\Shared\Application\Appearance\CurrentAppearance;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;

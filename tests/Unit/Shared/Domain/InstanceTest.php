@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Exception\UnknownInstance;
-use Credentia\Shared\Domain\Instance\Instance;
+use Vakproef\Shared\Domain\Exception\UnknownInstance;
+use Vakproef\Shared\Domain\Instance\Instance;
 
 /*
  * The instance is a property of the deployment (ADR-0004), so the only interesting
@@ -16,21 +16,21 @@ use Credentia\Shared\Domain\Instance\Instance;
 function knownInstances(): array
 {
     return [
-        'demo' => ['brand' => 'Credentia', 'locale' => 'nl'],
-        'huisarts' => ['brand' => 'Credentia Huisartsen', 'locale' => 'nl'],
+        'demo' => ['brand' => 'Vakproef', 'locale' => 'nl'],
+        'huisarts' => ['brand' => 'Vakproef Huisartsen', 'locale' => 'nl'],
     ];
 }
 
 it('falls back to the demo instance when nothing is configured', function (): void {
     expect(Instance::fromName(null, knownInstances())->toArray())
-        ->toBe(['name' => 'demo', 'brand' => 'Credentia', 'locale' => 'nl']);
+        ->toBe(['name' => 'demo', 'brand' => 'Vakproef', 'locale' => 'nl']);
 });
 
 it('ignores case and surrounding whitespace in the configured name', function (): void {
     $instance = Instance::fromName('  Huisarts  ', knownInstances());
 
     expect($instance->slug)->toBe('huisarts')
-        ->and($instance->brand)->toBe('Credentia Huisartsen')
+        ->and($instance->brand)->toBe('Vakproef Huisartsen')
         ->and($instance->locale)->toBe('nl');
 });
 
@@ -44,7 +44,7 @@ it('refuses an unknown instance and lists the valid ones', function (): void {
 });
 
 it('refuses an instance that declares a locale without lang files', function (): void {
-    expect(fn () => Instance::fromName('duits', ['duits' => ['brand' => 'Credentia DE', 'locale' => 'de']]))
+    expect(fn () => Instance::fromName('duits', ['duits' => ['brand' => 'Vakproef DE', 'locale' => 'de']]))
         ->toThrow(UnknownInstance::class, 'Instance "duits" declares locale "de"; valid locales are: nl, en.');
 });
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Exception;
+namespace Vakproef\Shared\Domain\Exception;
 
 /**
  * A translation key that is not of the form "group.key" (or deeper), or a key the

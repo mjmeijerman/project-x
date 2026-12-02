@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Filament\Pages\AppearanceSettings;
 use App\Filament\Resources\TranslationResource\Pages\ListTranslations;
-use Credentia\Shared\Domain\Theme\Palette;
-use Credentia\Shared\Infrastructure\Appearance\SharedOutboxMessageRecord;
-use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
+use Vakproef\Shared\Domain\Theme\Palette;
+use Vakproef\Shared\Infrastructure\Appearance\SharedOutboxMessageRecord;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -44,8 +44,8 @@ it('puts a saved colour into the shell and into the panel', function (): void {
 
     // The end of the chain is visible in the html, not only in the database: the same
     // token set reaches the learner shell and the panel that saved it.
-    $this->get('/')->assertOk()->assertSee('--credentia-primary: #123456', false);
-    $this->actingAs($admin, 'admin')->get('/admin')->assertOk()->assertSee('--credentia-primary: #123456', false);
+    $this->get('/')->assertOk()->assertSee('--vakproef-primary: #123456', false);
+    $this->actingAs($admin, 'admin')->get('/admin')->assertOk()->assertSee('--vakproef-primary: #123456', false);
 });
 
 it('keeps the fact event in the shared outbox, in one transaction', function (): void {
@@ -77,7 +77,7 @@ it('refuses a colour that is not #rrggbb and keeps the previous one', function (
         ->call('save')
         ->assertHasFormErrors(['primary']);
 
-    $this->get('/')->assertOk()->assertSee('--credentia-primary: #0a7c4a', false);
+    $this->get('/')->assertOk()->assertSee('--vakproef-primary: #0a7c4a', false);
 });
 
 it('stores three renditions of an upload and keeps the largest as the logo', function (): void {
@@ -141,8 +141,8 @@ it('keeps the panel and the shell on the same palettes', function (): void {
     $this->actingAs(anAdmin(), 'admin')
         ->get('/admin')
         ->assertOk()
-        ->assertSee('--credentia-bg: '.Palette::forMode('light')['background'], false)
-        ->assertSee('--credentia-bg: '.Palette::forMode('dark')['background'], false);
+        ->assertSee('--vakproef-bg: '.Palette::forMode('light')['background'], false)
+        ->assertSee('--vakproef-bg: '.Palette::forMode('dark')['background'], false);
 });
 
 it('lists translations without a sync step, right after the table is emptied', function (): void {

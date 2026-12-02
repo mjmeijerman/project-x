@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Support;
 
-use Credentia\Shared\Application\Exception\DomainErrorPresenter;
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Shared\Application\Exception\DomainErrorPresenter;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
 use Filament\Notifications\Notification;
 
 /**

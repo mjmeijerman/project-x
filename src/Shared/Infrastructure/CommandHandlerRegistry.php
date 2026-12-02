@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure;
+namespace Vakproef\Shared\Infrastructure;
 
-use Credentia\Shared\Application\CommandHandler;
-use Credentia\Shared\Application\Exception\UnknownCommand;
-use Credentia\Shared\Domain\Command\Command;
+use Vakproef\Shared\Application\CommandHandler;
+use Vakproef\Shared\Application\Exception\UnknownCommand;
+use Vakproef\Shared\Domain\Command\Command;
 
 /**
  * Command class -> handler class, registered per bounded context in its own

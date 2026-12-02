@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-use Credentia\Enrollment\Domain\Enrollment;
-use Credentia\Enrollment\Domain\EnrollmentStatus;
-use Credentia\Enrollment\Domain\Event\EnrollmentCompleted;
-use Credentia\Enrollment\Domain\Event\LearnerEnrolled;
-use Credentia\Enrollment\Domain\Event\LessonCompleted;
-use Credentia\Enrollment\Domain\Exception\EnrollmentNotActive;
-use Credentia\Enrollment\Domain\Exception\EnrollmentNotFound;
-use Credentia\Enrollment\Domain\Exception\LessonAlreadyCompleted;
-use Credentia\Enrollment\Domain\Exception\LessonNotInCurriculum;
-use Credentia\Enrollment\Domain\Exception\PrerequisitesNotMet;
-use Credentia\Enrollment\Domain\Prerequisite;
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentStatus;
+use Vakproef\Enrollment\Domain\Event\EnrollmentCompleted;
+use Vakproef\Enrollment\Domain\Event\LearnerEnrolled;
+use Vakproef\Enrollment\Domain\Event\LessonCompleted;
+use Vakproef\Enrollment\Domain\Exception\EnrollmentNotActive;
+use Vakproef\Enrollment\Domain\Exception\EnrollmentNotFound;
+use Vakproef\Enrollment\Domain\Exception\LessonAlreadyCompleted;
+use Vakproef\Enrollment\Domain\Exception\LessonNotInCurriculum;
+use Vakproef\Enrollment\Domain\Exception\PrerequisitesNotMet;
+use Vakproef\Enrollment\Domain\Prerequisite;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
 
 /*
  * The aggregate's rules, in pure PHP: no bootstrap, no database, no clock.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Translation;
+namespace Vakproef\Shared\Infrastructure\Translation;
 
 use Illuminate\Contracts\Cache\Repository;
 
@@ -15,7 +15,7 @@ use Illuminate\Contracts\Cache\Repository;
  */
 final readonly class TranslationCache
 {
-    private const VERSION_KEY = 'credentia:translations:version';
+    private const VERSION_KEY = 'vakproef:translations:version';
 
     public function __construct(private Repository $cache) {}
 
@@ -43,6 +43,6 @@ final readonly class TranslationCache
 
     private function key(string $locale): string
     {
-        return sprintf('credentia:translations:%d:%s', $this->version(), $locale);
+        return sprintf('vakproef:translations:%d:%s', $this->version(), $locale);
     }
 }

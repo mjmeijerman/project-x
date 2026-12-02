@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain;
+namespace Vakproef\Catalog\Domain;
 
 /**
  * Where a course sits in its life: a draft is being built, a published course is

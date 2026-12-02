@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Exception;
+namespace Vakproef\Shared\Domain\Exception;
 
 /**
  * A locale that is not one of the two an instance ships (nl, en).

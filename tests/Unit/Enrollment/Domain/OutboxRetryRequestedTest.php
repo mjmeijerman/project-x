@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Credentia\Enrollment\Domain\Event\OutboxRetryRequested;
+use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
 
 /*
  * The admin's retry is an intent event like any other: it names the message to

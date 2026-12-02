@@ -14,37 +14,37 @@
             min-height: 100vh;
             display: flex;
             align-items: center;
-            background: var(--credentia-bg);
-            color: var(--credentia-text);
-            font-family: var(--credentia-font-stack);
+            background: var(--vakproef-bg);
+            color: var(--vakproef-text);
+            font-family: var(--vakproef-font-stack);
             -webkit-font-smoothing: antialiased;
         }
         main { width: 100%; max-width: 44rem; margin: 0 auto; padding: 2rem 1.5rem; }
         /* The accent is decoration, never text: 2.05:1 is unreadable at the shipped value. */
-        .brand { color: var(--credentia-primary); border-left: 3px solid var(--credentia-accent); padding-left: .6rem; font-size: .8rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
+        .brand { color: var(--vakproef-primary); border-left: 3px solid var(--vakproef-accent); padding-left: .6rem; font-size: .8rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
         .logo { display: block; max-height: 3rem; margin-bottom: 1rem; }
-        .label { margin: 1.5rem 0 .25rem; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--credentia-muted); }
+        .label { margin: 1.5rem 0 .25rem; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--vakproef-muted); }
         h1 { margin: 0; font-size: 2.25rem; letter-spacing: -.02em; }
         h2 { margin: 0; font-size: 1.4rem; font-weight: 600; }
         .number { margin: 1.5rem 0 0; font-family: ui-monospace, "SFMono-Regular", monospace; font-size: 1.1rem; letter-spacing: .08em; }
         .notice {
             margin: 2rem 0 0;
             padding: 1rem 1.25rem;
-            border-left: 4px solid var(--credentia-danger);
-            background: var(--credentia-surface);
-            border-radius: var(--credentia-radius);
+            border-left: 4px solid var(--vakproef-danger);
+            background: var(--vakproef-surface);
+            border-radius: var(--vakproef-radius);
         }
         /* A certificate is printed, and paper is light: printing always uses the
            light palette, whatever the screen behind it was set to. */
         @media print {
             :root, :root[data-theme='dark'], :root.dark {
-@foreach (\Credentia\Shared\Domain\Theme\ThemeTokens::paletteVariables('light') as $property => $value)
+@foreach (\Vakproef\Shared\Domain\Theme\ThemeTokens::paletteVariables('light') as $property => $value)
                 {{ $property }}: {{ $value }};
 @endforeach
             }
         }
-        .notice strong { display: block; margin-bottom: .35rem; color: var(--credentia-danger); letter-spacing: .1em; text-transform: uppercase; font-size: .8rem; }
-        footer { margin-top: 2.5rem; font-size: .9rem; color: var(--credentia-muted); }
+        .notice strong { display: block; margin-bottom: .35rem; color: var(--vakproef-danger); letter-spacing: .1em; text-transform: uppercase; font-size: .8rem; }
+        footer { margin-top: 2.5rem; font-size: .9rem; color: var(--vakproef-muted); }
     </style>
 </head>
 <body>

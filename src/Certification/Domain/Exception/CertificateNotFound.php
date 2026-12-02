@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Domain\Exception;
+namespace Vakproef\Certification\Domain\Exception;
 
-use Credentia\Shared\Domain\Exception\MissingResource;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Exception\MissingResource;
+use Vakproef\Shared\Domain\Id;
 
 final class CertificateNotFound extends \RuntimeException implements MissingResource
 {

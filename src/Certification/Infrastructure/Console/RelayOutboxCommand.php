@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Console;
+namespace Vakproef\Certification\Infrastructure\Console;
 
-use Credentia\Certification\Infrastructure\Persistence\OutboxRelay;
+use Vakproef\Certification\Infrastructure\Persistence\OutboxRelay;
 use Illuminate\Console\Command;
 
 final class RelayOutboxCommand extends Command

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Http;
+namespace Vakproef\Enrollment\Infrastructure\Http;
 
 use Illuminate\Foundation\Http\FormRequest;
 

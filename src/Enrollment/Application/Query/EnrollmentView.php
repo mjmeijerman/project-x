@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application\Query;
+namespace Vakproef\Enrollment\Application\Query;
 
 /**
  * The read model a controller answers with: no aggregate, no Eloquent model.

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain;
+namespace Vakproef\Catalog\Domain;
 
-use Credentia\Catalog\Domain\Exception\InvalidCurriculum;
-use Credentia\Catalog\Domain\Exception\InvalidLessonTitle;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Domain\Exception\InvalidCurriculum;
+use Vakproef\Catalog\Domain\Exception\InvalidLessonTitle;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * One lesson in a course, at a position the curriculum keeps contiguous.

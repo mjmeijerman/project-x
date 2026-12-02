@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Exception;
+namespace Vakproef\Shared\Domain\Exception;
 
 /**
  * TENANT names an instance that does not exist in config/instance.php.

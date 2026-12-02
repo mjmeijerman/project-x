@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Domain;
+namespace Vakproef\Certification\Domain;
 
 /**
  * Allocates the next number of the year, inside the transaction that writes the

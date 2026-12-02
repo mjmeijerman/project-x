@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Application\Listener;
+namespace Vakproef\Certification\Application\Listener;
 
-use Credentia\Certification\Application\Command\RevokeCertificate;
-use Credentia\Certification\Domain\Event\CertificateRevocationRequested;
-use Credentia\Shared\Application\CommandBus;
+use Vakproef\Certification\Application\Command\RevokeCertificate;
+use Vakproef\Certification\Domain\Event\CertificateRevocationRequested;
+use Vakproef\Shared\Application\CommandBus;
 
 final readonly class RevokeCertificateOnCertificateRevocationRequested
 {

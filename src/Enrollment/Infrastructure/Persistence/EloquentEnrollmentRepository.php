@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Persistence;
+namespace Vakproef\Enrollment\Infrastructure\Persistence;
 
-use Credentia\Enrollment\Domain\Enrollment;
-use Credentia\Enrollment\Domain\EnrollmentRepository;
-use Credentia\Enrollment\Domain\Progress;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\Progress;
+use Vakproef\Shared\Domain\Id;
 
 final readonly class EloquentEnrollmentRepository implements EnrollmentRepository
 {

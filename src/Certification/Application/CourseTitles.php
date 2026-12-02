@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Application;
+namespace Vakproef\Certification\Application;
 
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The title this instance last heard for a course, projected from Catalog's events.

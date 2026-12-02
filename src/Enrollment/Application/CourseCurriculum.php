@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application;
+namespace Vakproef\Enrollment\Application;
 
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Port: the curriculum of a published course, as Catalog last told us.

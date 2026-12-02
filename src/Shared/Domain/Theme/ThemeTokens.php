@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Theme;
+namespace Vakproef\Shared\Domain\Theme;
 
-use Credentia\Shared\Domain\Exception\InvalidTheme;
+use Vakproef\Shared\Domain\Exception\InvalidTheme;
 
 /**
  * The closed set of design tokens one instance may change.
@@ -117,16 +117,16 @@ final readonly class ThemeTokens
     public function cssVariables(): array
     {
         return [
-            '--credentia-primary' => $this->primary,
-            '--credentia-secondary' => $this->secondary,
-            '--credentia-accent' => $this->accent,
-            '--credentia-success' => $this->success,
-            '--credentia-warning' => $this->warning,
-            '--credentia-danger' => $this->danger,
-            '--credentia-font-stack' => self::FONT_STACKS[$this->fontStack],
-            '--credentia-radius' => $this->radius.'px',
-            '--credentia-density' => $this->density,
-            '--credentia-mode' => $this->mode,
+            '--vakproef-primary' => $this->primary,
+            '--vakproef-secondary' => $this->secondary,
+            '--vakproef-accent' => $this->accent,
+            '--vakproef-success' => $this->success,
+            '--vakproef-warning' => $this->warning,
+            '--vakproef-danger' => $this->danger,
+            '--vakproef-font-stack' => self::FONT_STACKS[$this->fontStack],
+            '--vakproef-radius' => $this->radius.'px',
+            '--vakproef-density' => $this->density,
+            '--vakproef-mode' => $this->mode,
         ];
     }
 
@@ -144,11 +144,11 @@ final readonly class ThemeTokens
         $palette = Palette::forMode($mode);
 
         return [
-            '--credentia-bg' => $palette['background'],
-            '--credentia-surface' => $palette['surface'],
-            '--credentia-text' => $palette['text'],
-            '--credentia-muted' => $palette['muted'],
-            '--credentia-border' => $palette['border'],
+            '--vakproef-bg' => $palette['background'],
+            '--vakproef-surface' => $palette['surface'],
+            '--vakproef-text' => $palette['text'],
+            '--vakproef-muted' => $palette['muted'],
+            '--vakproef-border' => $palette['border'],
         ];
     }
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Exception;
+namespace Vakproef\Shared\Application\Exception;
 
 /**
  * What a domain refusal looks like from outside: one code a machine reads, one

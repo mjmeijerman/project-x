@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Translation;
+namespace Vakproef\Shared\Infrastructure\Translation;
 
-use Credentia\Shared\Application\Translation\KeyFlattener;
-use Credentia\Shared\Application\Translation\ShippedTranslations;
-use Credentia\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Application\Translation\KeyFlattener;
+use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Domain\Translation\Locale;
 
 /**
  * The lang files as the source of truth for which keys exist (ADR-0005).

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use Closure;
-use Credentia\Shared\Application\ChainGuard;
-use Credentia\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Application\ChainGuard;
+use Vakproef\Shared\Application\CorrelationContext;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 

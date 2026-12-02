@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure;
+namespace Vakproef\Shared\Infrastructure;
 
-use Credentia\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Clock;
 
 /**
  * Production Clock: the one place in the codebase that is allowed to ask the

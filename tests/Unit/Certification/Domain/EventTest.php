@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Credentia\Certification\Domain\Event\CertificateIssued;
-use Credentia\Certification\Domain\Event\CertificateRevocationRequested;
-use Credentia\Certification\Domain\Event\CertificateRevoked;
+use Vakproef\Certification\Domain\Event\CertificateIssued;
+use Vakproef\Certification\Domain\Event\CertificateRevocationRequested;
+use Vakproef\Certification\Domain\Event\CertificateRevoked;
 
 /*
  * These event names and payload keys are what the rest of the system sees; a rename

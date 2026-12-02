@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Appearance;
+namespace Vakproef\Shared\Infrastructure\Appearance;
 
-use Credentia\Shared\Domain\Appearance\Appearance;
-use Credentia\Shared\Domain\Appearance\AppearanceRepository;
-use Credentia\Shared\Domain\Exception\InvalidTheme;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Appearance\Appearance;
+use Vakproef\Shared\Domain\Appearance\AppearanceRepository;
+use Vakproef\Shared\Domain\Exception\InvalidTheme;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 use Throwable;
 
 /**

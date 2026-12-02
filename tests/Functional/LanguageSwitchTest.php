@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Infrastructure\Http\VisitorPreferences;
+use Vakproef\Shared\Infrastructure\Http\VisitorPreferences;
 
 /*
  * The language switch: visible in the shell, remembered for that visitor, and it

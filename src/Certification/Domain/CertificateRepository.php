@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Domain;
+namespace Vakproef\Certification\Domain;
 
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Stores and restores the certificate aggregate, next to the aggregate it stores.

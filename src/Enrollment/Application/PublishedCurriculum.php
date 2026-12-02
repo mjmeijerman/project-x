@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application;
+namespace Vakproef\Enrollment\Application;
 
-use Credentia\Enrollment\Domain\Prerequisite;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Domain\Prerequisite;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * What an enrollment needs from a course: its ordered lessons and the rules

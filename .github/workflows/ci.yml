@@ -16,7 +16,7 @@ concurrency:
 # `build.cache_to` and silently drops it on the builder `docker compose build` picks,
 # which shipped a quality gate whose "cache" never hit once — run 46861405494, 0
 # CACHED lines, a 176 s dev build on a rerun of the same ref. docker/build-push-action
-# owns the cache flags and the cache credentials, so the layer cache lives there.
+# owns the cache flags and the cache login, so the layer cache lives there.
 # Locally nothing changes: `make ci` still builds both images with compose and
 # `make image`.
 #
@@ -43,8 +43,8 @@ env:
   # docker/compose.ci.yml carries the Composer and npm download caches. Loaded in CI
   # only, so a laptop keeps its plain local setup.
   COMPOSE_OVERRIDE: docker/compose.ci.yml
-  HOST_COMPOSER_CACHE: /tmp/credentia-cache/composer
-  HOST_NPM_CACHE: /tmp/credentia-cache/npm
+  HOST_COMPOSER_CACHE: /tmp/vakproef-cache/composer
+  HOST_NPM_CACHE: /tmp/vakproef-cache/npm
   # A pull request from a fork gets a read-only GITHUB_TOKEN: no `packages: write`,
   # so it imports the caches and never exports them. Everything else writes.
   CAN_WRITE_CACHE: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
@@ -67,7 +67,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
         id: buildx
         with:
-          name: credentia
+          name: vakproef
 
       - name: Cache Composer downloads
         uses: actions/cache@v4
@@ -199,7 +199,7 @@ jobs:
           context: .
           file: docker/Dockerfile
           target: dev
-          tags: credentia/app:dev
+          tags: vakproef/app:dev
           build-args: |
             UID=1000
             GID=1000
@@ -213,7 +213,7 @@ jobs:
           context: .
           file: docker/Dockerfile
           target: prod
-          tags: credentia/app:prod
+          tags: vakproef/app:prod
           load: true
           cache-from: ${{ env.CACHE_FROM_PROD }}
           cache-to: ${{ env.CACHE_TO_PROD }}
@@ -289,7 +289,7 @@ jobs:
       # Through the Makefile, not a bare `docker compose`: the Makefile sets
       # COMPOSE_PROJECT_NAME from the checkout directory, so a raw `docker compose ps` asks
       # Docker about a project called `project-x` and prints nothing while the containers live
-      # under `credentia-project-x`. That is why run 46895476990 failed with an empty log step.
+      # under `vakproef-project-x`. That is why run 46895476990 failed with an empty log step.
       - name: Container status
         if: always()
         run: make ps

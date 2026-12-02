@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Credentia\Catalog\Infrastructure\Http\CourseController;
-use Credentia\Catalog\Infrastructure\Http\CourseQueryController;
-use Credentia\Certification\Infrastructure\Http\CertificateRevocationController;
-use Credentia\Enrollment\Infrastructure\Http\EnrollmentController;
+use Vakproef\Catalog\Infrastructure\Http\CourseController;
+use Vakproef\Catalog\Infrastructure\Http\CourseQueryController;
+use Vakproef\Certification\Infrastructure\Http\CertificateRevocationController;
+use Vakproef\Enrollment\Infrastructure\Http\EnrollmentController;
 use Illuminate\Support\Facades\Route;
 
 /*

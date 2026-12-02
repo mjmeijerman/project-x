@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-use Credentia\Catalog\Domain\Curriculum;
-use Credentia\Catalog\Domain\Event\CourseArchivalRequested;
-use Credentia\Catalog\Domain\Event\CourseArchived;
-use Credentia\Catalog\Domain\Event\CourseCreationRequested;
-use Credentia\Catalog\Domain\Event\CourseDrafted;
-use Credentia\Catalog\Domain\Event\CoursePublicationRequested;
-use Credentia\Catalog\Domain\Event\CoursePublished;
-use Credentia\Catalog\Domain\Event\CurriculumPayload;
-use Credentia\Catalog\Domain\Event\LessonAdded;
-use Credentia\Catalog\Domain\Event\LessonAdditionRequested;
+use Vakproef\Catalog\Domain\Curriculum;
+use Vakproef\Catalog\Domain\Event\CourseArchivalRequested;
+use Vakproef\Catalog\Domain\Event\CourseArchived;
+use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
+use Vakproef\Catalog\Domain\Event\CourseDrafted;
+use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
+use Vakproef\Catalog\Domain\Event\CoursePublished;
+use Vakproef\Catalog\Domain\Event\CurriculumPayload;
+use Vakproef\Catalog\Domain\Event\LessonAdded;
+use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
 
 /*
  * These events are the API of the context: a renamed key breaks Enrollment's

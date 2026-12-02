@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application\Listener;
+namespace Vakproef\Enrollment\Application\Listener;
 
-use Credentia\Enrollment\Application\Command\EnrollLearner;
-use Credentia\Enrollment\Domain\Event\EnrollmentRequested;
-use Credentia\Enrollment\Domain\LearnerName;
-use Credentia\Shared\Application\CommandBus;
+use Vakproef\Enrollment\Application\Command\EnrollLearner;
+use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
+use Vakproef\Enrollment\Domain\LearnerName;
+use Vakproef\Shared\Application\CommandBus;
 
 /**
  * The translation layer: an intent in, one command out. Idempotent by construction,

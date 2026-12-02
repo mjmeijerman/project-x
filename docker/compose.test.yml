@@ -15,10 +15,10 @@
 # application over the app container's own process.
 #
 # The backend for a test run has to be started by the Makefile, which passes -p:
-#   docker compose -p credentia-<checkout>-test -f docker/compose.test.yml up -d
+#   docker compose -p vakproef-<checkout>-test -f docker/compose.test.yml up -d
 # On its own, this file falls back to the name below.
 
-name: ${COMPOSE_TEST_PROJECT:-credentia-test}
+name: ${COMPOSE_TEST_PROJECT:-vakproef-test}
 
 x-test-app: &test-app
   build:
@@ -30,7 +30,7 @@ x-test-app: &test-app
       GID: ${GID:-1000}
   # The same image the development stack runs: isolation is about containers,
   # volumes and the database, not about compiling a second PHP.
-  image: credentia/app:dev
+  image: vakproef/app:dev
   # phpunit.xml forces the same values again, so a bare `php artisan test` inside
   # this container also lands on the testing database. APP_ENV=testing is what the
   # guard test in tests/Integration/Database pins.
@@ -40,17 +40,17 @@ x-test-app: &test-app
     DB_CONNECTION: mysql
     DB_HOST: mariadb
     DB_PORT: "3306"
-    DB_DATABASE: credentia_testing
+    DB_DATABASE: vakproef_testing
     # Every bounded context names its own schema (ADR-0004) and the connection
     # config derives <DB_DATABASE>_catalog and friends when these are absent. A
     # test run owns one database, the one phpunit.xml also names, so the entrypoint
     # migration and the suite cannot drift apart.
-    SHARED_DB_DATABASE: credentia_testing
-    CATALOG_DB_DATABASE: credentia_testing
-    ENROLLMENT_DB_DATABASE: credentia_testing
-    CERTIFICATION_DB_DATABASE: credentia_testing
-    DB_USERNAME: credentia
-    DB_PASSWORD: credentia
+    SHARED_DB_DATABASE: vakproef_testing
+    CATALOG_DB_DATABASE: vakproef_testing
+    ENROLLMENT_DB_DATABASE: vakproef_testing
+    CERTIFICATION_DB_DATABASE: vakproef_testing
+    DB_USERNAME: vakproef
+    DB_PASSWORD: vakproef
     CACHE_STORE: array
     SESSION_DRIVER: array
     QUEUE_CONNECTION: sync
@@ -81,10 +81,10 @@ services:
   mariadb:
     image: mariadb:11
     environment:
-      MARIADB_DATABASE: credentia_testing
-      MARIADB_USER: credentia
-      MARIADB_PASSWORD: credentia
-      MARIADB_ROOT_PASSWORD: credentia-root
+      MARIADB_DATABASE: vakproef_testing
+      MARIADB_USER: vakproef
+      MARIADB_PASSWORD: vakproef
+      MARIADB_ROOT_PASSWORD: vakproef-root
     volumes:
       # The data volume belongs to the test project, so dropping it cannot touch
       # the development database.

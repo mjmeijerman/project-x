@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Application\ChainGuard;
-use Credentia\Shared\Domain\Exception\EventChainTooDeep;
-use Credentia\Shared\Domain\Id;
-use Credentia\Shared\Infrastructure\CommandHandlerRegistry;
-use Credentia\Shared\Infrastructure\IlluminateCommandBus;
-use Credentia\Shared\Infrastructure\IlluminateEventDispatcher;
+use Vakproef\Shared\Application\ChainGuard;
+use Vakproef\Shared\Domain\Exception\EventChainTooDeep;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
+use Vakproef\Shared\Infrastructure\IlluminateCommandBus;
+use Vakproef\Shared\Infrastructure\IlluminateEventDispatcher;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher as IlluminateDispatcher;
 use Mockery\MockInterface;

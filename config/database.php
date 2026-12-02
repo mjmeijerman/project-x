@@ -35,7 +35,7 @@ return [
     'connections' => [
 
         /*
-        | Each bounded context owns its schema and its credentials; there is no
+        | Each bounded context owns its schema and its login; there is no
         | foreign key across schemas and no Eloquent model shared between them
         | (ADR-0004). The local stack points all of them at one database so a
         | single `make migrate` creates everything; a production instance sets
@@ -132,7 +132,7 @@ return [
 
         // The shared schema holds what belongs to no bounded context: admin users
         // and the translation overrides (ADR-0005). Same rule as the others: own
-        // schema, own credentials, no join across it.
+        // schema, own login, no join across it.
         'shared' => [
             'driver' => 'mysql',
             'host' => env('SHARED_DB_HOST', env('DB_HOST', '127.0.0.1')),

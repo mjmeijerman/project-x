@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Console;
+namespace Vakproef\Shared\Infrastructure\Console;
 
-use Credentia\Shared\Application\Translation\ShippedTranslations;
-use Credentia\Shared\Domain\Translation\Locale;
-use Credentia\Shared\Infrastructure\Translation\TranslationCache;
-use Credentia\Shared\Infrastructure\Translation\TranslationIndex;
-use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
+use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Infrastructure\Translation\TranslationCache;
+use Vakproef\Shared\Infrastructure\Translation\TranslationIndex;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 use Illuminate\Console\Command;
 
 /**
@@ -20,7 +20,7 @@ use Illuminate\Console\Command;
  */
 final class SyncTranslationsCommand extends Command
 {
-    protected $signature = 'credentia:translations:sync';
+    protected $signature = 'vakproef:translations:sync';
 
     protected $description = 'Mirror the shipped lang files into the translations table';
 

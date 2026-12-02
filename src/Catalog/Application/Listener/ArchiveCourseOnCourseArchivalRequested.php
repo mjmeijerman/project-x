@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Application\Listener;
+namespace Vakproef\Catalog\Application\Listener;
 
-use Credentia\Catalog\Application\Command\ArchiveCourse;
-use Credentia\Catalog\Domain\Event\CourseArchivalRequested;
-use Credentia\Shared\Application\CommandBus;
+use Vakproef\Catalog\Application\Command\ArchiveCourse;
+use Vakproef\Catalog\Domain\Event\CourseArchivalRequested;
+use Vakproef\Shared\Application\CommandBus;
 
 final readonly class ArchiveCourseOnCourseArchivalRequested
 {

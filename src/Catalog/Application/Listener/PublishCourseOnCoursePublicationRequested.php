@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Application\Listener;
+namespace Vakproef\Catalog\Application\Listener;
 
-use Credentia\Catalog\Application\Command\PublishCourse;
-use Credentia\Catalog\Domain\Event\CoursePublicationRequested;
-use Credentia\Shared\Application\CommandBus;
+use Vakproef\Catalog\Application\Command\PublishCourse;
+use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
+use Vakproef\Shared\Application\CommandBus;
 
 final readonly class PublishCourseOnCoursePublicationRequested
 {

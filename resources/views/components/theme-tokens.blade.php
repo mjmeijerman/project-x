@@ -19,7 +19,7 @@
 @foreach ($tokens->cssVariables() as $property => $value)
         {{ $property }}: {{ $value }};
 @endforeach
-@foreach (\Credentia\Shared\Domain\Theme\ThemeTokens::paletteVariables('light') as $property => $value)
+@foreach (\Vakproef\Shared\Domain\Theme\ThemeTokens::paletteVariables('light') as $property => $value)
         {{ $property }}: {{ $value }};
 @endforeach
     }
@@ -27,7 +27,7 @@
     :root[data-theme='dark'],
     :root.dark {
         color-scheme: dark;
-@foreach (\Credentia\Shared\Domain\Theme\ThemeTokens::paletteVariables('dark') as $property => $value)
+@foreach (\Vakproef\Shared\Domain\Theme\ThemeTokens::paletteVariables('dark') as $property => $value)
         {{ $property }}: {{ $value }};
 @endforeach
     }
@@ -37,7 +37,7 @@
     @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
             color-scheme: dark;
-@foreach (\Credentia\Shared\Domain\Theme\ThemeTokens::paletteVariables('dark') as $property => $value)
+@foreach (\Vakproef\Shared\Domain\Theme\ThemeTokens::paletteVariables('dark') as $property => $value)
             {{ $property }}: {{ $value }};
 @endforeach
         }

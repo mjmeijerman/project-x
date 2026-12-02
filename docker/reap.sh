@@ -38,7 +38,7 @@ set -euo pipefail
 
 REAP="${REAP:-no}"
 MAIN_BRANCH="${MAIN_BRANCH:-main}"
-BUILDX_CACHE_DIR="${BUILDX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/credentia/buildx}"
+BUILDX_CACHE_DIR="${BUILDX_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/vakproef/buildx}"
 BUILD_CACHE_KEEP_DAYS="${BUILD_CACHE_KEEP_DAYS:-7}"
 
 found=0

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use Credentia\Shared\Application\CorrelationContext;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Domain\Id;
 
 final class FakeCorrelationContext implements CorrelationContext
 {

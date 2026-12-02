@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain\Exception;
+namespace Vakproef\Enrollment\Domain\Exception;
 
-use Credentia\Enrollment\Domain\EnrollmentStatus;
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Domain\EnrollmentStatus;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Shared\Domain\Id;
 
 final class EnrollmentNotActive extends \RuntimeException implements DomainRuleViolation
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Infrastructure\Console;
+namespace Vakproef\Catalog\Infrastructure\Console;
 
-use Credentia\Catalog\Infrastructure\Persistence\OutboxRelay;
+use Vakproef\Catalog\Infrastructure\Persistence\OutboxRelay;
 use Illuminate\Console\Command;
 
 /**

@@ -6,7 +6,7 @@
 
 ## Context
 
-Credentia is sold to organisations that train and certify their own medical staff:
+Vakproef is sold to organisations that train and certify their own medical staff:
 a hospital, a regional ambulance service, a professional association. Each has its
 own people, its own course catalogue and its own branding, and each asks the
 question a buyer always asks: who else can see our data?

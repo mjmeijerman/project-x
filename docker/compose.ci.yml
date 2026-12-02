@@ -13,7 +13,7 @@
 # without a word — that shipped a cache that never hit once (run 46861405494, 0
 # CACHED lines, 176 s dev build on a rerun). The layer cache is wired in
 # .github/workflows/ci.yml through docker/build-push-action, which owns the cache
-# flags and the credentials for them.
+# flags and the login for them.
 #
 # The laptop keeps its named volumes (vendor, node_modules) and its own caches,
 # which is why none of this lives in docker/compose.yml.

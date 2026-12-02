@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Http;
+namespace Vakproef\Certification\Infrastructure\Http;
 
-use Credentia\Certification\Application\Query\CertificateView;
-use Credentia\Certification\Application\Query\FindCertificate;
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Certification\Domain\Exception\InvalidCertificateNumber;
+use Vakproef\Certification\Application\Query\CertificateView;
+use Vakproef\Certification\Application\Query\FindCertificate;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\Exception\InvalidCertificateNumber;
 use Illuminate\Contracts\View\View;
 
 /**

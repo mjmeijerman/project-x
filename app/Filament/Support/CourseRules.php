@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Support;
 
-use Credentia\Catalog\Domain\Course;
-use Credentia\Catalog\Domain\CourseRepository;
-use Credentia\Catalog\Infrastructure\Persistence\CourseRecord;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Domain\Course;
+use Vakproef\Catalog\Domain\CourseRepository;
+use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * What the catalog aggregate allows, asked once per row per render.

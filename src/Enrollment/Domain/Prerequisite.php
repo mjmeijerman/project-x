@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain;
+namespace Vakproef\Enrollment\Domain;
 
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * A lesson that may only be completed once a set of other lessons is complete.

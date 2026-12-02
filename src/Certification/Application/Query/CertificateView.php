@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Application\Query;
+namespace Vakproef\Certification\Application\Query;
 
 /**
  * What a page prints about a certificate: the snapshot as it was issued.

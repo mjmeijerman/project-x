@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use Credentia\Enrollment\Application\Command\CompleteLesson;
-use Credentia\Enrollment\Domain\Enrollment;
-use Credentia\Enrollment\Domain\EnrollmentRepository;
-use Credentia\Enrollment\Domain\Event\LessonCompleted;
-use Credentia\Enrollment\Infrastructure\Persistence\IdempotentEventConsumer;
-use Credentia\Enrollment\Infrastructure\Persistence\OutboxRelay;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Application\CorrelationContext;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Enrollment\Application\Command\CompleteLesson;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\Event\LessonCompleted;
+use Vakproef\Enrollment\Infrastructure\Persistence\IdempotentEventConsumer;
+use Vakproef\Enrollment\Infrastructure\Persistence\OutboxRelay;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;

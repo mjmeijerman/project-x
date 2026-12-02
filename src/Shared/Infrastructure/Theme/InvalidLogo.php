@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Theme;
+namespace Vakproef\Shared\Infrastructure\Theme;
 
 /**
  * An upload that is not a logo this instance may serve.

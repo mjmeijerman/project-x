@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain\Event;
+namespace Vakproef\Catalog\Domain\Event;
 
-use Credentia\Catalog\Domain\Curriculum;
+use Vakproef\Catalog\Domain\Curriculum;
 
 /**
  * The curriculum, written the way an event carries it: primitives only, so a

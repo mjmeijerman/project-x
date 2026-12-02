@@ -64,7 +64,7 @@ and the public site cannot disagree about a label.
 Harder: the rendering path now has a second source, so "where does this text come
 from" has a three-step answer. The override table has to exist before the first
 page renders well — a fresh schema syncs it from the files
-(`php artisan credentia:translations:sync`), and the seeder does it for a new
+(`php artisan vakproef:translations:sync`), and the seeder does it for a new
 instance.
 
 ## What was rejected

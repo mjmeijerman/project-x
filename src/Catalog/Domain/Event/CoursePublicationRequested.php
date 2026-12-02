@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain\Event;
+namespace Vakproef\Catalog\Domain\Event;
 
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Intent event: someone asked to publish a course. The controller dispatches it; a listener turns it into a command.

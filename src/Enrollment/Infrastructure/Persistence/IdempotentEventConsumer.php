@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Persistence;
+namespace Vakproef\Enrollment\Infrastructure\Persistence;
 
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Clock;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * Dedupes on the event id before applying anything.

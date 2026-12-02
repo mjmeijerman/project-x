@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Persistence;
+namespace Vakproef\Certification\Infrastructure\Persistence;
 
-use Credentia\Shared\Application\CorrelationContext;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * Writes the fact event into this context's outbox, inside the caller's transaction.

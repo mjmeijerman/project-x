@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Application\Query;
+namespace Vakproef\Certification\Application\Query;
 
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Reads are queries: the controller asks this and renders the answer, no event involved.

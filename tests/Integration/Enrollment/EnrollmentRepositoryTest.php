@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Credentia\Enrollment\Domain\Enrollment;
-use Credentia\Enrollment\Domain\EnrollmentRepository;
-use Credentia\Enrollment\Domain\EnrollmentStatus;
-use Credentia\Enrollment\Domain\Prerequisite;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\EnrollmentStatus;
+use Vakproef\Enrollment\Domain\Prerequisite;
+use Vakproef\Shared\Domain\Id;
 
 /*
  * Real MariaDB, the context's own schema: what the aggregate looks like after a

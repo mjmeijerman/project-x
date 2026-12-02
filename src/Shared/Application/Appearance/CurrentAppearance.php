@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Appearance;
+namespace Vakproef\Shared\Application\Appearance;
 
-use Credentia\Shared\Domain\Appearance\AppearanceRepository;
-use Credentia\Shared\Domain\Instance\Instance;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Appearance\AppearanceRepository;
+use Vakproef\Shared\Domain\Instance\Instance;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /**
  * The token set this instance renders with: the saved row, or the shipped values

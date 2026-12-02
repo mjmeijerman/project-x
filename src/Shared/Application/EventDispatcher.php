@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application;
+namespace Vakproef\Shared\Application;
 
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * Port for publishing a domain event in-process.

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure;
+namespace Vakproef\Shared\Infrastructure;
 
-use Credentia\Shared\Application\CorrelationContext;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Domain\Id;
 use Illuminate\Support\Facades\Context;
 
 /**

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Credentia\Enrollment\Domain\CompletionRecord;
-use Credentia\Enrollment\Domain\Exception\InvalidLearnerName;
-use Credentia\Enrollment\Domain\Learner;
-use Credentia\Enrollment\Domain\LearnerName;
-use Credentia\Enrollment\Domain\Prerequisite;
-use Credentia\Enrollment\Domain\Progress;
+use Vakproef\Enrollment\Domain\CompletionRecord;
+use Vakproef\Enrollment\Domain\Exception\InvalidLearnerName;
+use Vakproef\Enrollment\Domain\Learner;
+use Vakproef\Enrollment\Domain\LearnerName;
+use Vakproef\Enrollment\Domain\Prerequisite;
+use Vakproef\Enrollment\Domain\Progress;
 
 it('compares learners by identity', function (): void {
     expect((new Learner(uuid(1)))->id()->equals(uuid(1)))->toBeTrue()

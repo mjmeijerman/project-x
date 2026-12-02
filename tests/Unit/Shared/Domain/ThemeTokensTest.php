@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Exception\InvalidTheme;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Exception\InvalidTheme;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /*
  * The token set is the whole theming surface an instance has, so the tests here are
@@ -18,7 +18,7 @@ use Credentia\Shared\Domain\Theme\ThemeTokens;
 function themeValues(array $overrides = []): array
 {
     return array_merge([
-        'brand' => 'Credentia',
+        'brand' => 'Vakproef',
         'logo' => null,
         'primary' => '#0a7c4a',
         'secondary' => '#0f172a',
@@ -37,16 +37,16 @@ it('renders the closed token set as custom properties', function (): void {
     $tokens = ThemeTokens::fromArray(themeValues(['logo' => 'brand/huisarts.webp']));
 
     expect($tokens->cssVariables())->toBe([
-        '--credentia-primary' => '#0a7c4a',
-        '--credentia-secondary' => '#0f172a',
-        '--credentia-accent' => '#38bdf8',
-        '--credentia-success' => '#15803d',
-        '--credentia-warning' => '#b45309',
-        '--credentia-danger' => '#b91c1c',
-        '--credentia-font-stack' => "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-        '--credentia-radius' => '8px',
-        '--credentia-density' => 'normal',
-        '--credentia-mode' => 'light',
+        '--vakproef-primary' => '#0a7c4a',
+        '--vakproef-secondary' => '#0f172a',
+        '--vakproef-accent' => '#38bdf8',
+        '--vakproef-success' => '#15803d',
+        '--vakproef-warning' => '#b45309',
+        '--vakproef-danger' => '#b91c1c',
+        '--vakproef-font-stack' => "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
+        '--vakproef-radius' => '8px',
+        '--vakproef-density' => 'normal',
+        '--vakproef-mode' => 'light',
     ]);
 });
 

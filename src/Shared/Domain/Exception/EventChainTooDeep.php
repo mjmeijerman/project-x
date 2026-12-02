@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Exception;
+namespace Vakproef\Shared\Domain\Exception;
 
 /**
  * The event chain passed EVENT_CHAIN_MAX_DEPTH.

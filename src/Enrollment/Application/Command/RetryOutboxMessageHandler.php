@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application\Command;
+namespace Vakproef\Enrollment\Application\Command;
 
-use Credentia\Enrollment\Infrastructure\Persistence\OutboxRelay;
-use Credentia\Shared\Application\CommandHandler;
-use Credentia\Shared\Application\Exception\UnexpectedCommand;
-use Credentia\Shared\Domain\Command\Command;
+use Vakproef\Enrollment\Infrastructure\Persistence\OutboxRelay;
+use Vakproef\Shared\Application\CommandHandler;
+use Vakproef\Shared\Application\Exception\UnexpectedCommand;
+use Vakproef\Shared\Domain\Command\Command;
 
 /**
  * Publishes one message again, in its own step: a failing retry rolls back only the

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use Credentia\Shared\Application\CommandHandler;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Application\CommandHandler;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * A command whose handling emits the event that led to it: the loop the depth

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Projection;
+namespace Vakproef\Certification\Infrastructure\Projection;
 
-use Credentia\Shared\Application\TransactionManager;
-use Credentia\Shared\Domain\Clock;
-use Credentia\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Event\RehydratedEvent;
 
 /**
  * Keeps the title this instance last heard for a course, so a certificate can carry it

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application;
+namespace Vakproef\Shared\Application;
 
-use Credentia\Shared\Domain\Exception\EventChainTooDeep;
+use Vakproef\Shared\Domain\Exception\EventChainTooDeep;
 
 /**
  * Counts the dispatches one incoming request causes.

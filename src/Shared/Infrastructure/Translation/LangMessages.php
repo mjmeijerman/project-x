@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Translation;
+namespace Vakproef\Shared\Infrastructure\Translation;
 
-use Credentia\Shared\Application\Translation\TranslatesMessages;
+use Vakproef\Shared\Application\Translation\TranslatesMessages;
 use Illuminate\Contracts\Translation\Translator;
 
 /**

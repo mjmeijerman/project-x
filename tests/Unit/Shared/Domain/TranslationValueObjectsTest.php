@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Exception\InvalidTranslationKey;
-use Credentia\Shared\Domain\Exception\UnsupportedLocale;
-use Credentia\Shared\Domain\Translation\Locale;
-use Credentia\Shared\Domain\Translation\TranslationKey;
+use Vakproef\Shared\Domain\Exception\InvalidTranslationKey;
+use Vakproef\Shared\Domain\Exception\UnsupportedLocale;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\TranslationKey;
 
 /*
  * The two value objects that keep the override table honest: a locale with lang

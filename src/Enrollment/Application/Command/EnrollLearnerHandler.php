@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application\Command;
+namespace Vakproef\Enrollment\Application\Command;
 
-use Credentia\Enrollment\Application\CourseCurriculum;
-use Credentia\Enrollment\Domain\Enrollment;
-use Credentia\Enrollment\Domain\EnrollmentRepository;
-use Credentia\Enrollment\Domain\Exception\CourseNotPublished;
-use Credentia\Shared\Application\CommandHandler;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Application\Exception\UnexpectedCommand;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Application\TransactionManager;
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Enrollment\Application\CourseCurriculum;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\Exception\CourseNotPublished;
+use Vakproef\Shared\Application\CommandHandler;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Application\Exception\UnexpectedCommand;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * All-or-nothing: the enrollment row and its outbox messages share one transaction,

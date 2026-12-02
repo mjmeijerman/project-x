@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Filament\Resources\CourseResource\Pages\ListCourses;
 use App\Models\AdminUser;
-use Credentia\Catalog\Infrastructure\Persistence\CourseRecord;
+use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;

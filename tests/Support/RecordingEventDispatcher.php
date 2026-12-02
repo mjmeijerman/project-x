@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * Wraps the real dispatcher and records what was dispatched, in the order it was

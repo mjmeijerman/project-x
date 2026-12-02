@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure;
+namespace Vakproef\Shared\Infrastructure;
 
-use Credentia\Shared\Application\ChainGuard;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Application\CommandHandler;
-use Credentia\Shared\Application\CorrelationContext;
-use Credentia\Shared\Application\Exception\UnknownCommand;
-use Credentia\Shared\Domain\Command\Command;
+use Vakproef\Shared\Application\ChainGuard;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Application\CommandHandler;
+use Vakproef\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Application\Exception\UnknownCommand;
+use Vakproef\Shared\Domain\Command\Command;
 use Illuminate\Contracts\Container\Container;
 use Psr\Log\LoggerInterface;
 

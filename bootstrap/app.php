@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AssignCorrelationId;
-use Credentia\Shared\Application\Exception\DomainErrorPresenter;
-use Credentia\Shared\Infrastructure\Http\ShareAppearance;
-use Credentia\Shared\Infrastructure\Http\VisitorPreferences;
+use Vakproef\Shared\Application\Exception\DomainErrorPresenter;
+use Vakproef\Shared\Infrastructure\Http\ShareAppearance;
+use Vakproef\Shared\Infrastructure\Http\VisitorPreferences;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;

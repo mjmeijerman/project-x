@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use Credentia\Certification\Domain\Certificate;
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Certification\Domain\Event\CertificateIssued;
-use Credentia\Certification\Domain\Event\CertificateRevoked;
-use Credentia\Certification\Domain\Exception\CertificateAlreadyRevoked;
-use Credentia\Certification\Domain\Exception\CertificateIssuedBeforeCompletion;
-use Credentia\Certification\Domain\Exception\InvalidCertificateHolder;
-use Credentia\Certification\Domain\Exception\InvalidRevocationReason;
+use Vakproef\Certification\Domain\Certificate;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\Event\CertificateIssued;
+use Vakproef\Certification\Domain\Event\CertificateRevoked;
+use Vakproef\Certification\Domain\Exception\CertificateAlreadyRevoked;
+use Vakproef\Certification\Domain\Exception\CertificateIssuedBeforeCompletion;
+use Vakproef\Certification\Domain\Exception\InvalidCertificateHolder;
+use Vakproef\Certification\Domain\Exception\InvalidRevocationReason;
 
 /*
  * The certificate's rules, with no framework and no database: when it may exist, what

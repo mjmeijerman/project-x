@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain;
+namespace Vakproef\Catalog\Domain;
 
-use Credentia\Catalog\Domain\Exception\InvalidCurriculum;
-use Credentia\Catalog\Domain\Exception\InvalidPrerequisite;
-use Credentia\Catalog\Domain\Exception\LessonAlreadyInCourse;
-use Credentia\Catalog\Domain\Exception\LessonNotInCourse;
-use Credentia\Catalog\Domain\Exception\PrerequisiteWouldBreak;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Domain\Exception\InvalidCurriculum;
+use Vakproef\Catalog\Domain\Exception\InvalidPrerequisite;
+use Vakproef\Catalog\Domain\Exception\LessonAlreadyInCourse;
+use Vakproef\Catalog\Domain\Exception\LessonNotInCourse;
+use Vakproef\Catalog\Domain\Exception\PrerequisiteWouldBreak;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The ordered lessons of a course and the rules between them.

@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\TranslationResource\Pages\ListTranslations;
-use Credentia\Shared\Application\Translation\ShippedTranslations;
-use Credentia\Shared\Domain\Translation\Locale;
-use Credentia\Shared\Domain\Translation\TranslationKey;
-use Credentia\Shared\Infrastructure\Translation\TranslationOverrideWriter;
-use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
+use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\TranslationKey;
+use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 

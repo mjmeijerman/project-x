@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain;
+namespace Vakproef\Enrollment\Domain;
 
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Stores and restores the enrollment aggregate, next to the aggregate it stores.
