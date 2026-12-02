@@ -9,8 +9,9 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * Validation only. Authorisation is the policy's job, one line further on.
  *
- * The curriculum and its prerequisites are supplied by the caller until Catalog
- * owns course curricula (PR 5); after that this request shrinks to learner + course.
+ * Learner and course: two identifiers and nothing else. The curriculum belongs to
+ * Catalog and reaches Enrollment through the projection, never through a request
+ * body, which is the difference between trusting a client and knowing the course.
  */
 final class StoreEnrollmentRequest extends FormRequest
 {
@@ -27,12 +28,6 @@ final class StoreEnrollmentRequest extends FormRequest
         return [
             'learner_id' => ['required', 'uuid'],
             'course_id' => ['required', 'uuid'],
-            'curriculum' => ['required', 'array', 'min:1'],
-            'curriculum.*' => ['required', 'uuid', 'distinct'],
-            'prerequisites' => ['sometimes', 'array'],
-            'prerequisites.*.lesson_id' => ['required', 'uuid'],
-            'prerequisites.*.required_lesson_ids' => ['required', 'array'],
-            'prerequisites.*.required_lesson_ids.*' => ['required', 'uuid'],
         ];
     }
 }

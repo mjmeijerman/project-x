@@ -22,8 +22,6 @@ final readonly class EnrollLearnerOnEnrollmentRequested
             $event->enrollmentId(),
             $event->learnerId(),
             $event->courseId(),
-            $event->curriculum(),
-            $event->prerequisites(),
             $event->occurredAt(),
         ));
     }
