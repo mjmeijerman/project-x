@@ -1,0 +1,99 @@
+# The stack `make test` and `make ci` run in.
+#
+# It is a separate compose project from docker/compose.yml on purpose, with its
+# own containers, its own MariaDB and its own volumes: a test run may not restart
+# the application a developer has open, may not migrate its schema and may not
+# write into its vendor/, storage/ or public/build.
+#
+# No service publishes a host port. The test stack therefore starts next to a
+# running development stack (8080, 3307, 6380, 5173) without a collision, and the
+# suite is reached from inside the network only.
+#
+# MariaDB is the only dependency: phpunit.xml forces CACHE_STORE=array,
+# SESSION_DRIVER=array and QUEUE_CONNECTION=sync, so Redis and Horizon are not
+# part of this stack. There is no nginx either; `artisan test` talks to the
+# application over the app container's own process.
+#
+# The backend for a test run has to be started by the Makefile, which passes -p:
+#   docker compose -p credentia-<checkout>-test -f docker/compose.test.yml up -d
+# On its own, this file falls back to the name below.
+
+name: ${COMPOSE_TEST_PROJECT:-credentia-test}
+
+x-test-app: &test-app
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+    target: dev
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  # The same image the development stack runs: isolation is about containers,
+  # volumes and the database, not about compiling a second PHP.
+  image: credentia/app:dev
+  # phpunit.xml forces the same values again, so a bare `php artisan test` inside
+  # this container also lands on the testing database. APP_ENV=testing is what the
+  # guard test in tests/Integration/Database pins.
+  environment:
+    APP_ENV: testing
+    APP_DEBUG: "true"
+    DB_CONNECTION: mysql
+    DB_HOST: mariadb
+    DB_PORT: "3306"
+    DB_DATABASE: credentia_testing
+    DB_USERNAME: credentia
+    DB_PASSWORD: credentia
+    CACHE_STORE: array
+    SESSION_DRIVER: array
+    QUEUE_CONNECTION: sync
+    XDEBUG_MODE: "off"
+  volumes:
+    - ..:/var/www/html
+    - vendor:/var/www/html/vendor
+    - node_modules:/var/www/html/node_modules
+    - storage:/var/www/html/storage
+    - bootstrap-cache:/var/www/html/bootstrap/cache
+    - public-build:/var/www/html/public/build
+  # A test run is not a service: nothing restarts when a suite fails.
+  restart: "no"
+
+services:
+  app:
+    <<: *test-app
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
+  mariadb:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: credentia_testing
+      MARIADB_USER: credentia
+      MARIADB_PASSWORD: credentia
+      MARIADB_ROOT_PASSWORD: credentia-root
+    volumes:
+      # The data volume belongs to the test project, so dropping it cannot touch
+      # the development database.
+      - mariadb-data:/var/lib/mysql
+      - ./mariadb-init.sql:/docker-entrypoint-initdb.d/10-testing-database.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+    restart: "no"
+
+volumes:
+  mariadb-data:
+  vendor:
+  node_modules:
+  storage:
+  bootstrap-cache:
+  public-build:

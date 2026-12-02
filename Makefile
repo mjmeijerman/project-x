@@ -5,13 +5,37 @@
 
 SHELL := /bin/bash
 
+# One compose project per checkout, named after the directory the checkout sits in.
+# Two checkouts - a worktree next to this one, or the two instances of ADR-0004 -
+# then get their own containers, volumes and database instead of adopting each
+# other's. Before this, docker/compose.yml carried a fixed `name: credentia`, so a
+# second `make up` anywhere on the machine took over the first checkout's stack.
+CHECKOUT := $(shell basename "$(CURDIR)" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9_.-]/-/g')
+COMPOSE_PROJECT ?= credentia-$(CHECKOUT)
+export COMPOSE_PROJECT_NAME := $(COMPOSE_PROJECT)
+
+# The test stack is always a second project: `make test` and `make ci` run in it,
+# so a test run cannot restart, migrate or seed the stack a developer has open in
+# the browser. It publishes no host ports, so the two stacks cannot collide either.
+TEST_PROJECT := $(COMPOSE_PROJECT)-test
+
 # CI adds a second compose file (docker/compose.ci.yml: the docker layer cache and
 # the dependency caches its runner keeps between runs) by setting COMPOSE_OVERRIDE.
 # Empty on a laptop, so nothing about the local loop changes.
 COMPOSE_OVERRIDE ?=
 COMPOSE := docker compose -f docker/compose.yml $(if $(COMPOSE_OVERRIDE),-f $(COMPOSE_OVERRIDE),)
+TEST_COMPOSE := docker compose -p $(TEST_PROJECT) -f docker/compose.test.yml $(if $(COMPOSE_OVERRIDE),-f $(COMPOSE_OVERRIDE),)
 DC := $(COMPOSE) exec -T app
+TEST_DC := $(TEST_COMPOSE) exec -T app
 IMAGE := credentia/app
+
+# Which stack a target talks to. `make ci` passes STACK=test for the steps that
+# have to run inside the gate's stack; a CI runner keeps the default, because the
+# development stack is the only stack it has (the workflow starts it by name).
+STACK ?= dev
+ifeq ($(STACK),test)
+DC := $(TEST_DC)
+endif
 
 # CI exports BUILDX_BUILDER (the builder docker/setup-buildx-action created) and passes
 # BUILD= to `make up` after it built the dev image itself. Both are empty on a laptop:
@@ -19,7 +43,7 @@ IMAGE := credentia/app
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test lint stan arch assets install image smoke ci migrate fresh queue
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest lint stan arch assets install image dev-image smoke ci migrate fresh queue
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -53,7 +77,38 @@ install: ## Install Composer and Node dependencies inside the container
 	$(DC) composer install --no-interaction --prefer-dist --no-progress
 	$(DC) npm ci --no-audit --no-fund
 
-test: ## Run every Pest suite
+# The test stack: own compose project, own MariaDB, no published ports. Its
+# volumes belong to that project too, so `make test` cannot touch the vendor/,
+# storage/ or database of the stack the browser is talking to. The costs are
+# honest: a cold test stack installs both dependency sets once (Composer and npm,
+# ~1 min), and the stack is thrown away afterwards so nothing is left behind.
+#
+# Both sets, because every gate step that needs a dependency runs here: the suites
+# need vendor/, the asset build needs node_modules/. Installing them in the dev
+# stack only was the bug that made `make ci` fail with `vite: not found`.
+#
+# The image is built only when it is missing. `docker compose build` would bypass
+# the buildx builder CI created, so a forced build here would be cold on every run
+# (the PR #2 lesson: a compose build step with 0 CACHED lines); CI loads
+# credentia/app:dev before this runs, and on a laptop `make ci` builds it with
+# `make dev-image`.
+test-up: ## Start the test stack and install its dependencies
+	@docker image inspect $(IMAGE):dev >/dev/null 2>&1 || $(TEST_COMPOSE) build app
+	$(TEST_COMPOSE) up -d --no-build --wait --wait-timeout 300
+	$(TEST_DC) composer install --no-interaction --prefer-dist --no-progress
+	$(TEST_DC) npm ci --no-audit --no-fund
+
+test-down: ## Remove the test stack, its database and its volumes
+	$(TEST_COMPOSE) down -v --remove-orphans
+
+test-logs: ## Tail the test stack's logs
+	$(TEST_COMPOSE) logs -f --tail=100
+
+test: ## Run every Pest suite in the test stack, which is removed afterwards
+	@$(MAKE) --no-print-directory test-up
+	@$(TEST_DC) php artisan test; status=$$?; $(TEST_COMPOSE) down -v --remove-orphans; exit $$status
+
+pest: ## Run every Pest suite in the current stack (STACK=dev|test)
 	$(DC) php artisan test
 
 lint: ## Check code style with Pint
@@ -68,15 +123,36 @@ assets: ## Build the frontend assets with Vite
 image: ## Build the production image
 	docker buildx build --load -f docker/Dockerfile --target prod -t $(IMAGE):prod .
 
+dev-image: ## Build the dev image with buildx (the gate builds it too)
+	docker buildx build --load -f docker/Dockerfile --target dev -t $(IMAGE):dev .
+
 smoke: ## Boot the production image and check that /up answers 200
 	./docker/smoke-prod.sh $(IMAGE):prod
 
-ci: up install lint stan test assets image smoke ## The quality gate: identical locally and in CI
+# The gate runs on the test stack from start to finish, so running it while the
+# development stack is open in the browser changes nothing there. A failing step
+# leaves the test stack up to look at (`make test-logs`); `make test-down` removes it.
+#
+# `dev-image` comes first: the gate is also the thing that proves the dev target of
+# docker/Dockerfile still builds, and buildx is the builder whose cache works (the
+# test stack only builds an image when none exists).
+ci: ## The quality gate: identical locally and in CI, on the test stack
+	@$(MAKE) --no-print-directory dev-image
+	@$(MAKE) --no-print-directory test-up
+	@$(MAKE) --no-print-directory lint STACK=test
+	@$(MAKE) --no-print-directory stan STACK=test
+	@$(MAKE) --no-print-directory pest STACK=test
+	@$(MAKE) --no-print-directory assets STACK=test
+	@$(MAKE) --no-print-directory image
+	@$(MAKE) --no-print-directory smoke
+	@$(MAKE) --no-print-directory test-down
 
 migrate: ## Run the database migrations
 	$(DC) php artisan migrate --force
 
-fresh: ## Drop all tables and migrate again
+fresh: ## Drop all tables in the development database (needs FRESH=yes)
+	@test "$${FRESH:-no}" = yes || { echo "fresh: refusing: this drops every table in the $(COMPOSE_PROJECT) database."; echo "fresh: rerun as 'make fresh FRESH=yes' if that is what you want."; exit 1; }
+	@env=$$($(DC) printenv APP_ENV 2>/dev/null); test "$$env" = local || { echo "fresh: refusing: the app runs with APP_ENV=$${env:-unset}, not local."; exit 1; }
 	$(DC) php artisan migrate:fresh --force
 
 queue: ## Run a queue worker in the foreground
