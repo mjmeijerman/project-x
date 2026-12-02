@@ -7,6 +7,7 @@ namespace Credentia\Shared\Infrastructure\Console;
 use Credentia\Shared\Application\Translation\ShippedTranslations;
 use Credentia\Shared\Domain\Translation\Locale;
 use Credentia\Shared\Infrastructure\Translation\TranslationCache;
+use Credentia\Shared\Infrastructure\Translation\TranslationIndex;
 use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
 use Illuminate\Console\Command;
 
@@ -23,13 +24,14 @@ final class SyncTranslationsCommand extends Command
 
     protected $description = 'Mirror the shipped lang files into the translations table';
 
-    public function handle(ShippedTranslations $shipped, TranslationCache $cache): int
+    public function handle(ShippedTranslations $shipped, TranslationIndex $index, TranslationCache $cache): int
     {
-        foreach ($shipped->all() as $locale => $keys) {
-            foreach (array_keys($keys) as $key) {
-                TranslationRecord::query()->firstOrCreate(['locale' => $locale, 'key' => $key], ['value' => null]);
-            }
+        // The admin page adds its own missing rows as well; this call is what makes the
+        // command's other job (removing stale rows) and the page agree on the same
+        // definition of "exists".
+        $index->ensure();
 
+        foreach ($shipped->all() as $locale => $keys) {
             $removed = TranslationRecord::query()
                 ->where('locale', $locale)
                 ->whereNotIn('key', array_keys($keys))

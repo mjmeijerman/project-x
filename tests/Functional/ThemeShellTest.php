@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Credentia\Shared\Application\Appearance\CurrentAppearance;
 use Credentia\Shared\Domain\Theme\ThemeTokens;
 
 /*
@@ -19,10 +20,12 @@ it('renders the configured tokens into :root', function (): void {
 });
 
 it('renders a different primary colour when the deployment asks for one', function (): void {
+    // The theme is resolved per request (ShareAppearance), so a deployment that changes
+    // THEME_PRIMARY changes what the page says without any other code changing.
     $tokens = ThemeTokens::fromArray(array_merge((array) config('theme'), ['primary' => '#123456']));
 
     $this->app->instance(ThemeTokens::class, $tokens);
-    view()->share('theme', $tokens);
+    $this->app->forgetInstance(CurrentAppearance::class);
 
     $this->get('/')
         ->assertOk()
@@ -33,7 +36,7 @@ it('escapes a token instead of rendering it as markup', function (): void {
     $tokens = ThemeTokens::fromArray(array_merge((array) config('theme'), ['brand' => '<script>alert(1)</script>']));
 
     $this->app->instance(ThemeTokens::class, $tokens);
-    view()->share('theme', $tokens);
+    $this->app->forgetInstance(CurrentAppearance::class);
 
     $this->get('/')
         ->assertOk()

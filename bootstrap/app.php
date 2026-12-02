@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AssignCorrelationId;
 use Credentia\Shared\Application\Exception\DomainErrorPresenter;
+use Credentia\Shared\Infrastructure\Http\ShareAppearance;
+use Credentia\Shared\Infrastructure\Http\VisitorPreferences;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +24,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // One correlation id and one depth counter per incoming request.
         $middleware->append(AssignCorrelationId::class);
+
+        // The appearance every view renders with, resolved once per request so a saved
+        // colour is visible on the very next page.
+        $middleware->append(ShareAppearance::class);
+
+        // The visitor's own language and light/dark choice, on the public shell only:
+        // the panel keeps its own locale and its own mode (Filament stores both).
+        $middleware->web(append: [VisitorPreferences::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
