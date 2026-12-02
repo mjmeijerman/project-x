@@ -26,6 +26,19 @@ concurrency:
 # Which sources are imported is decided from what exists in GHCR *before* the build,
 # and printed in the run summary, so a miss names itself instead of hiding in the log.
 # /tmp/verify-cache.sh on the host checks a run against those lines.
+#
+# The GHCR cache is belt-and-braces, not the load-bearing part. GitHub serves an
+# Actions cache to the current branch, the base branch and the default branch, so a
+# pull request already reads what `main` exported: PR #4 attempt 1 on
+# `ci/registry-cache`, a ref that had never run, built the dev image in 35 s while no
+# GHCR manifest existed yet. `scope=` only namespaces the cache object (default
+# `buildkit`); the ref scoping is GitHub's, not ours. What the registry cache adds is
+# survival: the Actions cache is evicted (7-day untouched / 10 GB per repo), a cache
+# image is not, and it reaches refs the Actions cache refuses.
+#
+# Measured on PR #4 attempt 2, so nobody optimises the wrong step again: images 17 s
+# (dev) + 9 s (prod) of ~131 s; Dev stack 27 s, Tests 27 s, smoke 15 s. The layer cache
+# is not the bottleneck any more — the second stack boot is.
 env:
   # docker/compose.ci.yml carries the Composer and npm download caches. Loaded in CI
   # only, so a laptop keeps its plain local setup.
