@@ -77,7 +77,7 @@ final class Course
      */
     public function addLesson(Id $lessonId, string $title, \DateTimeImmutable $addedAt): void
     {
-        if ($this->status->isArchived()) {
+        if (! $this->canBeEdited()) {
             throw ArchivedCourseCannotBeEdited::for($this->id);
         }
 
@@ -101,7 +101,7 @@ final class Course
      */
     public function renameLesson(Id $lessonId, string $title, \DateTimeImmutable $renamedAt): void
     {
-        if ($this->status->isArchived()) {
+        if (! $this->canBeEdited()) {
             throw ArchivedCourseCannotBeEdited::for($this->id);
         }
 
@@ -127,12 +127,10 @@ final class Course
      */
     public function removeLesson(Id $lessonId): void
     {
-        if ($this->status->isArchived()) {
-            throw ArchivedCourseCannotBeEdited::for($this->id);
-        }
-
-        if ($this->status->isPublished()) {
-            throw PublishedCourseCannotBeEdited::for($this->id);
+        if (! $this->canRemoveLesson()) {
+            throw $this->status->isArchived()
+                ? ArchivedCourseCannotBeEdited::for($this->id)
+                : PublishedCourseCannotBeEdited::for($this->id);
         }
 
         $this->curriculum = $this->curriculum->withoutLesson($lessonId);
@@ -140,7 +138,7 @@ final class Course
 
     public function declarePrerequisite(Id $lessonId, Id $requiredLessonId): void
     {
-        if ($this->status->isArchived()) {
+        if (! $this->canBeEdited()) {
             throw ArchivedCourseCannotBeEdited::for($this->id);
         }
 
@@ -149,7 +147,7 @@ final class Course
 
     public function publish(\DateTimeImmutable $publishedAt): void
     {
-        if ($this->status->isArchived()) {
+        if (! $this->canBeEdited()) {
             throw ArchivedCourseCannotBeEdited::for($this->id);
         }
 
@@ -157,7 +155,7 @@ final class Course
             throw CourseAlreadyPublished::for($this->id);
         }
 
-        if ($this->curriculum->isEmpty()) {
+        if (! $this->canBePublished()) {
             throw CourseCannotBePublishedWithoutLessons::for($this->id);
         }
 
@@ -170,7 +168,7 @@ final class Course
 
     public function archive(\DateTimeImmutable $archivedAt): void
     {
-        if ($this->status->isArchived()) {
+        if (! $this->canBeArchived()) {
             throw CourseAlreadyArchived::for($this->id);
         }
 
@@ -184,6 +182,31 @@ final class Course
     public function id(): Id
     {
         return $this->id;
+    }
+
+    /**
+     * The rules as questions, so a caller asks before acting instead of learning from an
+     * exception: the panel hides an action the aggregate would refuse. Every write above
+     * asks the same predicate it exposes, so an answer and a throw cannot disagree.
+     */
+    public function canBeEdited(): bool
+    {
+        return ! $this->status->isArchived();
+    }
+
+    public function canRemoveLesson(): bool
+    {
+        return $this->canBeEdited() && ! $this->status->isPublished();
+    }
+
+    public function canBePublished(): bool
+    {
+        return $this->canBeEdited() && ! $this->status->isPublished() && ! $this->curriculum->isEmpty();
+    }
+
+    public function canBeArchived(): bool
+    {
+        return ! $this->status->isArchived();
     }
 
     public function code(): CourseCode

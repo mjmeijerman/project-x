@@ -6,6 +6,8 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\CourseResource\Pages\ListCourses;
 use App\Filament\Resources\CourseResource\Pages\ViewCourse;
+use App\Filament\Support\CourseRules;
+use App\Filament\Support\DomainRefusal;
 use Credentia\Catalog\Domain\Event\CourseArchivalRequested;
 use Credentia\Catalog\Domain\Event\CourseCreationRequested;
 use Credentia\Catalog\Domain\Event\CoursePublicationRequested;
@@ -16,8 +18,11 @@ use Credentia\Shared\Domain\Id;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -69,6 +74,11 @@ final class CourseResource extends Resource
                     ->label(__('catalog.archived'))
                     ->dateTime()
                     ->placeholder('-'),
+                // Counted on the catalog connection, in the same query as the rows.
+                TextColumn::make('lessons_count')
+                    ->label(__('catalog.lessons'))
+                    ->counts('lessons')
+                    ->numeric(),
             ])
             ->headerActions([
                 Action::make('create')
@@ -77,54 +87,71 @@ final class CourseResource extends Resource
                         TextInput::make('code')->required()->maxLength(32),
                         TextInput::make('title')->required()->maxLength(255),
                     ])
-                    ->action(function (array $data): void {
-                        app(EventDispatcher::class)->dispatch(new CourseCreationRequested(
-                            Id::generate(),
-                            new \DateTimeImmutable('now'),
-                            Id::generate(),
-                            (string) $data['code'],
-                            (string) $data['title'],
-                        ));
-                    }),
+                    ->action(fn (array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new CourseCreationRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        Id::generate(),
+                        (string) $data['code'],
+                        (string) $data['title'],
+                    )))),
             ])
             ->recordActions([
                 ViewAction::make(),
                 Action::make('publish')
                     ->label(__('catalog.published'))
                     ->requiresConfirmation()
-                    ->visible(fn (CourseRecord $record): bool => $record->status === 'draft')
-                    ->action(fn (CourseRecord $record) => app(EventDispatcher::class)->dispatch(new CoursePublicationRequested(
+                    // Asked of the aggregate, never re-implemented here: a course with no
+                    // lessons has nothing to publish, so the action is not offered.
+                    ->visible(fn (CourseRecord $record): bool => app(CourseRules::class)->canBePublished($record))
+                    ->action(fn (CourseRecord $record) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new CoursePublicationRequested(
                         Id::generate(),
                         new \DateTimeImmutable('now'),
                         Id::fromString($record->id),
-                    ))),
+                    )))),
                 Action::make('archive')
                     ->label(__('catalog.archived'))
                     ->requiresConfirmation()
-                    ->visible(fn (CourseRecord $record): bool => $record->status !== 'archived')
-                    ->action(fn (CourseRecord $record) => app(EventDispatcher::class)->dispatch(new CourseArchivalRequested(
+                    ->visible(fn (CourseRecord $record): bool => app(CourseRules::class)->canBeArchived($record))
+                    ->action(fn (CourseRecord $record) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new CourseArchivalRequested(
                         Id::generate(),
                         new \DateTimeImmutable('now'),
                         Id::fromString($record->id),
-                    ))),
+                    )))),
                 Action::make('addLesson')
                     ->label('Les toevoegen')
                     ->schema([
                         TextInput::make('title')->required()->maxLength(255),
                     ])
-                    ->action(fn (CourseRecord $record, array $data) => app(EventDispatcher::class)->dispatch(new LessonAdditionRequested(
+                    ->visible(fn (CourseRecord $record): bool => app(CourseRules::class)->canBeEdited($record))
+                    ->action(fn (CourseRecord $record, array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new LessonAdditionRequested(
                         Id::generate(),
                         new \DateTimeImmutable('now'),
                         Id::fromString($record->id),
                         Id::generate(),
                         (string) $data['title'],
-                    ))),
+                    )))),
             ]);
     }
 
+    /**
+     * The course page shows the curriculum it is about: a lesson that is added and then
+     * invisible makes the panel unusable, not merely plain.
+     */
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->components([]);
+        return $schema->components([
+            Section::make(__('catalog.lessons'))
+                ->schema([
+                    RepeatableEntry::make('lessons')
+                        ->label('')
+                        ->placeholder(__('catalog.no_lessons'))
+                        ->columns(2)
+                        ->schema([
+                            TextEntry::make('position')->label(__('catalog.position')),
+                            TextEntry::make('title')->label(__('catalog.lesson_title')),
+                        ]),
+                ]),
+        ]);
     }
 
     /**

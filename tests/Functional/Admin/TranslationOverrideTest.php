@@ -23,9 +23,17 @@ beforeEach(function (): void {
 });
 
 it('lists the keys the lang files ship, with their Dutch value', function (): void {
-    $this->actingAs(anAdmin(), 'admin')
+    $admin = anAdmin();
+
+    $this->actingAs($admin, 'admin')
         ->get('/admin/translations')
-        ->assertOk()
+        ->assertOk();
+
+    // The list is paginated and the catalogue is longer than a page, so the key is
+    // found the way the admin finds it: by searching for it.
+    Livewire::actingAs($admin, 'admin')
+        ->test(ListTranslations::class)
+        ->searchTable('enrollment.title')
         ->assertSee('enrollment.title')
         ->assertSee('Deelnemers');
 });
