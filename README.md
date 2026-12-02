@@ -18,6 +18,25 @@ curl localhost:8080/up     # -> 200
 De applicatie draait op <http://localhost:8080>. `make ci` draait de volledige
 kwaliteitspoort.
 
+## Testen naast je ontwikkelstack
+
+`make test` start een eigen stack (`docker/compose.test.yml`): eigen projectnaam,
+eigen containers, eigen MariaDB en géén gepubliceerde poorten. `make ci` draait er
+volledig in. Je ontwikkelstack blijft dus staan zoals hij stond, en de tests raken
+nooit de database die je in de browser bekijkt. De teststack wordt na de run weer
+opgeruimd; een mislukte run laat hem staan om in te kijken (`make test-logs`).
+
+Elke checkout heeft zijn eigen projectnaam en dus zijn eigen volumes, ook een
+worktree. Wil je twee stacks tegelijk op één machine (twee klantinstances, of de
+stack naast die van een worktree), geef de tweede andere poorten:
+
+```sh
+make up APP_PORT=8081 MARIADB_PORT=3308 REDIS_PORT=6381 VITE_PORT=5174
+```
+
+`make fresh` dropt elke tabel in de ontwikkeldatabase en weigert daarom zonder
+`FRESH=yes`.
+
 ## Make-targets
 
 | Target | Wat het doet |
@@ -28,9 +47,11 @@ kwaliteitspoort.
 | `make sh` | Shell in de app-container |
 | `make logs` | Logs van alle services volgen |
 | `make migrate` | Migraties draaien |
-| `make fresh` | Alle tabellen droppen en opnieuw migreren |
+| `make fresh` | Alle tabellen droppen en opnieuw migreren (`FRESH=yes`) |
 | `make install` | Composer- en Node-dependencies installeren |
-| `make test` | Alle Pest-suites |
+| `make test` | Alle Pest-suites, in een eigen teststack |
+| `make test-up` | Teststack starten en de PHP-dependencies installeren |
+| `make test-down` | Teststack, database en volumes verwijderen |
 | `make lint` | Pint (code style) controleren |
 | `make stan` | Larastan level 8 |
 | `make assets` | Frontend bouwen met Vite |
