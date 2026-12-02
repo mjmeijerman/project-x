@@ -41,6 +41,14 @@ x-test-app: &test-app
     DB_HOST: mariadb
     DB_PORT: "3306"
     DB_DATABASE: credentia_testing
+    # Every bounded context names its own schema (ADR-0004) and the connection
+    # config derives <DB_DATABASE>_catalog and friends when these are absent. A
+    # test run owns one database, the one phpunit.xml also names, so the entrypoint
+    # migration and the suite cannot drift apart.
+    SHARED_DB_DATABASE: credentia_testing
+    CATALOG_DB_DATABASE: credentia_testing
+    ENROLLMENT_DB_DATABASE: credentia_testing
+    CERTIFICATION_DB_DATABASE: credentia_testing
     DB_USERNAME: credentia
     DB_PASSWORD: credentia
     CACHE_STORE: array

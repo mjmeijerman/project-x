@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * One sentence per domain error code (ADR-0005: the admin overrides a value, never a
+ * key). The key is the code the exception carries, so code and copy cannot drift:
+ * `credentia:translations:sync` puts these rows in the translations table, and a
+ * customer changes the wording without a deploy.
+ */
+
+return [
+    // Catalog
+    'archived_course_cannot_be_edited' => 'Deze cursus is gearchiveerd en kan niet meer worden gewijzigd.',
+    'course_already_archived' => 'Deze cursus is al gearchiveerd.',
+    'course_already_published' => 'Deze cursus is al gepubliceerd.',
+    'course_has_no_lessons' => 'Deze cursus heeft nog geen lessen, dus er valt niets te publiceren.',
+    'course_not_found' => 'Deze cursus bestaat niet of niet meer.',
+    'invalid_course_code' => 'Deze cursuscode is ongeldig.',
+    'invalid_course_title' => 'Een cursus heeft een titel nodig.',
+    'invalid_curriculum' => 'De opbouw van deze cursus is ongeldig.',
+    'invalid_lesson_title' => 'Een les heeft een titel nodig.',
+    'invalid_prerequisite' => 'Deze voorwaarde tussen twee lessen is ongeldig.',
+    'lesson_already_in_course' => 'Deze les zit al in de cursus.',
+    'lesson_not_in_course' => 'Deze les hoort niet bij deze cursus.',
+    'prerequisite_would_break' => 'Een andere les heeft deze les nodig, dus hij kan niet weg.',
+    'published_course_cannot_be_edited' => 'Een gepubliceerde cursus kan geen les meer verliezen.',
+
+    // Enrollment
+    'course_not_published' => 'Deze cursus is nog niet gepubliceerd, dus je kunt je er niet voor inschrijven.',
+    'enrollment_not_active' => 'Deze inschrijving is niet meer actief.',
+    'enrollment_not_found' => 'Deze inschrijving bestaat niet of niet meer.',
+    'lesson_already_completed' => 'Deze les is al afgerond.',
+    'lesson_not_in_curriculum' => 'Deze les hoort niet bij de cursus van deze inschrijving.',
+    'prerequisites_not_met' => 'De lessen die aan deze les voorafgaan zijn nog niet afgerond.',
+
+    // Shared
+    'event_chain_too_deep' => 'De afhandeling van deze gebeurtenis is te diep genest.',
+    'invalid_theme' => 'De huisstijl van deze omgeving is ongeldig.',
+    'invalid_translation_key' => 'Deze vertaalsleutel is ongeldig.',
+    'unknown_instance' => 'Deze omgeving is niet bekend.',
+    'unsupported_locale' => 'Deze taal wordt niet ondersteund.',
+];

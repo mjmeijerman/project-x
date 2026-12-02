@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Credentia\Catalog\Infrastructure\Persistence;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Eloquent model for the course aggregate. It never leaves this namespace: the
@@ -33,4 +34,16 @@ final class CourseRecord extends Model
 
     /** @var list<string> */
     protected $guarded = [];
+
+    /**
+     * The curriculum, in the order the aggregate keeps it. Read by the panel to show a
+     * lesson and to count them; the connection is this model's own, so no context is
+     * read through another one.
+     *
+     * @return HasMany<CourseLessonRecord, $this>
+     */
+    public function lessons(): HasMany
+    {
+        return $this->hasMany(CourseLessonRecord::class, 'course_id')->orderBy('position');
+    }
 }

@@ -55,7 +55,13 @@ fi
 # environment and a missing one must fail loudly instead of being invented.
 # A checkout the container cannot write to (CI) simply keeps the environment
 # variables compose provides instead of a .env file.
-if [ "${APP_ENV:-local}" != "production" ] && [ -w . ]; then
+#
+# A test run never reads a .env: the stack takes its configuration from
+# docker/compose.test.yml and phpunit.xml, and both stacks share one checkout, so a
+# .env written for the development stack would otherwise point the suite at the
+# development schemas. That is how "make test" came to migrate one database and
+# query another.
+if [ "${APP_ENV:-local}" != "production" ] && [ "${APP_ENV:-local}" != "testing" ] && [ -w . ]; then
     if [ ! -f .env ] && [ -f .env.example ]; then
         cp .env.example .env
     fi
@@ -84,6 +90,17 @@ else
     wait_for_database
     wait_for_redis
     php artisan migrate --force --no-interaction || echo "entrypoint: migrations skipped" >&2
+
+    # The demo admin: its password is in the README, so the command itself refuses
+    # outside local and testing and creates the account only when it is missing.
+    php artisan credentia:dev-admin --no-interaction || echo "entrypoint: demo admin skipped" >&2
+
+    # Filament ships its CSS and JS in the package and publishes them into public/.
+    # Without them /admin/login answers 200 and looks like unstyled HTML, which is
+    # what a fresh clone used to get until someone read about "make filament".
+    if [ ! -f public/css/filament/filament/app.css ] && [ -w public ]; then
+        php artisan filament:upgrade --no-interaction || echo "entrypoint: panel assets not published" >&2
+    fi
 fi
 
 exec "$@"

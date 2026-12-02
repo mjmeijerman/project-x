@@ -19,4 +19,14 @@ final class EventChainTooDeep extends \RuntimeException
             $maxDepth,
         ));
     }
+
+    /**
+     * A machine code, like every domain exception carries: a 500 without a code is a
+     * log line nobody can group. It is not a DomainRuleViolation, so the presenter
+     * never turns it into a friendly 409.
+     */
+    public function errorCode(): string
+    {
+        return 'event_chain_too_deep';
+    }
 }

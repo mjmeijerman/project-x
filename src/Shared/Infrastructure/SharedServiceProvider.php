@@ -8,18 +8,22 @@ use Credentia\Shared\Application\ChainGuard;
 use Credentia\Shared\Application\CommandBus;
 use Credentia\Shared\Application\CorrelationContext;
 use Credentia\Shared\Application\EventDispatcher;
+use Credentia\Shared\Application\Exception\DomainErrorPresenter;
 use Credentia\Shared\Application\TransactionManager;
 use Credentia\Shared\Application\Translation\KeyFlattener;
 use Credentia\Shared\Application\Translation\ShippedTranslations;
+use Credentia\Shared\Application\Translation\TranslatesMessages;
 use Credentia\Shared\Application\Translation\TranslationOverrides;
 use Credentia\Shared\Application\Translation\TranslationResolver;
 use Credentia\Shared\Domain\Clock;
 use Credentia\Shared\Domain\Theme\ThemeTokens;
 use Credentia\Shared\Infrastructure\Console\CreateAdminCommand;
+use Credentia\Shared\Infrastructure\Console\CreateDevAdminCommand;
 use Credentia\Shared\Infrastructure\Console\SyncTranslationsCommand;
 use Credentia\Shared\Infrastructure\Theme\PublicLogo;
 use Credentia\Shared\Infrastructure\Translation\DatabaseTranslationOverrides;
 use Credentia\Shared\Infrastructure\Translation\LangFileTranslations;
+use Credentia\Shared\Infrastructure\Translation\LangMessages;
 use Credentia\Shared\Infrastructure\Translation\TranslationCache;
 use Credentia\Shared\Infrastructure\Translation\TranslationOverrideWriter;
 use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
@@ -61,6 +65,11 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->singleton(TranslationOverrideWriter::class);
         $this->app->singleton(TranslationCache::class, fn ($app): TranslationCache => new TranslationCache($app->make(CacheRepository::class)));
 
+        // The catalogue of domain refusals reads its sentences through the same
+        // translator as the panel, so an override row changes an error message too.
+        $this->app->bind(TranslatesMessages::class, fn ($app): LangMessages => new LangMessages($app->make(Translator::class)));
+        $this->app->bind(DomainErrorPresenter::class);
+
         // Every translation goes through the override layer: the shell, the panel and
         // anything else that resolves a key (ADR-0005).
         $this->app->extend('translator', function (Translator $translator, $app): Translator {
@@ -93,7 +102,7 @@ final class SharedServiceProvider extends ServiceProvider
         TranslationRecord::deleted($bump);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateAdminCommand::class, SyncTranslationsCommand::class]);
+            $this->commands([CreateAdminCommand::class, CreateDevAdminCommand::class, SyncTranslationsCommand::class]);
         }
     }
 }

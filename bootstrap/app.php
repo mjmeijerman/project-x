@@ -3,12 +3,11 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AssignCorrelationId;
-use Credentia\Catalog\Domain\Exception\CourseNotFound;
-use Credentia\Enrollment\Domain\Exception\EnrollmentNotFound;
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
+use Credentia\Shared\Application\Exception\DomainErrorPresenter;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -29,19 +28,14 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // A rule the domain enforces, broken by a well-formed request: 409, never a 500.
-        $exceptions->render(fn (DomainRuleViolation $violation) => response()->json([
-            'error' => $violation->errorCode(),
-            'message' => $violation->getMessage(),
-        ], 409));
+        // One mapping for every domain exception: a rule the caller broke is a 409, a
+        // resource the instance does not have is a 404, and both answer with the code
+        // the exception carries plus the sentence from lang/<locale>/errors.php. The
+        // presenter returns null for anything else, so a real bug keeps its 500 and its
+        // stack trace, logged with the request's correlation id.
+        $exceptions->render(function (Throwable $error): ?JsonResponse {
+            $presented = app(DomainErrorPresenter::class)->present($error);
 
-        $exceptions->render(fn (EnrollmentNotFound $notFound) => response()->json([
-            'error' => 'enrollment_not_found',
-            'message' => $notFound->getMessage(),
-        ], 404));
-
-        $exceptions->render(fn (CourseNotFound $notFound) => response()->json([
-            'error' => $notFound->errorCode(),
-            'message' => $notFound->getMessage(),
-        ], 404));
+            return $presented === null ? null : response()->json($presented->toArray(), $presented->status);
+        });
     })->create();

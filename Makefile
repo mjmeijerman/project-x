@@ -32,6 +32,10 @@ TEST_DC := $(TEST_COMPOSE) exec -T app
 TEST_DC_COVERAGE := $(TEST_COMPOSE) exec -T -e XDEBUG_MODE=coverage app
 IMAGE := credentia/app
 
+# Where the panel answers; docker/compose.yml reads the same variable, so a second
+# checkout can be checked on its own port.
+APP_PORT ?= 8080
+
 # Which stack a target talks to. `make ci` passes STACK=test for the steps that
 # have to run inside the gate's stack; a CI runner keeps the default, because the
 # development stack is the only stack it has (the workflow starts it by name).
@@ -46,7 +50,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate fresh queue
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -55,6 +59,8 @@ env: ## Create .env from .env.example when it is missing (best effort)
 	@test -f .env || { cp .env.example .env 2>/dev/null && echo "env: created .env from .env.example" || echo "env: checkout is read-only; the compose environment is used instead (tests will log a phpdotenv warning about the missing .env)" >&2; }
 
 up: env ## Start the local stack (builds the dev image when needed)
+	$(COMPOSE) up -d --wait mariadb
+	@$(MAKE) --no-print-directory schemas
 	$(COMPOSE) up -d $(BUILD) --wait --wait-timeout 300
 	@$(COMPOSE) ps
 
@@ -162,16 +168,28 @@ filament: ## Publish the panel's CSS/JS into this checkout (a laptop only)
 	$(DC) php artisan filament:upgrade
 
 admin: ## Create an admin for the panel: make admin EMAIL=you@example.com
-	@test -n "${EMAIL:-}" || { echo "admin: set EMAIL, e.g. 'make admin EMAIL=beheer@example.com'"; exit 1; }
-	$(DC) php artisan credentia:admin $(EMAIL)
+	@test -n "$(EMAIL)" || { echo "admin: set EMAIL, e.g. 'make admin EMAIL=beheer@example.com'"; exit 1; }
+	$(DC) php artisan credentia:admin "$(EMAIL)"
 
-migrate: ## Run the database migrations
+schemas: ## Create every schema the app connects to (idempotent, also on an existing volume)
+	@$(COMPOSE) exec -T mariadb sh -c 'i=0; until mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" -e "select 1" >/dev/null 2>&1; do i=$$((i+1)); if [ $$i -gt 60 ]; then echo "schemas: MariaDB did not answer" >&2; exit 1; fi; sleep 1; done; mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/10-testing-database.sql'
+	@echo "schemas: credentia, credentia_testing and one schema per bounded context are in place"
+
+migrate: schemas ## Run the database migrations
 	$(DC) php artisan migrate --force
 
 fresh: ## Drop all tables in the development database (needs FRESH=yes)
-	@test "$${FRESH:-no}" = yes || { echo "fresh: refusing: this drops every table in the $(COMPOSE_PROJECT) database."; echo "fresh: rerun as 'make fresh FRESH=yes' if that is what you want."; exit 1; }
+	@test "$(FRESH)" = yes || { echo "fresh: refusing: this drops every table in the $(COMPOSE_PROJECT) database."; echo "fresh: rerun as 'make fresh FRESH=yes' if that is what you want."; exit 1; }
 	@env=$$($(DC) printenv APP_ENV 2>/dev/null); test "$$env" = local || { echo "fresh: refusing: the app runs with APP_ENV=$${env:-unset}, not local."; exit 1; }
 	$(DC) php artisan migrate:fresh --force
+
+from-scratch: ## Prove the loop from empty: volumes gone, stack up, demo admin, styled panel, then the gate
+	@echo "from-scratch: removing $(COMPOSE_PROJECT), its volumes and its database"
+	@$(COMPOSE) down -v --remove-orphans
+	@$(MAKE) --no-print-directory up
+	@./docker/dev-loop-check.sh "http://localhost:$(APP_PORT)"
+	@echo "from-scratch: the panel answers and is styled; now the gate, which is the point"
+	@$(MAKE) --no-print-directory ci
 
 queue: ## Run a queue worker in the foreground
 	$(COMPOSE) exec horizon php artisan queue:work
