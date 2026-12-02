@@ -12,6 +12,7 @@ architectuurregels en de lege bounded contexts. Nog geen domeinlogica.
 ```sh
 make up                    # maakt .env aan en start de stack (app, nginx, MariaDB, Redis, Horizon, Vite)
 make migrate               # database-migraties
+make filament              # CSS/JS van het beheerpaneel in public/ zetten (eenmalig, of na een Filament-update)
 curl localhost:8080/up     # -> 200
 ```
 
@@ -52,8 +53,11 @@ CI vooraf bouwt niet meer laten matchen, dus dat is een aparte PR.
 | `make sh` | Shell in de app-container |
 | `make logs` | Logs van alle services volgen |
 | `make migrate` | Migraties draaien |
+| `make admin` | Beheerder aanmaken voor het paneel (`EMAIL=`) |
 | `make fresh` | Alle tabellen droppen en opnieuw migreren (`FRESH=yes`) |
 | `make install` | Composer- en Node-dependencies installeren |
+| `make filament` | Paneel-assets (CSS/JS van Filament) in je checkout publiceren |
+| `make doctor-uid` | De gate draaien tegen een checkout die een andere uid bezit |
 | `make test` | Alle Pest-suites, in een eigen teststack |
 | `make test-up` | Teststack starten en de dependencies installeren |
 | `make test-down` | Teststack, database en volumes verwijderen |
@@ -116,6 +120,24 @@ database, eigen subdomain (`amstelacademie.credentia.nl`, `rav.credentia.nl`), e
 beheerder en eigen backups. Er zit geen tenancy-laag in de applicatie: de scheiding
 is de database zelf. Huisstijl (kleuren, logo, typografie) en vertalingen stel je per
 instance in, zonder dat de code daarvan verandert.
+
+### Beheerpaneel
+
+Het paneel staat op `/admin` en heeft een eigen `admin`-guard: een cursist-sessie is
+geen beheerderssessie. Er is geen registratie en geen wachtwoord-reset per mail — de
+enige weg naar binnen is het console-commando dat het account aanmaakt:
+
+```
+make admin EMAIL=beheer@example.com   # drukt een wachtwoord af als je er geen meegeeft
+```
+
+Het paneel schrijft nooit zelf in de database: elke knop is een intent-event, precies
+zoals de API dat doet (zie [ADR-0003](docs/adr/0003-event-first-write-path.md)). Per
+instance stel je in `.env` de huisstijl in (`TENANT`, `THEME_*`, een gesloten set: een
+ongeldige waarde stopt de boot met de toegestane waarden in de melding) en, in het
+paneel onder _Vertalingen_, de tekst van een bestaande sleutel. Sleutels zelf komen
+uit `lang/nl` en `lang/en`; een override toevoegen kan niet (zie
+[ADR-0005](docs/adr/0005-translation-overrides.md)).
 
 ## Testpiramide
 

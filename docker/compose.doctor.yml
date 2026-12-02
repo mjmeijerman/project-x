@@ -1,0 +1,18 @@
+# The foreign-uid checkout, for `make doctor-uid`.
+#
+# A GitHub runner checks the repository out as uid 1001 and the image runs as uid
+# 1000, so the container is never the owner of the sources. A laptop has the mirrors
+# the other way around: the container's uid *is* the owner, which is why two bugs
+# (PR #1: writable paths, PR #5: Filament asset publishing) passed here and failed
+# on the runner.
+#
+# This overlay swaps the source mount for a copy that belongs to uid 1001 while the
+# container keeps its own uid, so the gate sees what the runner sees.
+#
+#   DOCTOR_SOURCE=/tmp/credentia-doctor.XXXX docker compose \
+#       -p credentia-doctor -f docker/compose.yml -f docker/compose.doctor.yml run …
+
+services:
+  app:
+    volumes:
+      - ${DOCTOR_SOURCE:?doctor-uid.sh sets DOCTOR_SOURCE}:/var/www/html

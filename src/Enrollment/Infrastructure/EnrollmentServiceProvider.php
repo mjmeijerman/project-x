@@ -8,14 +8,18 @@ use Credentia\Enrollment\Application\Command\CompleteLesson;
 use Credentia\Enrollment\Application\Command\CompleteLessonHandler;
 use Credentia\Enrollment\Application\Command\EnrollLearner;
 use Credentia\Enrollment\Application\Command\EnrollLearnerHandler;
+use Credentia\Enrollment\Application\Command\RetryOutboxMessage;
+use Credentia\Enrollment\Application\Command\RetryOutboxMessageHandler;
 use Credentia\Enrollment\Application\CourseCurriculum;
 use Credentia\Enrollment\Application\Listener\CompleteLessonOnLessonCompletionRequested;
 use Credentia\Enrollment\Application\Listener\EnrollLearnerOnEnrollmentRequested;
+use Credentia\Enrollment\Application\Listener\RetryOutboxMessageOnOutboxRetryRequested;
 use Credentia\Enrollment\Application\Query\FindEnrollment;
 use Credentia\Enrollment\Domain\Enrollment;
 use Credentia\Enrollment\Domain\EnrollmentRepository;
 use Credentia\Enrollment\Domain\Event\EnrollmentRequested;
 use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
+use Credentia\Enrollment\Domain\Event\OutboxRetryRequested;
 use Credentia\Enrollment\Infrastructure\Console\RelayOutboxCommand;
 use Credentia\Enrollment\Infrastructure\Http\EnrollmentPolicy;
 use Credentia\Enrollment\Infrastructure\Persistence\DatabaseOutbox;
@@ -44,6 +48,7 @@ final class EnrollmentServiceProvider extends ServiceProvider
         $this->app->afterResolving(CommandHandlerRegistry::class, function (CommandHandlerRegistry $registry): void {
             $registry->register(EnrollLearner::class, EnrollLearnerHandler::class);
             $registry->register(CompleteLesson::class, CompleteLessonHandler::class);
+            $registry->register(RetryOutboxMessage::class, RetryOutboxMessageHandler::class);
         });
 
         $this->app->bind(EnrollmentRepository::class, EloquentEnrollmentRepository::class);
@@ -56,6 +61,7 @@ final class EnrollmentServiceProvider extends ServiceProvider
     {
         $this->app->make(Dispatcher::class)->listen(EnrollmentRequested::class, EnrollLearnerOnEnrollmentRequested::class);
         $this->app->make(Dispatcher::class)->listen(LessonCompletionRequested::class, CompleteLessonOnLessonCompletionRequested::class);
+        $this->app->make(Dispatcher::class)->listen(OutboxRetryRequested::class, RetryOutboxMessageOnOutboxRetryRequested::class);
         $this->app->make(Dispatcher::class)->listen(RehydratedEvent::class, CourseCurriculumProjector::class);
 
         Gate::policy(Enrollment::class, EnrollmentPolicy::class);

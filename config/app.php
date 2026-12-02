@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+/**
+ * The instance this deployment serves (config/instance.php): its brand name and its
+ * default locale, so that `TENANT=huisarts` is all an operator sets. Either can
+ * still be overridden explicitly with APP_NAME / APP_LOCALE.
+ *
+ * @var array{name: string, brand: string, locale: string, tenants: list<string>, theme: array{primary: string, accent: string}, seeded_overrides: array<string, string>} $instance
+ */
+$instance = require __DIR__.'/instance.php';
+
 return [
 
     /*
@@ -15,7 +24,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME') ?: $instance['brand'],
 
     /*
     |--------------------------------------------------------------------------
@@ -80,7 +89,7 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => env('APP_LOCALE') ?: $instance['locale'],
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

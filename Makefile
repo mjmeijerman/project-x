@@ -46,7 +46,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest coverage lint stan arch assets install image dev-image smoke ci migrate fresh queue
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate fresh queue
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -145,6 +145,7 @@ smoke: ## Boot the production image and check that /up answers 200
 # test stack only builds an image when none exists).
 ci: ## The quality gate: identical locally and in CI, on the test stack
 	@$(MAKE) --no-print-directory dev-image
+	@$(MAKE) --no-print-directory doctor-uid
 	@$(MAKE) --no-print-directory test-up
 	@$(MAKE) --no-print-directory lint STACK=test
 	@$(MAKE) --no-print-directory stan STACK=test
@@ -153,6 +154,16 @@ ci: ## The quality gate: identical locally and in CI, on the test stack
 	@$(MAKE) --no-print-directory image
 	@$(MAKE) --no-print-directory smoke
 	@$(MAKE) --no-print-directory test-down
+
+doctor-uid: ## Prove the gate runs against a checkout another uid owns
+	@./docker/doctor-uid.sh $(IMAGE):dev
+
+filament: ## Publish the panel's CSS/JS into this checkout (a laptop only)
+	$(DC) php artisan filament:upgrade
+
+admin: ## Create an admin for the panel: make admin EMAIL=you@example.com
+	@test -n "${EMAIL:-}" || { echo "admin: set EMAIL, e.g. 'make admin EMAIL=beheer@example.com'"; exit 1; }
+	$(DC) php artisan credentia:admin $(EMAIL)
 
 migrate: ## Run the database migrations
 	$(DC) php artisan migrate --force

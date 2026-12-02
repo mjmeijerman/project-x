@@ -1,0 +1,17 @@
+// The compiled fallback: the same token names the shell renders into :root, so a
+// page that never loads the inline block still has Credentia's colours.
+
+@use 'theme' as *;
+
+:root {
+    --credentia-primary: #{$credentia-primary};
+    --credentia-secondary: #{$credentia-secondary};
+    --credentia-accent: #{$credentia-accent};
+    --credentia-success: #{$credentia-success};
+    --credentia-warning: #{$credentia-warning};
+    --credentia-danger: #{$credentia-danger};
+    --credentia-font-stack: #{$credentia-font-stack};
+    --credentia-radius: #{$credentia-radius};
+    --credentia-density: #{$credentia-density};
+    --credentia-mode: #{$credentia-mode};
+}

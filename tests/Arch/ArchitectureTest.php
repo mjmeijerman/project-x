@@ -91,6 +91,44 @@ arch('http never touches a command or the command bus')
     ]);
 
 /*
+ * The panel is one more caller of the write path, not a second write path: it may
+ * read a context's records and dispatch intent events, and it may not save a domain
+ * model behind the chain's back. Saving the override row is the one write that is
+ * not a domain model, and it lives outside app/Filament for that reason.
+ */
+it('never writes a domain model from the admin panel', function (): void {
+    $checked = 0;
+
+    foreach (File::allFiles(app_path('Filament')) as $file) {
+        $checked++;
+
+        expect($file->getContents())
+            ->not->toMatch('/->\s*(save|delete|updateOrCreate|create)\(/', sprintf('%s writes a model directly; a panel action dispatches an intent event (ADR-0003)', $file->getPathname()));
+    }
+
+    expect($checked)->toBeGreaterThan(5);
+});
+
+/*
+ * Theme values and translated copy are data, so they are escaped like any other
+ * output. A single {!! !!} of a token would be an XSS hole with a colour picker.
+ */
+it('never renders raw output in a view or in the panel', function (): void {
+    $checked = 0;
+
+    foreach ([resource_path('views'), app_path('Filament')] as $directory) {
+        foreach (File::allFiles($directory) as $file) {
+            $checked++;
+
+            expect($file->getContents())
+                ->not->toContain('{!!', sprintf('%s renders raw output; a theme token or a translation is data', $file->getPathname()));
+        }
+    }
+
+    expect($checked)->toBeGreaterThan(5);
+});
+
+/*
  * An event nobody documented is an event a consumer will miss: the file that lists
  * names, payloads and consumers has a row for every event class in the code.
  */
@@ -112,7 +150,7 @@ it('documents every domain event in docs/events.md', function (): void {
         $names[] = $match[1];
     }
 
-    expect($names)->toHaveCount(13);
+    expect($names)->toHaveCount(14);
 
     foreach ($names as $name) {
         expect($documented)->toContain(sprintf('`%s`', $name));

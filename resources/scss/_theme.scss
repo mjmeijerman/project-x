@@ -1,0 +1,17 @@
+// The shipped defaults of the theme tokens, one place, no per-customer Sass.
+//
+// A deployment overrides these values through THEME_* (config/theme.php); the
+// compiled stylesheet is the fallback the page still looks right with when a token
+// is left at its default. Names are shared with the CSS custom properties the shell
+// renders, so a stylesheet never needs to know which instance it runs on.
+
+$credentia-primary: #0a7c4a !default;
+$credentia-secondary: #0f172a !default;
+$credentia-accent: #38bdf8 !default;
+$credentia-success: #15803d !default;
+$credentia-warning: #b45309 !default;
+$credentia-danger: #b91c1c !default;
+$credentia-font-stack: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif !default;
+$credentia-radius: 8px !default;
+$credentia-density: normal !default;
+$credentia-mode: light !default;

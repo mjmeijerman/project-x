@@ -45,6 +45,7 @@ not roll a curriculum back. A re-delivered event id applies once (dedupe on
 | `catalog.course_archival_requested` | Catalog HTTP | `Application/Listener/ArchiveCourseOnCourseArchivalRequested` | `course_id`, `occurred_at` | 1 |
 | `enrollment.enrollment_requested` | Enrollment HTTP | `Application/Listener/EnrollLearnerOnEnrollmentRequested` | `enrollment_id`, `learner_id`, `course_id`, `occurred_at` | 1 |
 | `enrollment.lesson_completion_requested` | Enrollment HTTP | `Application/Listener/CompleteLessonOnLessonCompletionRequested` | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
+| `enrollment.outbox_retry_requested` | Admin panel (outbox retry) | `Application/Listener/RetryOutboxMessageOnOutboxRetryRequested` | `message_event_id`, `occurred_at` | 1 |
 
 ## Consumers, in the other direction
 

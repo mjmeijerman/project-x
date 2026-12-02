@@ -130,6 +130,26 @@ return [
             ]) : [],
         ],
 
+        // The shared schema holds what belongs to no bounded context: admin users
+        // and the translation overrides (ADR-0005). Same rule as the others: own
+        // schema, own credentials, no join across it.
+        'shared' => [
+            'driver' => 'mysql',
+            'host' => env('SHARED_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('SHARED_DB_PORT', env('DB_PORT', '3306')),
+            // Locally the shared tables live in the development database; a
+            // deployment gives them their own schema through SHARED_DB_DATABASE.
+            'database' => env('SHARED_DB_DATABASE', env('DB_DATABASE', 'laravel')),
+            'username' => env('SHARED_DB_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('SHARED_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'certification' => [
             'driver' => 'mysql',
             'host' => env('CERTIFICATION_DB_HOST', env('DB_HOST', '127.0.0.1')),
