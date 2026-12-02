@@ -66,6 +66,66 @@ deploy/               Production compose and deployment material
 Every pull request adds tests or explains in the PR body why it does not. Never
 weaken an assertion to make a change pass: change the production code or ask.
 
+## The write path is event-first
+
+Every state change takes the same road. Read this before writing a controller.
+
+```
+HTTP request
+  -> controller   FormRequest validation, policy/gate authorisation
+  -> one intent event          LessonCompletionRequested
+  -> listener in the same context
+  -> one command
+  -> handler      aggregate records a fact event   LessonCompleted
+  -> other listeners, same context, own transaction each
+  -> outbox       only for events that leave the context
+```
+
+- A controller validates, authorises and dispatches **exactly one** domain event.
+  A controller never dispatches a command.
+- A command is dispatched **only** from an event listener: never from a controller,
+  console command, queued job, Filament action or seeder.
+- Controllers dispatch *intent* events (`LessonCompletionRequested`); aggregates
+  record *fact* events (`LessonCompleted`). Two namespaces, two names: an intent is
+  what someone asked for, a fact is what happened.
+- The first hop is synchronous, in-request, inside one context. Only events that
+  leave a context go through the outbox.
+- One event may fan out to several commands. Listeners are independent, idempotent,
+  and each owns its transaction; the order between them is not a contract.
+- Validation and authorisation stay outside the event path. A listener is never
+  where a 403 is decided.
+- Reads are queries, called straight from the controller; no events on that path.
+- Commands never cross a bounded context. Events may.
+
+The cost: one indirection per write. See
+[ADR-0003](docs/adr/0003-event-first-write-path.md).
+
+## One instance per customer
+
+Every customer runs the same codebase and the same image, deployed once per
+customer: own database, own subdomain, own admin account, own backups. The
+application is not multi-tenant.
+
+- No tenancy package, no `tenant_id` column, no `if (TENANT === ...)` outside
+  configuration. Nothing in `src/` knows which customer it is running for.
+- Per-customer differences come from configuration (`config/` plus the environment),
+  theme data and translation files, never from branching code.
+- Customers cannot see each other's data because they are not in the same database.
+  That separation is the security boundary; it is not a `where tenant_id = ?`.
+
+See [ADR-0004](docs/adr/0004-one-instance-per-customer.md).
+
+### Per-instance customisation
+
+**Theming.** An instance stores a bounded set of design tokens: brand, logo, colours,
+typography, radius. They are rendered as CSS custom properties into the Blade shell;
+Sass holds the defaults. No free-form CSS, HTML or JavaScript from the admin: a fixed
+token set is auditable, a style editor is an XSS hole.
+
+**Translations.** `lang/nl` and `lang/en` are the source of truth for which keys
+exist. An admin may override the *value* of an existing key, never create a key. A
+missing key is a bug, and a test keeps the two locales in sync.
+
 ## Working agreement
 
 - Conventional commits (`feat(catalog): ...`, `fix(outbox): ...`), small PRs, one

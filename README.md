@@ -82,6 +82,14 @@ contexten praten met elkaar via domain events op een transactionele outbox.
 De regels staan in [AGENTS.md](AGENTS.md); de beslissingen en het waarom in
 [`docs/adr/`](docs/adr/).
 
+### Eén codebase, één instance per klant
+
+Elke klant krijgt dezelfde code en dezelfde image, maar een eigen instance: eigen
+database, eigen subdomain (`amstelacademie.credentia.nl`, `rav.credentia.nl`), eigen
+beheerder en eigen backups. Er zit geen tenancy-laag in de applicatie: de scheiding
+is de database zelf. Huisstijl (kleuren, logo, typografie) en vertalingen stel je per
+instance in, zonder dat de code daarvan verandert.
+
 ## Testpiramide
 
 Unit (puur domein, geen database) → Integration (repositories en migraties tegen
@@ -92,7 +100,8 @@ Playwright volgen in een latere PR.
 
 `make ci` draait Pint, Larastan level 8 zonder baseline, alle vier de Pest-suites,
 `npm run build`, de productie-image en een rooktest die die image echt start en
-`GET /up` op 200 controleert. Dezelfde stappen staan in
+`GET /up` én `GET /` op 200 controleert (en daarna of nginx de app naar een nieuw
+container-IP volgt zonder herstart). Dezelfde stappen staan in
 `.github/workflows/ci.yml` en in `bitbucket-pipelines.yml`; beide roepen alleen
 `make ci` aan, zodat de poort overdraagbaar is tussen GitHub en Bitbucket.
 
