@@ -14,6 +14,32 @@ wordt.
   container heeft de broncode niet in huis. In PR 7 komt daar een volume dat app
   en nginx delen.
 
+## Opruimen
+
+`make reap` is de enige opruimtaak, en hij is met opzet voorzichtig:
+
+- een compose-project wordt alleen verwijderd als de werkmap die het zelf vastlegde
+  niet meer bestaat. Een stack die alleen gestopt is, houdt zijn map en blijft staan;
+  er wordt nooit op naam of op leeftijd verwijderd.
+- een worktree gaat alleen weg als zijn branch in `main` gemerged is of niet meer
+  bestaat, zijn werkboom schoon is en hij niet de checkout is waar je in staat.
+- er wordt begrensd gepruned: build-cache ouder dan zeven dagen
+  (`BUILD_CACHE_KEEP_DAYS`), alleen dangling images, nergens `-a` en nooit
+  `docker system prune`.
+
+Zonder `REAP=yes` is het een droge run die alleen laat zien wat het zou verwijderen;
+`make from-scratch` eindigt ermee. Op een machine waar per wijziging een worktree en
+twee stacks achterblijven is dat het verschil tussen een gate van een minuut en een
+schijf die volloopt.
+
+De gedeelde laagcache staat buiten elke checkout
+(`${XDG_CACHE_HOME:-$HOME/.cache}/credentia/buildx`, te overriden met
+`BUILDX_CACHE_DIR`). De `docker`-driver van Docker Desktop kan geen laagcache
+exporteren: `docker/buildx-build.sh` zegt dat in één regel en bouwt dan met de cache
+van de daemon zelf. Met een docker-container builder (`docker buildx create --driver
+docker-container`) gebruikt hij die map wel, en dan overleeft de cache ook een
+`docker builder prune`.
+
 ## Instance configuration
 
 One instance per customer (ADR-0004). Three things differ per deployment, and all

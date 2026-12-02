@@ -100,7 +100,10 @@ FROM node:22-alpine AS assets
 WORKDIR /build
 
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# A BuildKit cache mount and not a layer: the npm download cache survives every
+# rebuild of this stage, including the ones where package-lock.json changed and the
+# layer cache cannot help. It is never written into the image.
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 COPY vite.config.js ./
 COPY resources ./resources
@@ -119,14 +122,20 @@ ENV APP_ENV=production \
 COPY --chown=app:app composer.json composer.lock ./
 
 # Dependencies alone first: this layer is only rebuilt when composer files change.
-RUN composer install --no-dev --no-interaction --no-progress --prefer-dist \
+# The cache mount is what keeps a changed composer.lock from re-downloading every
+# package: it holds the download cache only, never vendor/.
+RUN --mount=type=cache,target=/tmp/composer-cache,sharing=locked \
+    COMPOSER_CACHE_DIR=/tmp/composer-cache \
+    composer install --no-dev --no-interaction --no-progress --prefer-dist \
         --optimize-autoloader --no-scripts
 
 COPY --chown=app:app . .
 COPY --from=assets --chown=app:app /build/public/build ./public/build
 
 # Now that artisan exists, the post-autoload scripts can run.
-RUN composer dump-autoload --no-dev --optimize --no-interaction
+RUN --mount=type=cache,target=/tmp/composer-cache,sharing=locked \
+    COMPOSER_CACHE_DIR=/tmp/composer-cache \
+    composer dump-autoload --no-dev --optimize --no-interaction
 
 COPY docker/php-prod.ini /usr/local/etc/php/conf.d/zz-prod.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint

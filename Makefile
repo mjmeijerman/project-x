@@ -32,6 +32,15 @@ TEST_DC := $(TEST_COMPOSE) exec -T app
 TEST_DC_COVERAGE := $(TEST_COMPOSE) exec -T -e XDEBUG_MODE=coverage app
 IMAGE := credentia/app
 
+# Where the docker layer cache lives. Outside every checkout on purpose: a cache
+# inside the working tree is rebuilt from scratch by the next `git worktree add`,
+# which is the case this is for. docker/buildx-build.sh imports it before a build and
+# exports it (mode=max) after one, and `make reap` drops it once nothing has written
+# to it for a week. XDG_CACHE_HOME is honoured when it is set.
+XDG_CACHE_HOME ?= $(HOME)/.cache
+BUILDX_CACHE_DIR ?= $(XDG_CACHE_HOME)/credentia/buildx
+export BUILDX_CACHE_DIR
+
 # Where the panel answers; docker/compose.yml reads the same variable, so a second
 # checkout can be checked on its own port.
 APP_PORT ?= 8080
@@ -50,7 +59,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue guard reap
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -134,10 +143,10 @@ assets: ## Build the frontend assets with Vite
 	$(DC) npm run build
 
 image: ## Build the production image
-	docker buildx build --load -f docker/Dockerfile --target prod -t $(IMAGE):prod .
+	./docker/buildx-build.sh prod $(IMAGE):prod
 
 dev-image: ## Build the dev image with buildx (the gate builds it too)
-	docker buildx build --load -f docker/Dockerfile --target dev -t $(IMAGE):dev .
+	./docker/buildx-build.sh dev $(IMAGE):dev
 
 smoke: ## Boot the production image and check that /up answers 200
 	./docker/smoke-prod.sh $(IMAGE):prod
@@ -150,6 +159,7 @@ smoke: ## Boot the production image and check that /up answers 200
 # docker/Dockerfile still builds, and buildx is the builder whose cache works (the
 # test stack only builds an image when none exists).
 ci: ## The quality gate: identical locally and in CI, on the test stack
+	@$(MAKE) --no-print-directory guard
 	@$(MAKE) --no-print-directory dev-image
 	@$(MAKE) --no-print-directory doctor-uid
 	@$(MAKE) --no-print-directory test-up
@@ -160,6 +170,12 @@ ci: ## The quality gate: identical locally and in CI, on the test stack
 	@$(MAKE) --no-print-directory image
 	@$(MAKE) --no-print-directory smoke
 	@$(MAKE) --no-print-directory test-down
+
+guard: ## Fail when a workflow step reads a variable nothing set
+	@./scripts/workflow-env-guard.sh
+
+reap: ## List what abandoned checkouts left behind (REAP=yes removes it)
+	@./docker/reap.sh
 
 doctor-uid: ## Prove the gate runs against a checkout another uid owns
 	@./docker/doctor-uid.sh $(IMAGE):dev
@@ -190,6 +206,8 @@ from-scratch: ## Prove the loop from empty: volumes gone, stack up, demo admin, 
 	@./docker/dev-loop-check.sh "http://localhost:$(APP_PORT)"
 	@echo "from-scratch: the panel answers and is styled; now the gate, which is the point"
 	@$(MAKE) --no-print-directory ci
+	@echo "from-scratch: and last, the housekeeping that keeps a machine with a worktree per change usable"
+	@$(MAKE) --no-print-directory reap REAP=yes
 
 queue: ## Run a queue worker in the foreground
 	$(COMPOSE) exec horizon php artisan queue:work
