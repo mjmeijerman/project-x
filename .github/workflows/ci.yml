@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The runner's uid (1001 here, 1000 on a laptop, root on Bitbucket) is not
+      # something the gate may depend on: docker/compose.yml mounts the checkout
+      # for reading and keeps every write in named volumes.
+      - name: Quality gate
+        # One definition, in the Makefile: dev stack, Pint, Larastan level 8, the
+        # four Pest suites, the asset build, the production image, and the smoke
+        # test that boots that image and expects GET /up to answer 200.
+        run: make ci
+
+      # Playwright browser flows are added in PR 6 and run here, against the
+      # same stack.
+
+      - name: Container status
+        if: always()
+        run: docker compose -f docker/compose.yml ps
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f docker/compose.yml logs --tail=200

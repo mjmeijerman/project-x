@@ -1,0 +1,141 @@
+# syntax=docker/dockerfile:1.7
+
+ARG PHP_VERSION=8.5
+
+FROM php:${PHP_VERSION}-fpm AS base
+
+ARG UID=1000
+ARG GID=1000
+
+LABEL org.opencontainers.image.title="credentia" \
+      org.opencontainers.image.description="Credentia - medical training and certification platform" \
+      org.opencontainers.image.source="https://github.com/mjmeijerman/project-x"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git \
+        unzip \
+        libicu-dev \
+        libzip-dev \
+        libonig-dev \
+    # mbstring and opcache are compiled into php:8.5-fpm already.
+    && docker-php-ext-install \
+        pdo_mysql \
+        intl \
+        zip \
+        bcmath \
+        pcntl \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    # Purge the -dev headers but keep the runtime libraries they pulled in.
+    && apt-get purge -y libicu-dev libzip-dev libonig-dev \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/pear \
+    # The checkout is read-only to us and its owner is whatever the CI runner
+    # happens to be (uid 1000 locally, 1001 on GitHub, root on Bitbucket), so
+    # git must not refuse to inspect the repository it did not create.
+    && git config --system --add safe.directory /var/www/html
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+RUN groupadd --gid "${GID}" app \
+    && useradd --uid "${UID}" --gid app --create-home --shell /bin/bash app
+
+COPY docker/php.ini /usr/local/etc/php/conf.d/zz-app.ini
+COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/www.conf
+
+WORKDIR /var/www/html
+
+# ---------------------------------------------------------------------------
+# dev: xdebug, sources are bind-mounted, entrypoint prepares the app
+# ---------------------------------------------------------------------------
+FROM base AS dev
+
+USER root
+
+# Node comes from the official image so that "npm" works inside the app
+# container; the project never installs Node on the host.
+COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-bookworm-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version \
+    && npm --version
+
+RUN pecl install xdebug \
+    && docker-php-ext-enable xdebug \
+    && rm -rf /tmp/pear
+
+COPY docker/xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint
+RUN chmod +x /usr/local/bin/entrypoint
+
+# The directories the container writes to are named volumes (see compose.yml),
+# and Docker seeds an empty volume from the image, ownership included. Creating
+# them here as "app" is what makes the volumes writable without touching the
+# ownership of the checkout itself.
+RUN mkdir -p \
+        vendor \
+        node_modules \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache \
+        public/build \
+    && chown -R app:app vendor node_modules storage bootstrap/cache public/build
+
+ENV APP_ENV=local
+
+USER app
+
+ENTRYPOINT ["entrypoint"]
+CMD ["php-fpm"]
+
+# ---------------------------------------------------------------------------
+# assets: node build of the frontend, shared with the prod stage
+# ---------------------------------------------------------------------------
+FROM node:22-alpine AS assets
+
+WORKDIR /build
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY vite.config.js ./
+COPY resources ./resources
+COPY public ./public
+
+RUN npm run build
+
+# ---------------------------------------------------------------------------
+# prod: no dev dependencies, no node, no xdebug
+# ---------------------------------------------------------------------------
+FROM base AS prod
+
+ENV APP_ENV=production \
+    APP_DEBUG=false
+
+COPY --chown=app:app composer.json composer.lock ./
+
+# Dependencies alone first: this layer is only rebuilt when composer files change.
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist \
+        --optimize-autoloader --no-scripts
+
+COPY --chown=app:app . .
+COPY --from=assets --chown=app:app /build/public/build ./public/build
+
+# Now that artisan exists, the post-autoload scripts can run.
+RUN composer dump-autoload --no-dev --optimize --no-interaction
+
+COPY docker/php-prod.ini /usr/local/etc/php/conf.d/zz-prod.ini
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint
+
+RUN chmod +x /usr/local/bin/entrypoint \
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chown -R app:app storage bootstrap/cache
+
+USER app
+
+ENTRYPOINT ["entrypoint"]
+CMD ["php-fpm"]
