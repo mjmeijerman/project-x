@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Application\Command;
+namespace Vakproef\Certification\Application\Command;
 
-use Credentia\Certification\Domain\CertificateRepository;
-use Credentia\Certification\Domain\Exception\CertificateNotFound;
-use Credentia\Shared\Application\CommandHandler;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Application\Exception\UnexpectedCommand;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Application\TransactionManager;
-use Credentia\Shared\Domain\Clock;
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Certification\Domain\CertificateRepository;
+use Vakproef\Certification\Domain\Exception\CertificateNotFound;
+use Vakproef\Shared\Application\CommandHandler;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Application\Exception\UnexpectedCommand;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 final readonly class RevokeCertificateHandler implements CommandHandler
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Listener;
+namespace Vakproef\Shared\Application\Listener;
 
-use Credentia\Shared\Application\Command\ApplyAppearance;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Domain\Event\AppearanceChangeRequested;
+use Vakproef\Shared\Application\Command\ApplyAppearance;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
 
 /**
  * The one listener for the appearance intent: one request, one command.

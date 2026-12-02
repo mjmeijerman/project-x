@@ -6,7 +6,6 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\EnrollmentResource\Pages\ListEnrollments;
 use App\Filament\Resources\EnrollmentResource\Pages\ViewEnrollment;
-use Credentia\Enrollment\Infrastructure\Persistence\EnrollmentRecord;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\PageRegistration;
@@ -14,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Vakproef\Enrollment\Infrastructure\Persistence\EnrollmentRecord;
 
 /**
  * Enrollments: list and view, nothing else.

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Persistence;
+namespace Vakproef\Enrollment\Infrastructure\Persistence;
 
-use Credentia\Shared\Application\CorrelationContext;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * Outbox in the enrollment schema, written inside the caller's transaction.

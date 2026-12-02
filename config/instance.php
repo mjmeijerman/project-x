@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Instance\Instance;
+use Vakproef\Shared\Domain\Instance\Instance;
 
 /*
 |--------------------------------------------------------------------------
@@ -21,13 +21,13 @@ use Credentia\Shared\Domain\Instance\Instance;
 /** @var array<string, array{brand: string, locale: string, theme: array{primary: string, accent: string}, overrides: array<string, string>}> $known */
 $known = [
     'demo' => [
-        'brand' => 'Credentia',
+        'brand' => 'Vakproef',
         'locale' => 'nl',
         'theme' => ['primary' => '#0a7c4a', 'accent' => '#38bdf8'],
         'overrides' => [],
     ],
     'huisarts' => [
-        'brand' => 'Credentia Huisartsen',
+        'brand' => 'Vakproef Huisartsen',
         'locale' => 'nl',
         'theme' => ['primary' => '#1d4ed8', 'accent' => '#0ea5e9'],
         'overrides' => [
@@ -36,7 +36,7 @@ $known = [
         ],
     ],
     'slingeland' => [
-        'brand' => 'Credentia Slingeland',
+        'brand' => 'Vakproef Slingeland',
         'locale' => 'nl',
         'theme' => ['primary' => '#7c2d12', 'accent' => '#f59e0b'],
         'overrides' => [

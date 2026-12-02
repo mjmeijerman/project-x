@@ -33,7 +33,7 @@ it('shows the certificate to anyone with the number, without a login', function 
         ->assertSee('Basic life support')
         ->assertSee('CERT-2026-000123')
         ->assertSee('1 februari 2026')
-        ->assertSee('--credentia-primary', false)
+        ->assertSee('--vakproef-primary', false)
         ->assertDontSee('Ingetrokken');
 });
 

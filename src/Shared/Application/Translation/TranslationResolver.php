@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Translation;
+namespace Vakproef\Shared\Application\Translation;
 
 /**
  * The resolution order of ADR-0005, in one place: override row, then the shipped

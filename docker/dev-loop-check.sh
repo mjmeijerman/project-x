@@ -48,7 +48,7 @@ for stylesheet in "${stylesheets[@]}"; do
     esac
 done
 
-if compose exec -T app php artisan credentia:dev-admin --check; then
+if compose exec -T app php artisan vakproef:dev-admin --check; then
     echo "  [ok] the demo admin exists"
 else
     echo "dev-loop-check: the demo admin is missing" >&2

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Jobs;
+namespace Vakproef\Enrollment\Infrastructure\Jobs;
 
-use Credentia\Enrollment\Infrastructure\Persistence\OutboxRelay;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Vakproef\Enrollment\Infrastructure\Persistence\OutboxRelay;
 
 /**
  * The async step of the write path: publishes what the outbox stored.

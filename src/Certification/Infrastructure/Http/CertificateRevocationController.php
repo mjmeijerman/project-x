@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Http;
+namespace Vakproef\Certification\Infrastructure\Http;
 
-use Credentia\Certification\Application\Query\FindCertificate;
-use Credentia\Certification\Domain\Certificate;
-use Credentia\Certification\Domain\Event\CertificateRevocationRequested;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Clock;
-use Credentia\Shared\Domain\Id;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
+use Vakproef\Certification\Application\Query\FindCertificate;
+use Vakproef\Certification\Domain\Certificate;
+use Vakproef\Certification\Domain\Event\CertificateRevocationRequested;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Validates, authorises, dispatches exactly one intent event, and answers with the

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Credentia\Enrollment\Domain\Event\EnrollmentCompleted;
-use Credentia\Enrollment\Domain\Event\EnrollmentRequested;
-use Credentia\Enrollment\Domain\Event\LearnerEnrolled;
-use Credentia\Enrollment\Domain\Event\LessonCompleted;
-use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
-use Credentia\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Enrollment\Domain\Event\EnrollmentCompleted;
+use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
+use Vakproef\Enrollment\Domain\Event\LearnerEnrolled;
+use Vakproef\Enrollment\Domain\Event\LessonCompleted;
+use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
+use Vakproef\Shared\Domain\Event\RehydratedEvent;
 
 /*
  * Events are the public API of the context here; a rename or a dropped payload key

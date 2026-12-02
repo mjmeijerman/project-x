@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Command;
+namespace Vakproef\Shared\Application\Command;
 
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /**
  * Dispatched by the listener on AppearanceChangeRequested, and by nothing else.

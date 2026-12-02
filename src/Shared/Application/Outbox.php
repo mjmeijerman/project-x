@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application;
+namespace Vakproef\Shared\Application;
 
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * Records a fact event in the same transaction as the aggregate change.

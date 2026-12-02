@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Theme\Palette;
+use Vakproef\Shared\Domain\Theme\Palette;
 
 /*
  * The palettes are the only colours in the code that no admin can change, so they are

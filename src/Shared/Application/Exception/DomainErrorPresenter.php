@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Exception;
+namespace Vakproef\Shared\Application\Exception;
 
-use Credentia\Shared\Application\Translation\TranslatesMessages;
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
-use Credentia\Shared\Domain\Exception\MissingResource;
+use Vakproef\Shared\Application\Translation\TranslatesMessages;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Shared\Domain\Exception\MissingResource;
 
 /**
  * The one mapping from a domain exception to something a caller can read.

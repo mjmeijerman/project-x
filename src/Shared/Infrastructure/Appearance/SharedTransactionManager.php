@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Appearance;
+namespace Vakproef\Shared\Infrastructure\Appearance;
 
-use Credentia\Shared\Application\TransactionManager;
 use Illuminate\Database\DatabaseManager;
+use Vakproef\Shared\Application\TransactionManager;
 
 /**
  * The transaction of a shared-layer command, on the shared connection: the appearance

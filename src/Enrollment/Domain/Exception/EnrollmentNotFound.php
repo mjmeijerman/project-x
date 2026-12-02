@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain\Exception;
+namespace Vakproef\Enrollment\Domain\Exception;
 
-use Credentia\Shared\Domain\Exception\MissingResource;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Exception\MissingResource;
+use Vakproef\Shared\Domain\Id;
 
 final class EnrollmentNotFound extends \RuntimeException implements MissingResource
 {

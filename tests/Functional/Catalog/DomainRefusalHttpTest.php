@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Credentia\Shared\Domain\Translation\Locale;
-use Credentia\Shared\Domain\Translation\TranslationKey;
-use Credentia\Shared\Infrastructure\Translation\TranslationOverrideWriter;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\TranslationKey;
+use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
 
 /*
  * The same two refusals over HTTP: 409, the domain code the API already promised, and

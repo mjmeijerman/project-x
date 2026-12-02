@@ -2,39 +2,39 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Infrastructure;
+namespace Vakproef\Catalog\Infrastructure;
 
-use Credentia\Catalog\Application\Command\AddLesson;
-use Credentia\Catalog\Application\Command\AddLessonHandler;
-use Credentia\Catalog\Application\Command\ArchiveCourse;
-use Credentia\Catalog\Application\Command\ArchiveCourseHandler;
-use Credentia\Catalog\Application\Command\CreateCourse;
-use Credentia\Catalog\Application\Command\CreateCourseHandler;
-use Credentia\Catalog\Application\Command\PublishCourse;
-use Credentia\Catalog\Application\Command\PublishCourseHandler;
-use Credentia\Catalog\Application\Listener\AddLessonOnLessonAdditionRequested;
-use Credentia\Catalog\Application\Listener\ArchiveCourseOnCourseArchivalRequested;
-use Credentia\Catalog\Application\Listener\CreateCourseOnCourseCreationRequested;
-use Credentia\Catalog\Application\Listener\PublishCourseOnCoursePublicationRequested;
-use Credentia\Catalog\Application\Query\FindCourse;
-use Credentia\Catalog\Domain\Course;
-use Credentia\Catalog\Domain\CourseRepository;
-use Credentia\Catalog\Domain\Event\CourseArchivalRequested;
-use Credentia\Catalog\Domain\Event\CourseCreationRequested;
-use Credentia\Catalog\Domain\Event\CoursePublicationRequested;
-use Credentia\Catalog\Domain\Event\LessonAdditionRequested;
-use Credentia\Catalog\Infrastructure\Console\RelayOutboxCommand;
-use Credentia\Catalog\Infrastructure\Http\CoursePolicy;
-use Credentia\Catalog\Infrastructure\Persistence\CatalogTransactionManager;
-use Credentia\Catalog\Infrastructure\Persistence\DatabaseOutbox;
-use Credentia\Catalog\Infrastructure\Persistence\EloquentCourseRepository;
-use Credentia\Catalog\Infrastructure\Persistence\RepositoryCourseFinder;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Application\TransactionManager;
-use Credentia\Shared\Infrastructure\CommandHandlerRegistry;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Vakproef\Catalog\Application\Command\AddLesson;
+use Vakproef\Catalog\Application\Command\AddLessonHandler;
+use Vakproef\Catalog\Application\Command\ArchiveCourse;
+use Vakproef\Catalog\Application\Command\ArchiveCourseHandler;
+use Vakproef\Catalog\Application\Command\CreateCourse;
+use Vakproef\Catalog\Application\Command\CreateCourseHandler;
+use Vakproef\Catalog\Application\Command\PublishCourse;
+use Vakproef\Catalog\Application\Command\PublishCourseHandler;
+use Vakproef\Catalog\Application\Listener\AddLessonOnLessonAdditionRequested;
+use Vakproef\Catalog\Application\Listener\ArchiveCourseOnCourseArchivalRequested;
+use Vakproef\Catalog\Application\Listener\CreateCourseOnCourseCreationRequested;
+use Vakproef\Catalog\Application\Listener\PublishCourseOnCoursePublicationRequested;
+use Vakproef\Catalog\Application\Query\FindCourse;
+use Vakproef\Catalog\Domain\Course;
+use Vakproef\Catalog\Domain\CourseRepository;
+use Vakproef\Catalog\Domain\Event\CourseArchivalRequested;
+use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
+use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
+use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
+use Vakproef\Catalog\Infrastructure\Console\RelayOutboxCommand;
+use Vakproef\Catalog\Infrastructure\Http\CoursePolicy;
+use Vakproef\Catalog\Infrastructure\Persistence\CatalogTransactionManager;
+use Vakproef\Catalog\Infrastructure\Persistence\DatabaseOutbox;
+use Vakproef\Catalog\Infrastructure\Persistence\EloquentCourseRepository;
+use Vakproef\Catalog\Infrastructure\Persistence\RepositoryCourseFinder;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
 
 /**
  * The catalog context's own wiring: its handlers, its listeners, its policy, and

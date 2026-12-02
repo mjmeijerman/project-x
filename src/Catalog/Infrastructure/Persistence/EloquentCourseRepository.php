@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Infrastructure\Persistence;
+namespace Vakproef\Catalog\Infrastructure\Persistence;
 
-use Credentia\Catalog\Domain\Course;
-use Credentia\Catalog\Domain\CourseRepository;
-use Credentia\Catalog\Domain\Curriculum;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Domain\Course;
+use Vakproef\Catalog\Domain\CourseRepository;
+use Vakproef\Catalog\Domain\Curriculum;
+use Vakproef\Shared\Domain\Id;
 
 final readonly class EloquentCourseRepository implements CourseRepository
 {

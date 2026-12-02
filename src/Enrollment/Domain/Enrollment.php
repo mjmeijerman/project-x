@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain;
+namespace Vakproef\Enrollment\Domain;
 
-use Credentia\Enrollment\Domain\Event\EnrollmentCompleted;
-use Credentia\Enrollment\Domain\Event\LearnerEnrolled;
-use Credentia\Enrollment\Domain\Event\LessonCompleted;
-use Credentia\Enrollment\Domain\Exception\EnrollmentNotActive;
-use Credentia\Enrollment\Domain\Exception\LessonAlreadyCompleted;
-use Credentia\Enrollment\Domain\Exception\LessonNotInCurriculum;
-use Credentia\Enrollment\Domain\Exception\PrerequisitesNotMet;
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Domain\Event\EnrollmentCompleted;
+use Vakproef\Enrollment\Domain\Event\LearnerEnrolled;
+use Vakproef\Enrollment\Domain\Event\LessonCompleted;
+use Vakproef\Enrollment\Domain\Exception\EnrollmentNotActive;
+use Vakproef\Enrollment\Domain\Exception\LessonAlreadyCompleted;
+use Vakproef\Enrollment\Domain\Exception\LessonNotInCurriculum;
+use Vakproef\Enrollment\Domain\Exception\PrerequisitesNotMet;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * One learner following one course.

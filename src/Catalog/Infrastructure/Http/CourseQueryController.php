@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Infrastructure\Http;
+namespace Vakproef\Catalog\Infrastructure\Http;
 
-use Credentia\Catalog\Application\Query\FindCourse;
-use Credentia\Catalog\Domain\Course;
-use Credentia\Catalog\Domain\Exception\CourseNotFound;
-use Credentia\Shared\Domain\Id;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
+use Vakproef\Catalog\Application\Query\FindCourse;
+use Vakproef\Catalog\Domain\Course;
+use Vakproef\Catalog\Domain\Exception\CourseNotFound;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Reads are queries: no event, no command, straight from the finder.

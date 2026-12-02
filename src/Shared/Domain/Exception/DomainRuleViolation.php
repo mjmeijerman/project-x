@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Exception;
+namespace Vakproef\Shared\Domain\Exception;
 
 /**
  * A rule the domain enforces was broken by a well-formed request.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Translation;
+namespace Vakproef\Shared\Application\Translation;
 
 /**
  * Turns a nested lang file into the dot keys the translator and the override table

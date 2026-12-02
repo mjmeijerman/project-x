@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Persistence;
+namespace Vakproef\Certification\Infrastructure\Persistence;
 
-use Credentia\Certification\Application\Query\CertificateView;
-use Credentia\Certification\Application\Query\FindCertificate;
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Application\Query\CertificateView;
+use Vakproef\Certification\Application\Query\FindCertificate;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Shared\Domain\Id;
 
 final readonly class RepositoryCertificateFinder implements FindCertificate
 {

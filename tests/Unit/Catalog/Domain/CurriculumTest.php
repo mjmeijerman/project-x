@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use Credentia\Catalog\Domain\Curriculum;
-use Credentia\Catalog\Domain\Exception\InvalidCurriculum;
-use Credentia\Catalog\Domain\Exception\InvalidLessonTitle;
-use Credentia\Catalog\Domain\Exception\InvalidPrerequisite;
-use Credentia\Catalog\Domain\Exception\LessonAlreadyInCourse;
-use Credentia\Catalog\Domain\Exception\LessonNotInCourse;
-use Credentia\Catalog\Domain\Exception\PrerequisiteWouldBreak;
-use Credentia\Catalog\Domain\Lesson;
-use Credentia\Catalog\Domain\Prerequisite;
+use Vakproef\Catalog\Domain\Curriculum;
+use Vakproef\Catalog\Domain\Exception\InvalidCurriculum;
+use Vakproef\Catalog\Domain\Exception\InvalidLessonTitle;
+use Vakproef\Catalog\Domain\Exception\InvalidPrerequisite;
+use Vakproef\Catalog\Domain\Exception\LessonAlreadyInCourse;
+use Vakproef\Catalog\Domain\Exception\LessonNotInCourse;
+use Vakproef\Catalog\Domain\Exception\PrerequisiteWouldBreak;
+use Vakproef\Catalog\Domain\Lesson;
+use Vakproef\Catalog\Domain\Prerequisite;
 
 /*
  * The curriculum keeps itself readable: contiguous positions, unique lessons, and

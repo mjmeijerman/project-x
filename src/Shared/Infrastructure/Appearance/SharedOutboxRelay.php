@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Appearance;
+namespace Vakproef\Shared\Infrastructure\Appearance;
 
-use Credentia\Shared\Application\CorrelationContext;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Event\RehydratedEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Application\CorrelationContext;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Publishes the shared outbox and marks each message dispatched.

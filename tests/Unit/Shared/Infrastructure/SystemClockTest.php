@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Infrastructure\SystemClock;
+use Vakproef\Shared\Infrastructure\SystemClock;
 
 it('returns a utc timestamp from the system clock', function (): void {
     $now = (new SystemClock)->now();

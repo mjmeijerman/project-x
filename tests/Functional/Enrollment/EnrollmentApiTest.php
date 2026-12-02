@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Credentia\Enrollment\Application\Command\EnrollLearner;
-use Credentia\Enrollment\Domain\Event\EnrollmentRequested;
-use Credentia\Enrollment\Domain\Event\LearnerEnrolled;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Application\EventDispatcher;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\RecordingCommandBus;
 use Tests\Support\RecordingEventDispatcher;
+use Vakproef\Enrollment\Application\Command\EnrollLearner;
+use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
+use Vakproef\Enrollment\Domain\Event\LearnerEnrolled;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Application\EventDispatcher;
 
 /*
  * POST /enrollments: the whole chain in one HTTP request.

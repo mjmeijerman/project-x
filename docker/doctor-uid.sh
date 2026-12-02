@@ -18,9 +18,9 @@
 # user, which is how the development stack gets writable paths at all.
 set -eu
 
-IMAGE=${1:-credentia/app:dev}
-PROJECT=credentia-doctor-$$
-SOURCE=$(mktemp -d "${TMPDIR:-/tmp}/credentia-doctor.XXXXXX")
+IMAGE=${1:-vakproef/app:dev}
+PROJECT=vakproef-doctor-$$
+SOURCE=$(mktemp -d "${TMPDIR:-/tmp}/vakproef-doctor.XXXXXX")
 # CI adds docker/compose.ci.yml through COMPOSE_OVERRIDE (the Composer and npm
 # download caches); honouring it keeps the doctor's install warm on a runner.
 FILES="-f docker/compose.yml -f docker/compose.doctor.yml"

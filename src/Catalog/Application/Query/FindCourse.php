@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Application\Query;
+namespace Vakproef\Catalog\Application\Query;
 
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Reads are queries: a controller calls this directly, with no event in between.

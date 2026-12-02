@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Event;
+namespace Vakproef\Shared\Domain\Event;
 
-use Credentia\Shared\Domain\Id;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /**
  * Fact event: this instance now looks like this.

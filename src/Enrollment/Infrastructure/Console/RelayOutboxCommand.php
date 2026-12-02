@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Console;
+namespace Vakproef\Enrollment\Infrastructure\Console;
 
-use Credentia\Enrollment\Infrastructure\Persistence\OutboxRelay;
 use Illuminate\Console\Command;
+use Vakproef\Enrollment\Infrastructure\Persistence\OutboxRelay;
 
 final class RelayOutboxCommand extends Command
 {

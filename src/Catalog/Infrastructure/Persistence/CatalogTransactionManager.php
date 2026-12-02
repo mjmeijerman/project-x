@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Infrastructure\Persistence;
+namespace Vakproef\Catalog\Infrastructure\Persistence;
 
-use Credentia\Shared\Application\TransactionManager;
 use Illuminate\Database\DatabaseManager;
+use Vakproef\Shared\Application\TransactionManager;
 
 /**
  * The transaction of a catalog command, on the catalog connection.

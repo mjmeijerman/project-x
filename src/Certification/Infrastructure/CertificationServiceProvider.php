@@ -2,38 +2,38 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure;
+namespace Vakproef\Certification\Infrastructure;
 
-use Credentia\Certification\Application\Command\IssueCertificate;
-use Credentia\Certification\Application\Command\IssueCertificateHandler;
-use Credentia\Certification\Application\Command\RevokeCertificate;
-use Credentia\Certification\Application\Command\RevokeCertificateHandler;
-use Credentia\Certification\Application\CourseTitles;
-use Credentia\Certification\Application\EventLedger;
-use Credentia\Certification\Application\Listener\IssueCertificateOnEnrollmentCompleted;
-use Credentia\Certification\Application\Listener\RevokeCertificateOnCertificateRevocationRequested;
-use Credentia\Certification\Application\Query\FindCertificate;
-use Credentia\Certification\Domain\Certificate;
-use Credentia\Certification\Domain\CertificateNumbers;
-use Credentia\Certification\Domain\CertificateRepository;
-use Credentia\Certification\Domain\Event\CertificateRevocationRequested;
-use Credentia\Certification\Infrastructure\Console\RelayOutboxCommand;
-use Credentia\Certification\Infrastructure\Http\CertificatePolicy;
-use Credentia\Certification\Infrastructure\Persistence\CertificationTransactionManager;
-use Credentia\Certification\Infrastructure\Persistence\DatabaseOutbox;
-use Credentia\Certification\Infrastructure\Persistence\EloquentCertificateRepository;
-use Credentia\Certification\Infrastructure\Persistence\RepositoryCertificateFinder;
-use Credentia\Certification\Infrastructure\Persistence\SequenceCertificateNumbers;
-use Credentia\Certification\Infrastructure\Persistence\TableEventLedger;
-use Credentia\Certification\Infrastructure\Projection\CourseTitleProjector;
-use Credentia\Certification\Infrastructure\Projection\ProjectionCourseTitles;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Application\TransactionManager;
-use Credentia\Shared\Domain\Event\RehydratedEvent;
-use Credentia\Shared\Infrastructure\CommandHandlerRegistry;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Vakproef\Certification\Application\Command\IssueCertificate;
+use Vakproef\Certification\Application\Command\IssueCertificateHandler;
+use Vakproef\Certification\Application\Command\RevokeCertificate;
+use Vakproef\Certification\Application\Command\RevokeCertificateHandler;
+use Vakproef\Certification\Application\CourseTitles;
+use Vakproef\Certification\Application\EventLedger;
+use Vakproef\Certification\Application\Listener\IssueCertificateOnEnrollmentCompleted;
+use Vakproef\Certification\Application\Listener\RevokeCertificateOnCertificateRevocationRequested;
+use Vakproef\Certification\Application\Query\FindCertificate;
+use Vakproef\Certification\Domain\Certificate;
+use Vakproef\Certification\Domain\CertificateNumbers;
+use Vakproef\Certification\Domain\CertificateRepository;
+use Vakproef\Certification\Domain\Event\CertificateRevocationRequested;
+use Vakproef\Certification\Infrastructure\Console\RelayOutboxCommand;
+use Vakproef\Certification\Infrastructure\Http\CertificatePolicy;
+use Vakproef\Certification\Infrastructure\Persistence\CertificationTransactionManager;
+use Vakproef\Certification\Infrastructure\Persistence\DatabaseOutbox;
+use Vakproef\Certification\Infrastructure\Persistence\EloquentCertificateRepository;
+use Vakproef\Certification\Infrastructure\Persistence\RepositoryCertificateFinder;
+use Vakproef\Certification\Infrastructure\Persistence\SequenceCertificateNumbers;
+use Vakproef\Certification\Infrastructure\Persistence\TableEventLedger;
+use Vakproef\Certification\Infrastructure\Projection\CourseTitleProjector;
+use Vakproef\Certification\Infrastructure\Projection\ProjectionCourseTitles;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
 
 /**
  * The certification context's own wiring.

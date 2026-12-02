@@ -1,7 +1,7 @@
 # The project name decides which containers and volumes a checkout owns. The
 # Makefile exports COMPOSE_PROJECT_NAME, one per checkout; the fallback keeps
 # `docker compose -f docker/compose.yml` usable on its own.
-name: ${COMPOSE_PROJECT_NAME:-credentia}
+name: ${COMPOSE_PROJECT_NAME:-vakproef}
 
 # Local development stack. Every entry point (make up, make ci, ...) goes through
 # this file so the container is the only PHP runtime this project has.
@@ -16,7 +16,7 @@ x-app: &app
     args:
       UID: ${UID:-1000}
       GID: ${GID:-1000}
-  image: credentia/app:dev
+  image: vakproef/app:dev
   # Configuration comes from here rather than from env_file: env_file freezes the
   # values at container creation time. A .env in the checkout is a convenience for
   # a developer and stays optional, because a CI checkout is read-only to the
@@ -26,9 +26,9 @@ x-app: &app
     DB_CONNECTION: mysql
     DB_HOST: mariadb
     DB_PORT: "3306"
-    DB_DATABASE: credentia
-    DB_USERNAME: credentia
-    DB_PASSWORD: credentia
+    DB_DATABASE: vakproef
+    DB_USERNAME: vakproef
+    DB_PASSWORD: vakproef
     REDIS_HOST: redis
     REDIS_PORT: "6379"
     CACHE_STORE: redis
@@ -100,10 +100,10 @@ services:
   mariadb:
     image: mariadb:11
     environment:
-      MARIADB_DATABASE: credentia
-      MARIADB_USER: credentia
-      MARIADB_PASSWORD: credentia
-      MARIADB_ROOT_PASSWORD: credentia-root
+      MARIADB_DATABASE: vakproef
+      MARIADB_USER: vakproef
+      MARIADB_PASSWORD: vakproef
+      MARIADB_ROOT_PASSWORD: vakproef-root
     ports:
       - "127.0.0.1:${MARIADB_PORT:-3307}:3306"
     volumes:

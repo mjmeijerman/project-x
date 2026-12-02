@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Domain\Event;
+namespace Vakproef\Certification\Domain\Event;
 
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Intent event: an admin asked to withdraw a certificate. The controller and the panel

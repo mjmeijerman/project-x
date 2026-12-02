@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain\Exception;
+namespace Vakproef\Enrollment\Domain\Exception;
 
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
 
 /**
  * A learner's name is what a certificate shows a third party, so it cannot be

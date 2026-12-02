@@ -1,4 +1,4 @@
-# Credentia - one entry point for everything.
+# Vakproef - one entry point for everything.
 #
 # No host PHP, no host Composer, no host Node: every target below runs inside
 # the containers defined in docker/compose.yml.
@@ -8,10 +8,10 @@ SHELL := /bin/bash
 # One compose project per checkout, named after the directory the checkout sits in.
 # Two checkouts - a worktree next to this one, or the two instances of ADR-0004 -
 # then get their own containers, volumes and database instead of adopting each
-# other's. Before this, docker/compose.yml carried a fixed `name: credentia`, so a
+# other's. Before this, docker/compose.yml carried a fixed `name: vakproef`, so a
 # second `make up` anywhere on the machine took over the first checkout's stack.
 CHECKOUT := $(shell basename "$(CURDIR)" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9_.-]/-/g')
-COMPOSE_PROJECT ?= credentia-$(CHECKOUT)
+COMPOSE_PROJECT ?= vakproef-$(CHECKOUT)
 export COMPOSE_PROJECT_NAME := $(COMPOSE_PROJECT)
 
 # The test stack is always a second project: `make test` and `make ci` run in it,
@@ -30,7 +30,7 @@ TEST_DC := $(TEST_COMPOSE) exec -T app
 # The coverage run needs xdebug in coverage mode; docker/compose.test.yml sets it
 # to "off" for the plain suite runs, so this target overrides it for its own command.
 TEST_DC_COVERAGE := $(TEST_COMPOSE) exec -T -e XDEBUG_MODE=coverage app
-IMAGE := credentia/app
+IMAGE := vakproef/app
 
 # Where the docker layer cache lives. Outside every checkout on purpose: a cache
 # inside the working tree is rebuilt from scratch by the next `git worktree add`,
@@ -38,7 +38,7 @@ IMAGE := credentia/app
 # exports it (mode=max) after one, and `make reap` drops it once nothing has written
 # to it for a week. XDG_CACHE_HOME is honoured when it is set.
 XDG_CACHE_HOME ?= $(HOME)/.cache
-BUILDX_CACHE_DIR ?= $(XDG_CACHE_HOME)/credentia/buildx
+BUILDX_CACHE_DIR ?= $(XDG_CACHE_HOME)/vakproef/buildx
 export BUILDX_CACHE_DIR
 
 # Where the panel answers; docker/compose.yml reads the same variable, so a second
@@ -108,7 +108,7 @@ install: ## Install Composer and Node dependencies inside the container
 # The image is built only when it is missing. `docker compose build` would bypass
 # the buildx builder CI created, so a forced build here would be cold on every run
 # (the PR #2 lesson: a compose build step with 0 CACHED lines); CI loads
-# credentia/app:dev before this runs, and on a laptop `make ci` builds it with
+# vakproef/app:dev before this runs, and on a laptop `make ci` builds it with
 # `make dev-image`.
 test-up: ## Start the test stack and install its dependencies
 	@docker image inspect $(IMAGE):dev >/dev/null 2>&1 || $(TEST_COMPOSE) build app
@@ -185,11 +185,11 @@ filament: ## Publish the panel's CSS/JS into this checkout (a laptop only)
 
 admin: ## Create an admin for the panel: make admin EMAIL=you@example.com
 	@test -n "$(EMAIL)" || { echo "admin: set EMAIL, e.g. 'make admin EMAIL=beheer@example.com'"; exit 1; }
-	$(DC) php artisan credentia:admin "$(EMAIL)"
+	$(DC) php artisan vakproef:admin "$(EMAIL)"
 
 schemas: ## Create every schema the app connects to (idempotent, also on an existing volume)
 	@$(COMPOSE) exec -T mariadb sh -c 'i=0; until mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" -e "select 1" >/dev/null 2>&1; do i=$$((i+1)); if [ $$i -gt 60 ]; then echo "schemas: MariaDB did not answer" >&2; exit 1; fi; sleep 1; done; mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/10-testing-database.sql'
-	@echo "schemas: credentia, credentia_testing and one schema per bounded context are in place"
+	@echo "schemas: vakproef, vakproef_testing and one schema per bounded context are in place"
 
 migrate: schemas ## Run the database migrations
 	$(DC) php artisan migrate --force

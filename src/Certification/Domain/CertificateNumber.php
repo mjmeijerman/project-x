@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Domain;
+namespace Vakproef\Certification\Domain;
 
-use Credentia\Certification\Domain\Exception\InvalidCertificateNumber;
+use Vakproef\Certification\Domain\Exception\InvalidCertificateNumber;
 
 /**
  * The number a third party reads off the certificate and types into a browser.

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain\Event;
+namespace Vakproef\Enrollment\Domain\Event;
 
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Intent event: someone asked to publish a failed outbox message again. The admin

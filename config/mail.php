@@ -113,7 +113,10 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+        // Every instance mails from its own domain; an instance that forgets to
+        // set MAIL_FROM_ADDRESS still sends from the product's address instead of
+        // from a placeholder nobody answers.
+        'address' => env('MAIL_FROM_ADDRESS', 'noreply@vakproef.markmeijerman.nl'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 

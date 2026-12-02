@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Persistence;
+namespace Vakproef\Certification\Infrastructure\Persistence;
 
 use Illuminate\Database\Eloquent\Model;
 

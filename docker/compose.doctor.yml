@@ -9,8 +9,8 @@
 # This overlay swaps the source mount for a copy that belongs to uid 1001 while the
 # container keeps its own uid, so the gate sees what the runner sees.
 #
-#   DOCTOR_SOURCE=/tmp/credentia-doctor.XXXX docker compose \
-#       -p credentia-doctor -f docker/compose.yml -f docker/compose.doctor.yml run …
+#   DOCTOR_SOURCE=/tmp/vakproef-doctor.XXXX docker compose \
+#       -p vakproef-doctor -f docker/compose.yml -f docker/compose.doctor.yml run …
 
 services:
   app:

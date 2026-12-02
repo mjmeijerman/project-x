@@ -11,20 +11,20 @@ use Illuminate\Support\Facades\File;
 
 arch('domain layers do not use the framework')
     ->expect([
-        'Credentia\Shared\Domain',
-        'Credentia\Catalog\Domain',
-        'Credentia\Enrollment\Domain',
-        'Credentia\Certification\Domain',
+        'Vakproef\Shared\Domain',
+        'Vakproef\Catalog\Domain',
+        'Vakproef\Enrollment\Domain',
+        'Vakproef\Certification\Domain',
     ])
     ->not->toUse(['Illuminate', 'Laravel', 'Carbon', 'App']);
 
 arch('catalog never imports another context')
-    ->expect('Credentia\Catalog')
-    ->not->toUse(['Credentia\Enrollment', 'Credentia\Certification']);
+    ->expect('Vakproef\Catalog')
+    ->not->toUse(['Vakproef\Enrollment', 'Vakproef\Certification']);
 
 arch('certification never imports another context')
-    ->expect('Credentia\Certification')
-    ->not->toUse(['Credentia\Catalog', 'Credentia\Enrollment']);
+    ->expect('Vakproef\Certification')
+    ->not->toUse(['Vakproef\Catalog', 'Vakproef\Enrollment']);
 
 /*
  * Enrollment and Catalog do meet, in exactly one place: the projection that reads
@@ -49,7 +49,7 @@ it('checks certification as strictly as enrollment, with no projection exception
         $checked++;
 
         expect($file->getContents())
-            ->not->toMatch('/Credentia\\\\(Catalog|Enrollment)\\\\/', sprintf('%s names another context; Certification only hears their facts', $file->getPathname()));
+            ->not->toMatch('/Vakproef\\\\(Catalog|Enrollment)\\\\/', sprintf('%s names another context; Certification only hears their facts', $file->getPathname()));
     }
 
     expect($checked)->toBeGreaterThan(5);
@@ -67,18 +67,18 @@ it('lets enrollment read catalog only in its projection namespace', function ():
         $checked++;
 
         expect($file->getContents())
-            ->not->toMatch('/Credentia\\\\Catalog\\\\/', sprintf('%s imports Catalog outside the projection namespace', $file->getPathname()));
+            ->not->toMatch('/Vakproef\\\\Catalog\\\\/', sprintf('%s imports Catalog outside the projection namespace', $file->getPathname()));
     }
 
     expect($checked)->toBeGreaterThan(5);
 });
 
 arch('no debugging helpers in application code')
-    ->expect(['App', 'Credentia'])
+    ->expect(['App', 'Vakproef'])
     ->not->toUse(['dd', 'dump', 'var_dump', 'print_r', 'ray']);
 
 arch('classes are final unless they are designed for extension')
-    ->expect('Credentia')
+    ->expect('Vakproef')
     ->classes()
     ->toBeFinal();
 
@@ -90,30 +90,30 @@ it('keeps debugging helpers out of the route files', function (): void {
 });
 
 arch('there is no generic App namespace inside the domain')
-    ->expect('Credentia\Shared\Domain')
+    ->expect('Vakproef\Shared\Domain')
     ->not->toUse('App');
 
 arch('the application layers are framework free')
     ->expect([
-        'Credentia\Shared\Application',
-        'Credentia\Catalog\Application',
-        'Credentia\Enrollment\Application',
-        'Credentia\Certification\Application',
+        'Vakproef\Shared\Application',
+        'Vakproef\Catalog\Application',
+        'Vakproef\Enrollment\Application',
+        'Vakproef\Certification\Application',
     ])
     ->not->toUse(['Illuminate', 'Laravel', 'Carbon', 'App']);
 
 arch('http never touches a command or the command bus')
     ->expect([
-        'Credentia\Catalog\Infrastructure\Http',
-        'Credentia\Enrollment\Infrastructure\Http',
-        'Credentia\Certification\Infrastructure\Http',
+        'Vakproef\Catalog\Infrastructure\Http',
+        'Vakproef\Enrollment\Infrastructure\Http',
+        'Vakproef\Certification\Infrastructure\Http',
     ])
     ->not->toUse([
-        'Credentia\Catalog\Application\Command',
-        'Credentia\Enrollment\Application\Command',
-        'Credentia\Certification\Application\Command',
-        'Credentia\Shared\Application\CommandBus',
-        'Credentia\Shared\Domain\Command',
+        'Vakproef\Catalog\Application\Command',
+        'Vakproef\Enrollment\Application\Command',
+        'Vakproef\Certification\Application\Command',
+        'Vakproef\Shared\Application\CommandBus',
+        'Vakproef\Shared\Domain\Command',
     ]);
 
 /*

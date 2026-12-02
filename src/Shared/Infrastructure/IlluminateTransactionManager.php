@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure;
+namespace Vakproef\Shared\Infrastructure;
 
-use Credentia\Shared\Application\TransactionManager;
 use Illuminate\Database\DatabaseManager;
+use Vakproef\Shared\Application\TransactionManager;
 
 /**
  * Runs one command in one transaction on the connection that owns its aggregate.

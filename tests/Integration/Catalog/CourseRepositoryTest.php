@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Credentia\Catalog\Domain\Course;
-use Credentia\Catalog\Domain\CourseCode;
-use Credentia\Catalog\Domain\CourseRepository;
-use Credentia\Catalog\Domain\CourseStatus;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Vakproef\Catalog\Domain\Course;
+use Vakproef\Catalog\Domain\CourseCode;
+use Vakproef\Catalog\Domain\CourseRepository;
+use Vakproef\Catalog\Domain\CourseStatus;
 
 /*
  * Real MariaDB, the context's own schema: what the aggregate looks like after a

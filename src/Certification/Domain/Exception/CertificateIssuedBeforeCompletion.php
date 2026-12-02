@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Domain\Exception;
+namespace Vakproef\Certification\Domain\Exception;
 
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
 
 /**
  * A certificate that predates the completion it certifies is a certificate for

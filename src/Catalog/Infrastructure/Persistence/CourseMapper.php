@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Infrastructure\Persistence;
+namespace Vakproef\Catalog\Infrastructure\Persistence;
 
-use Credentia\Catalog\Domain\Course;
-use Credentia\Catalog\Domain\CourseCode;
-use Credentia\Catalog\Domain\CourseStatus;
-use Credentia\Catalog\Domain\Curriculum;
-use Credentia\Catalog\Domain\Lesson;
-use Credentia\Catalog\Domain\Prerequisite;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Domain\Course;
+use Vakproef\Catalog\Domain\CourseCode;
+use Vakproef\Catalog\Domain\CourseStatus;
+use Vakproef\Catalog\Domain\Curriculum;
+use Vakproef\Catalog\Domain\Lesson;
+use Vakproef\Catalog\Domain\Prerequisite;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Course <-> rows. The only place that knows what the columns look like.

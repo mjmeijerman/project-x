@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Application\Translation\KeyFlattener;
-use Credentia\Shared\Application\Translation\TranslationResolver;
+use Vakproef\Shared\Application\Translation\KeyFlattener;
+use Vakproef\Shared\Application\Translation\TranslationResolver;
 
 /*
  * ADR-0005 in three assertions: an override wins, a missing override falls back to

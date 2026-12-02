@@ -14,7 +14,7 @@ it('answers the health check', function (): void {
 it('serves the landing page', function (): void {
     $this->get('/')
         ->assertOk()
-        ->assertSee('Credentia');
+        ->assertSee('Vakproef');
 });
 
 it('answers unknown routes with a 404', function (): void {

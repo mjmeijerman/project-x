@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application\Listener;
+namespace Vakproef\Enrollment\Application\Listener;
 
-use Credentia\Enrollment\Application\Command\CompleteLesson;
-use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
-use Credentia\Shared\Application\CommandBus;
+use Vakproef\Enrollment\Application\Command\CompleteLesson;
+use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
+use Vakproef\Shared\Application\CommandBus;
 
 final readonly class CompleteLessonOnLessonCompletionRequested
 {

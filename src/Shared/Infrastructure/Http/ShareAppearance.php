@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Http;
+namespace Vakproef\Shared\Infrastructure\Http;
 
 use Closure;
-use Credentia\Shared\Application\Appearance\CurrentAppearance;
-use Credentia\Shared\Infrastructure\Theme\PublicLogo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
+use Vakproef\Shared\Application\Appearance\CurrentAppearance;
+use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 
 /**
  * Hands every view the appearance this instance has *now*.

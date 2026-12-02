@@ -8,10 +8,6 @@ use App\Filament\Resources\CertificateResource\Pages\ListCertificates;
 use App\Filament\Resources\CertificateResource\Pages\ViewCertificate;
 use App\Filament\Support\CertificateRules;
 use App\Filament\Support\DomainRefusal;
-use Credentia\Certification\Domain\Event\CertificateRevocationRequested;
-use Credentia\Certification\Infrastructure\Persistence\CertificateRecord;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Id;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
@@ -19,6 +15,10 @@ use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Vakproef\Certification\Domain\Event\CertificateRevocationRequested;
+use Vakproef\Certification\Infrastructure\Persistence\CertificateRecord;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Certificates: list, view, and revoke.

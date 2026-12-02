@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Translation;
+namespace Vakproef\Shared\Domain\Translation;
 
-use Credentia\Shared\Domain\Exception\UnsupportedLocale;
+use Vakproef\Shared\Domain\Exception\UnsupportedLocale;
 
 /**
  * One of the two locales an instance ships. Not an arbitrary string: the lang

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Persistence;
+namespace Vakproef\Enrollment\Infrastructure\Persistence;
 
-use Credentia\Enrollment\Application\Query\EnrollmentView;
-use Credentia\Enrollment\Application\Query\FindEnrollment;
-use Credentia\Enrollment\Domain\EnrollmentRepository;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Application\Query\EnrollmentView;
+use Vakproef\Enrollment\Application\Query\FindEnrollment;
+use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Shared\Domain\Id;
 
 final readonly class RepositoryEnrollmentFinder implements FindEnrollment
 {

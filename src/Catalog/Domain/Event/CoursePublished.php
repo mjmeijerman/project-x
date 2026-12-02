@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain\Event;
+namespace Vakproef\Catalog\Domain\Event;
 
-use Credentia\Catalog\Domain\Curriculum;
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Domain\Curriculum;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Fact event: the course may be enrolled in. Carries the full curriculum, so

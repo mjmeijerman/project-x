@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Application\ChainGuard;
-use Credentia\Shared\Domain\Exception\EventChainTooDeep;
-use Credentia\Shared\Domain\Id;
-use Credentia\Shared\Infrastructure\CommandHandlerRegistry;
-use Credentia\Shared\Infrastructure\IlluminateCommandBus;
-use Credentia\Shared\Infrastructure\IlluminateEventDispatcher;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher as IlluminateDispatcher;
 use Mockery\MockInterface;
@@ -16,6 +10,12 @@ use Tests\Support\CyclicCommand;
 use Tests\Support\CyclicCommandHandler;
 use Tests\Support\FakeCorrelationContext;
 use Tests\Support\TestDomainEvent;
+use Vakproef\Shared\Application\ChainGuard;
+use Vakproef\Shared\Domain\Exception\EventChainTooDeep;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
+use Vakproef\Shared\Infrastructure\IlluminateCommandBus;
+use Vakproef\Shared\Infrastructure\IlluminateEventDispatcher;
 
 /*
  * The depth guard, proven with a chain that leads back to itself.

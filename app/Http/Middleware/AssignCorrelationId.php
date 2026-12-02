@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use Closure;
-use Credentia\Shared\Application\ChainGuard;
-use Credentia\Shared\Application\CorrelationContext;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Vakproef\Shared\Application\ChainGuard;
+use Vakproef\Shared\Application\CorrelationContext;
 
 /**
  * Starts the one correlation id of an incoming request and resets the depth counter.

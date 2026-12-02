@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Translation;
+namespace Vakproef\Shared\Domain\Translation;
 
-use Credentia\Shared\Domain\Exception\InvalidTranslationKey;
+use Vakproef\Shared\Domain\Exception\InvalidTranslationKey;
 
 /**
  * A shipped translation key, in the dot notation the lang files already use

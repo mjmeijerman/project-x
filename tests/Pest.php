@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use App\Models\AdminUser;
-use Credentia\Enrollment\Domain\LearnerName;
-use Credentia\Shared\Domain\Id;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
+use Vakproef\Enrollment\Domain\LearnerName;
+use Vakproef\Shared\Domain\Id;
 
 /*
 |--------------------------------------------------------------------------

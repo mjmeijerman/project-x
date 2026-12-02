@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Translation;
+namespace Vakproef\Shared\Application\Translation;
 
-use Credentia\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\Locale;
 
 /**
  * The override rows of this instance, per locale, keyed by translation key.

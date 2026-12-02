@@ -1,6 +1,6 @@
 # Runbook
 
-Operationele procedures voor Credentia. Deze pagina wordt gevuld zodra de
+Operationele procedures voor Vakproef. Deze pagina wordt gevuld zodra de
 productie-omgeving bestaat (PR 7); de koppen staan er nu al zodat niets vergeten
 wordt.
 
@@ -33,7 +33,7 @@ twee stacks achterblijven is dat het verschil tussen een gate van een minuut en 
 schijf die volloopt.
 
 De gedeelde laagcache staat buiten elke checkout
-(`${XDG_CACHE_HOME:-$HOME/.cache}/credentia/buildx`, te overriden met
+(`${XDG_CACHE_HOME:-$HOME/.cache}/vakproef/buildx`, te overriden met
 `BUILDX_CACHE_DIR`). De `docker`-driver van Docker Desktop kan geen laagcache
 exporteren: `docker/buildx-build.sh` zegt dat in één regel en bouwt dan met de cache
 van de daemon zelf. Met een docker-container builder (`docker buildx create --driver
@@ -59,11 +59,41 @@ three are configuration, never code:
   another's data because it is a different database, not because of a `where`
   clause.
 
+### Instances
+
+Three deployments exist, one per customer, all running the same image:
+
+| Instance | `TENANT` | Hostname |
+|---|---|---|
+| demo | `demo` | `vakproef.markmeijerman.nl` |
+| Huisartsen | `huisarts` | `vakproef-huisarts.markmeijerman.nl` |
+| Slingeland | `slingeland` | `vakproef-slingeland.markmeijerman.nl` |
+
+The `.env` of an instance is the whole difference. Slingeland, in full:
+
+```sh
+TENANT=slingeland
+APP_URL=https://vakproef-slingeland.markmeijerman.nl
+MAIL_FROM_ADDRESS=noreply@vakproef.markmeijerman.nl
+SHARED_DB_DATABASE=vakproef_shared
+```
+
+Huisartsen is the same file with two lines changed:
+
+```sh
+TENANT=huisarts
+APP_URL=https://vakproef-huisarts.markmeijerman.nl
+```
+
+A new customer is a new instance: its own database, its own `.env`, its own admin
+account, its own backups, its own subdomain. Never a row in a shared table and never
+a `where tenant = ?` — the separation is the database, not a filter (ADR-0004).
+
 After a first deploy on an empty database: `php artisan migrate --force`, then
-`php artisan credentia:translations:sync` (one row per shipped key per locale) and
+`php artisan vakproef:translations:sync` (one row per shipped key per locale) and
 `php artisan db:seed --class=InstanceSeeder --force` (the overrides this instance
 ships with). The admin account is created, not registered:
-`php artisan credentia:admin beheer@example.com` (wrapped by `make admin EMAIL=...`),
+`php artisan vakproef:admin beheer@example.com` (wrapped by `make admin EMAIL=...`),
 which prints a generated password when none is given.
 
 ## Deploy

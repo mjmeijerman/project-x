@@ -4,15 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
-use Credentia\Shared\Application\Appearance\CurrentAppearance;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Event\AppearanceChangeRequested;
-use Credentia\Shared\Domain\Exception\InvalidTheme;
-use Credentia\Shared\Domain\Id;
-use Credentia\Shared\Domain\Instance\Instance;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
-use Credentia\Shared\Infrastructure\Theme\InvalidLogo;
-use Credentia\Shared\Infrastructure\Theme\LogoRenditions;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -24,6 +15,15 @@ use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Vakproef\Shared\Application\Appearance\CurrentAppearance;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
+use Vakproef\Shared\Domain\Exception\InvalidTheme;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Instance\Instance;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Infrastructure\Theme\InvalidLogo;
+use Vakproef\Shared\Infrastructure\Theme\LogoRenditions;
 
 /**
  * The appearance of this instance: one page, because the tokens are one closed set.

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Persistence;
+namespace Vakproef\Enrollment\Infrastructure\Persistence;
 
-use Credentia\Enrollment\Domain\CompletionRecord;
-use Credentia\Enrollment\Domain\Enrollment;
-use Credentia\Enrollment\Domain\EnrollmentStatus;
-use Credentia\Enrollment\Domain\LearnerName;
-use Credentia\Enrollment\Domain\Prerequisite;
-use Credentia\Enrollment\Domain\Progress;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Domain\CompletionRecord;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentStatus;
+use Vakproef\Enrollment\Domain\LearnerName;
+use Vakproef\Enrollment\Domain\Prerequisite;
+use Vakproef\Enrollment\Domain\Progress;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Enrollment <-> row. The only place that knows what the columns look like.

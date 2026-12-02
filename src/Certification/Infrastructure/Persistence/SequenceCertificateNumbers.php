@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Persistence;
+namespace Vakproef\Certification\Infrastructure\Persistence;
 
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Certification\Domain\CertificateNumbers;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\CertificateNumbers;
 
 /**
  * Allocates the next number of the year under a row lock.

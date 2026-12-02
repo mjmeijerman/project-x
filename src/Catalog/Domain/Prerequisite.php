@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain;
+namespace Vakproef\Catalog\Domain;
 
-use Credentia\Catalog\Domain\Exception\InvalidPrerequisite;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Domain\Exception\InvalidPrerequisite;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The lessons that have to be complete before one lesson may start.

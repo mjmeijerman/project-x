@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Domain\Exception;
+namespace Vakproef\Certification\Domain\Exception;
 
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
 
 final class CertificateAlreadyRevoked extends \RuntimeException implements DomainRuleViolation
 {

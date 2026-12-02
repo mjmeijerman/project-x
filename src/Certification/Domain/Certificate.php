@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Domain;
+namespace Vakproef\Certification\Domain;
 
-use Credentia\Certification\Domain\Event\CertificateIssued;
-use Credentia\Certification\Domain\Event\CertificateRevoked;
-use Credentia\Certification\Domain\Exception\CertificateAlreadyRevoked;
-use Credentia\Certification\Domain\Exception\CertificateIssuedBeforeCompletion;
-use Credentia\Certification\Domain\Exception\InvalidCertificateHolder;
-use Credentia\Certification\Domain\Exception\InvalidRevocationReason;
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Domain\Event\CertificateIssued;
+use Vakproef\Certification\Domain\Event\CertificateRevoked;
+use Vakproef\Certification\Domain\Exception\CertificateAlreadyRevoked;
+use Vakproef\Certification\Domain\Exception\CertificateIssuedBeforeCompletion;
+use Vakproef\Certification\Domain\Exception\InvalidCertificateHolder;
+use Vakproef\Certification\Domain\Exception\InvalidRevocationReason;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * One certificate for one learner and one course.

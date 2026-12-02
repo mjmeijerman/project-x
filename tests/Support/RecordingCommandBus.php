@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Domain\Command\Command;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Domain\Command\Command;
 
 /**
  * Wraps the real bus so a test can prove one command was dispatched, without

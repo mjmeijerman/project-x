@@ -5,7 +5,7 @@ declare(strict_types=1);
 /*
  * One sentence per domain error code (ADR-0005: the admin overrides a value, never a
  * key). The key is the code the exception carries, so code and copy cannot drift:
- * `credentia:translations:sync` puts these rows in the translations table, and a
+ * `vakproef:translations:sync` puts these rows in the translations table, and a
  * customer changes the wording without a deploy.
  */
 

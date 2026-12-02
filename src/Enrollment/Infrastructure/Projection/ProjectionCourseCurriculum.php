@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Projection;
+namespace Vakproef\Enrollment\Infrastructure\Projection;
 
-use Credentia\Enrollment\Application\CourseCurriculum;
-use Credentia\Enrollment\Application\PublishedCurriculum;
-use Credentia\Enrollment\Domain\Prerequisite;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Enrollment\Application\CourseCurriculum;
+use Vakproef\Enrollment\Application\PublishedCurriculum;
+use Vakproef\Enrollment\Domain\Prerequisite;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The CourseCurriculum port, answered from the projection row.

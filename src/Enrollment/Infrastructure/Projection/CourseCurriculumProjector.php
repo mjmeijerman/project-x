@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure\Projection;
+namespace Vakproef\Enrollment\Infrastructure\Projection;
 
-use Credentia\Enrollment\Infrastructure\Persistence\ProcessedEventRecord;
-use Credentia\Shared\Application\TransactionManager;
-use Credentia\Shared\Domain\Clock;
-use Credentia\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Enrollment\Infrastructure\Persistence\ProcessedEventRecord;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Event\RehydratedEvent;
 
 /**
  * Turns a relayed Catalog fact into a row in Enrollment's own schema.

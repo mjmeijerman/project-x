@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Persistence;
+namespace Vakproef\Certification\Infrastructure\Persistence;
 
-use Credentia\Certification\Application\EventLedger;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Application\EventLedger;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The dedupe table, written with insertOrIgnore: the primary key is the decision.

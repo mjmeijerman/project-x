@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain;
+namespace Vakproef\Enrollment\Domain;
 
-use Credentia\Enrollment\Domain\Exception\InvalidLearnerName;
+use Vakproef\Enrollment\Domain\Exception\InvalidLearnerName;
 
 /**
  * The name a certificate will show, as Enrollment was given it.

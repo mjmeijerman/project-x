@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Application\Listener;
+namespace Vakproef\Enrollment\Application\Listener;
 
-use Credentia\Enrollment\Application\Command\RetryOutboxMessage;
-use Credentia\Enrollment\Domain\Event\OutboxRetryRequested;
-use Credentia\Shared\Application\CommandBus;
+use Vakproef\Enrollment\Application\Command\RetryOutboxMessage;
+use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
+use Vakproef\Shared\Application\CommandBus;
 
 final readonly class RetryOutboxMessageOnOutboxRetryRequested
 {

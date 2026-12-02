@@ -1,10 +1,10 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "mjmeijerman/credentia",
+    "name": "mjmeijerman/vakproef",
     "type": "project",
-    "description": "Credentia - training and certification platform for medical professionals.",
+    "description": "Vakproef - training and certification platform for medical professionals.",
     "keywords": [
-        "credentia",
+        "vakproef",
         "training",
         "certification",
         "ddd",
@@ -34,7 +34,7 @@
     "autoload": {
         "psr-4": {
             "App\\": "app/",
-            "Credentia\\": "src/",
+            "Vakproef\\": "src/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Credentia\Certification\Domain\CertificateNumber;
-use Credentia\Certification\Domain\Exception\InvalidCertificateNumber;
+use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\Exception\InvalidCertificateNumber;
 
 /*
  * The number is the interface: someone reads it off a certificate and types it into a

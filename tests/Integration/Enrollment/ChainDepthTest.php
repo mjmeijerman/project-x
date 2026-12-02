@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-use Credentia\Enrollment\Application\Command\CompleteLesson;
-use Credentia\Enrollment\Domain\Enrollment;
-use Credentia\Enrollment\Domain\EnrollmentRepository;
-use Credentia\Enrollment\Domain\Event\LessonCompleted;
-use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
-use Credentia\Shared\Application\ChainGuard;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Exception\EventChainTooDeep;
-use Credentia\Shared\Domain\Id;
 use Illuminate\Support\Facades\Event;
+use Vakproef\Enrollment\Application\Command\CompleteLesson;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\Event\LessonCompleted;
+use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
+use Vakproef\Shared\Application\ChainGuard;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Exception\EventChainTooDeep;
+use Vakproef\Shared\Domain\Id;
 
 it('reads the depth limit from configuration', function (): void {
     expect(config('events.chain_max_depth'))->toBe(3)

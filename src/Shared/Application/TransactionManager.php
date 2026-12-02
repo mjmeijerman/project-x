@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application;
+namespace Vakproef\Shared\Application;
 
 /**
  * The transaction boundary of one command.

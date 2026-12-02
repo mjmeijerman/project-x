@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain\Event;
+namespace Vakproef\Enrollment\Domain\Event;
 
-use Credentia\Shared\Domain\Event\DomainEvent;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Fact event: one lesson of an enrollment is done.

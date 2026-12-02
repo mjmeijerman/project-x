@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Credentia\Enrollment\Application\Command\CompleteLesson;
-use Credentia\Enrollment\Domain\Event\EnrollmentCompleted;
-use Credentia\Enrollment\Domain\Event\LessonCompleted;
-use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Application\EventDispatcher;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\RecordingCommandBus;
 use Tests\Support\RecordingEventDispatcher;
+use Vakproef\Enrollment\Application\Command\CompleteLesson;
+use Vakproef\Enrollment\Domain\Event\EnrollmentCompleted;
+use Vakproef\Enrollment\Domain\Event\LessonCompleted;
+use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Application\EventDispatcher;
 
 /*
  * POST /enrollments/{id}/lessons/{lesson}: 200 with the new state, 409 when the

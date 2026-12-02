@@ -29,7 +29,7 @@ final class DomainExceptions
             $directory = self::sourcePath().'/'.$context.'/Domain/Exception';
 
             foreach (glob($directory.'/*.php') ?: [] as $file) {
-                $class = sprintf('Credentia\\%s\\Domain\\Exception\\%s', $context, basename($file, '.php'));
+                $class = sprintf('Vakproef\\%s\\Domain\\Exception\\%s', $context, basename($file, '.php'));
 
                 if (! class_exists($class)) {
                     continue;

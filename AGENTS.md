@@ -5,7 +5,7 @@ first edit; the CI pipeline enforces most of it.
 
 ## What this project is
 
-Credentia is a training and certification platform for medical professionals:
+Vakproef is a training and certification platform for medical professionals:
 courses are published, learners enrol and make progress, exams lead to
 certificates that expire and can be revoked. Three bounded contexts, one Laravel
 application, one deployable container.
@@ -30,7 +30,7 @@ application, one deployable container.
    Contexts talk through domain events — see "The write path is event-first".
 6. **No secrets in the repository.** `.env.example` carries placeholders only.
    Production values live on the server (Ansible vault); local values are
-   throwaway development credentials.
+   throwaway development passwords.
 
 ## Layout
 
@@ -50,7 +50,7 @@ docker/               Dockerfile, compose for development, php/nginx configurati
 deploy/               Production compose and deployment material
 ```
 
-`App\` stays framework plumbing. New domain code goes under `Credentia\`
+`App\` stays framework plumbing. New domain code goes under `Vakproef\`
 (`src/`), never under `App\`.
 
 ## Tests: which suite, and why
@@ -58,7 +58,7 @@ deploy/               Production compose and deployment material
 | Suite | Put what here | Rules |
 |---|---|---|
 | Unit | Aggregates, value objects, policies, pure functions | No Laravel bootstrap, no DB, no clock; use the `Clock` port |
-| Integration | Repositories, mappers, outbox, migrations, external HTTP | Real MariaDB (`credentia_testing`), `RefreshDatabase`, `Http::fake` for outbound calls |
+| Integration | Repositories, mappers, outbox, migrations, external HTTP | Real MariaDB (`vakproef_testing`), `RefreshDatabase`, `Http::fake` for outbound calls |
 | Functional | HTTP endpoints, auth, validation, redirects | One test per behaviour, assert status codes and side effects |
 | Arch | Layer rules | Add a rule here before you rely on a convention |
 

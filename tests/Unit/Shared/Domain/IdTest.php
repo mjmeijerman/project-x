@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Id;
 
 /*
  * These tests run without the Laravel bootstrap: no container, no database.
@@ -41,7 +41,7 @@ it('rejects anything that is not a version 4 uuid', function (string $invalid): 
     Id::fromString($invalid);
 })->with([
     'empty' => '',
-    'not a uuid' => 'credentia',
+    'not a uuid' => 'vakproef',
     'version 1' => '7d3a7c1e-0f4b-1f1d-9d5c-1c2b3a4d5e6f',
     'missing dash' => '7d3a7c1e0f4b4f1d9d5c1c2b3a4d5e6f',
     'trailing space' => '7d3a7c1e-0f4b-4f1d-9d5c-1c2b3a4d5e6f ',

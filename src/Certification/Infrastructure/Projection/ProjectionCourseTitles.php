@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Infrastructure\Projection;
+namespace Vakproef\Certification\Infrastructure\Projection;
 
-use Credentia\Certification\Application\CourseTitles;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Certification\Application\CourseTitles;
+use Vakproef\Shared\Domain\Id;
 
 final readonly class ProjectionCourseTitles implements CourseTitles
 {

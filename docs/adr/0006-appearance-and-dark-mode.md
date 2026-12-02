@@ -49,11 +49,11 @@ component used by the public pages and by the panel's head.
 - An invalid stored row never reaches CSS: the repository returns "no row" and the
   shipped tokens render. A broken skin must not 500 a page.
 - The mode is a **visitor** preference, not an instance setting: a cookie
-  (`credentia_theme`) read by middleware, so the server renders the right palette
+  (`vakproef_theme`) read by middleware, so the server renders the right palette
   before the first paint. With no cookie the page follows `prefers-color-scheme`.
   The panel additionally registers Filament's own dark mode, in the same two
   palettes, so the switch in the top bar and our tokens cannot disagree.
-- The language switch is the same shape (`credentia_locale` cookie plus session), and
+- The language switch is the same shape (`vakproef_locale` cookie plus session), and
   it applies to the public shell only: the panel keeps its own locale, because an
   admin's language is not a learner's preference. It lives in the web middleware
   group and skips `filament.*` routes for that reason.

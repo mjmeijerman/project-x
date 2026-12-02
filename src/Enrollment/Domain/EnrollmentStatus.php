@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Domain;
+namespace Vakproef\Enrollment\Domain;
 
 enum EnrollmentStatus: string
 {

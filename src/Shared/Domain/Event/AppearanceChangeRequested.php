@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Event;
+namespace Vakproef\Shared\Domain\Event;
 
-use Credentia\Shared\Domain\Id;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /**
  * Intent event: an admin asked for this instance to look like this.

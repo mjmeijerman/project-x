@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Certification\Application\Command;
+namespace Vakproef\Certification\Application\Command;
 
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Issue the certificate a finished enrollment entitles its learner to.

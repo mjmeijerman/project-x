@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 
 /*
  * Integration: everything that needs a real MariaDB. RefreshDatabase migrates
- * the credentia_testing database once per run and wraps each test in a
+ * the vakproef_testing database once per run and wraps each test in a
  * transaction.
  */
 

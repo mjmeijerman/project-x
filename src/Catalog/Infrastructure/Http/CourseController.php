@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Infrastructure\Http;
+namespace Vakproef\Catalog\Infrastructure\Http;
 
-use Credentia\Catalog\Application\Query\FindCourse;
-use Credentia\Catalog\Domain\Course;
-use Credentia\Catalog\Domain\Event\CourseArchivalRequested;
-use Credentia\Catalog\Domain\Event\CourseCreationRequested;
-use Credentia\Catalog\Domain\Event\CoursePublicationRequested;
-use Credentia\Catalog\Domain\Event\LessonAdditionRequested;
-use Credentia\Catalog\Domain\Exception\CourseNotFound;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Clock;
-use Credentia\Shared\Domain\Id;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
+use Vakproef\Catalog\Application\Query\FindCourse;
+use Vakproef\Catalog\Domain\Course;
+use Vakproef\Catalog\Domain\Event\CourseArchivalRequested;
+use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
+use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
+use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
+use Vakproef\Catalog\Domain\Exception\CourseNotFound;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Validates, authorises, dispatches exactly one intent event, answers with the end

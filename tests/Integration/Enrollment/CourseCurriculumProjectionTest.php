@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use Credentia\Catalog\Application\Command\AddLesson;
-use Credentia\Catalog\Application\Command\ArchiveCourse;
-use Credentia\Catalog\Application\Command\CreateCourse;
-use Credentia\Catalog\Application\Command\PublishCourse;
-use Credentia\Enrollment\Application\CourseCurriculum;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Domain\Event\RehydratedEvent;
-use Credentia\Shared\Domain\Id;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Vakproef\Catalog\Application\Command\AddLesson;
+use Vakproef\Catalog\Application\Command\ArchiveCourse;
+use Vakproef\Catalog\Application\Command\CreateCourse;
+use Vakproef\Catalog\Application\Command\PublishCourse;
+use Vakproef\Enrollment\Application\CourseCurriculum;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Shared\Domain\Id;
 
 /*
  * The boundary, end to end: Catalog writes facts to its outbox, the relay publishes

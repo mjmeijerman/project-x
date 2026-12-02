@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Filament\Resources\TranslationResource;
 use App\Filament\Resources\TranslationResource\Pages\ListTranslations;
-use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Livewire;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 
 /*
  * The admin changes a value, never a key: the list comes from the lang files, the
@@ -17,7 +17,7 @@ use Livewire\Livewire;
 
 beforeEach(function (): void {
     emptySharedSchema();
-    expect(Artisan::call('credentia:translations:sync'))->toBe(0);
+    expect(Artisan::call('vakproef:translations:sync'))->toBe(0);
     app()->setLocale('nl');
     Filament::setCurrentPanel('admin');
 });

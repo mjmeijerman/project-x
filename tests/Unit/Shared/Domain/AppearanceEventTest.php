@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Event\AppearanceChanged;
-use Credentia\Shared\Domain\Event\AppearanceChangeRequested;
-use Credentia\Shared\Domain\Id;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Event\AppearanceChanged;
+use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /*
  * The two appearance events are the contract between the panel and the aggregate, and
@@ -16,7 +16,7 @@ use Credentia\Shared\Domain\Theme\ThemeTokens;
 beforeEach(function (): void {
     // A unit test has no container: the tokens are the values, written out.
     $this->tokens = ThemeTokens::fromArray([
-        'brand' => 'Credentia',
+        'brand' => 'Vakproef',
         'logo' => null,
         'primary' => '#0a7c4a',
         'secondary' => '#0f172a',

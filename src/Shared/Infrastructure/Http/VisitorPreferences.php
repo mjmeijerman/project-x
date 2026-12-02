@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Http;
+namespace Vakproef\Shared\Infrastructure\Http;
 
 use Closure;
-use Credentia\Shared\Domain\Theme\Palette;
-use Credentia\Shared\Domain\Translation\Locale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
+use Vakproef\Shared\Domain\Theme\Palette;
+use Vakproef\Shared\Domain\Translation\Locale;
 
 /**
  * The language and the light/dark choice of one visitor, for the public shell only.
@@ -28,11 +28,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class VisitorPreferences
 {
-    public const LOCALE_COOKIE = 'credentia_locale';
+    public const LOCALE_COOKIE = 'vakproef_locale';
 
-    public const THEME_COOKIE = 'credentia_theme';
+    public const THEME_COOKIE = 'vakproef_theme';
 
-    public const LOCALE_SESSION = 'credentia.locale';
+    public const LOCALE_SESSION = 'vakproef.locale';
 
     public function handle(Request $request, Closure $next): Response
     {

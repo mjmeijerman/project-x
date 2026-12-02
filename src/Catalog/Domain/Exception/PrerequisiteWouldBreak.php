@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Domain\Exception;
+namespace Vakproef\Catalog\Domain\Exception;
 
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Shared\Domain\Id;
 
 final class PrerequisiteWouldBreak extends \RuntimeException implements DomainRuleViolation
 {

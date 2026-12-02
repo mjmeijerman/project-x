@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Theme\Palette;
-use Credentia\Shared\Infrastructure\Http\VisitorPreferences;
 use Illuminate\Support\Facades\DB;
+use Vakproef\Shared\Domain\Theme\Palette;
+use Vakproef\Shared\Infrastructure\Http\VisitorPreferences;
 
 /*
  * The palette on the public shell: light by default, the operating system's choice
@@ -33,9 +33,9 @@ beforeEach(function (): void {
 it('renders both palettes in the shell', function (): void {
     $this->get('/')
         ->assertOk()
-        ->assertSee('--credentia-bg: '.Palette::forMode('light')['background'], false)
+        ->assertSee('--vakproef-bg: '.Palette::forMode('light')['background'], false)
         ->assertSee(":root[data-theme='dark']", false)
-        ->assertSee('--credentia-bg: '.Palette::forMode('dark')['background'], false);
+        ->assertSee('--vakproef-bg: '.Palette::forMode('dark')['background'], false);
 });
 
 it('follows the operating system while the visitor has not chosen', function (): void {
@@ -70,9 +70,9 @@ it('keeps the certificate readable in dark mode and printable in light', functio
         ->assertOk()
         ->assertSee('data-theme="dark"', false)
         // Our dark palette is what the page uses ...
-        ->assertSee('--credentia-bg: '.Palette::forMode('dark')['background'], false)
+        ->assertSee('--vakproef-bg: '.Palette::forMode('dark')['background'], false)
         // ... and printing always uses the light one, because paper is light.
         ->assertSee('@media print', false)
-        ->assertSee('--credentia-bg: '.Palette::forMode('light')['background'], false)
-        ->assertSee('--credentia-text: '.Palette::forMode('light')['text'], false);
+        ->assertSee('--vakproef-bg: '.Palette::forMode('light')['background'], false)
+        ->assertSee('--vakproef-text: '.Palette::forMode('light')['text'], false);
 });

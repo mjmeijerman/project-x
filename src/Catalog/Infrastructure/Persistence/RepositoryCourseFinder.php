@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Infrastructure\Persistence;
+namespace Vakproef\Catalog\Infrastructure\Persistence;
 
-use Credentia\Catalog\Application\Query\CourseView;
-use Credentia\Catalog\Application\Query\FindCourse;
-use Credentia\Catalog\Domain\CourseRepository;
-use Credentia\Shared\Domain\Id;
+use Vakproef\Catalog\Application\Query\CourseView;
+use Vakproef\Catalog\Application\Query\FindCourse;
+use Vakproef\Catalog\Domain\CourseRepository;
+use Vakproef\Shared\Domain\Id;
 
 final readonly class RepositoryCourseFinder implements FindCourse
 {

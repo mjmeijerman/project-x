@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Translation;
+namespace Vakproef\Shared\Infrastructure\Translation;
 
-use Credentia\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Application\Translation\ShippedTranslations;
 
 /**
  * Makes the translations table show every shipped key, with no sync step in between.
  *
  * ADR-0005 says the lang files decide which keys exist; the table only holds the value
  * an admin changed. So the rows are not content, they are the editable form of the
- * files: a key that postdates the last `credentia:translations:sync` must still appear
+ * files: a key that postdates the last `vakproef:translations:sync` must still appear
  * on the page, and an admin who opens the page right after a deploy should not have to
  * be told about a command first.
  *

@@ -2,37 +2,37 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Enrollment\Infrastructure;
+namespace Vakproef\Enrollment\Infrastructure;
 
-use Credentia\Enrollment\Application\Command\CompleteLesson;
-use Credentia\Enrollment\Application\Command\CompleteLessonHandler;
-use Credentia\Enrollment\Application\Command\EnrollLearner;
-use Credentia\Enrollment\Application\Command\EnrollLearnerHandler;
-use Credentia\Enrollment\Application\Command\RetryOutboxMessage;
-use Credentia\Enrollment\Application\Command\RetryOutboxMessageHandler;
-use Credentia\Enrollment\Application\CourseCurriculum;
-use Credentia\Enrollment\Application\Listener\CompleteLessonOnLessonCompletionRequested;
-use Credentia\Enrollment\Application\Listener\EnrollLearnerOnEnrollmentRequested;
-use Credentia\Enrollment\Application\Listener\RetryOutboxMessageOnOutboxRetryRequested;
-use Credentia\Enrollment\Application\Query\FindEnrollment;
-use Credentia\Enrollment\Domain\Enrollment;
-use Credentia\Enrollment\Domain\EnrollmentRepository;
-use Credentia\Enrollment\Domain\Event\EnrollmentRequested;
-use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
-use Credentia\Enrollment\Domain\Event\OutboxRetryRequested;
-use Credentia\Enrollment\Infrastructure\Console\RelayOutboxCommand;
-use Credentia\Enrollment\Infrastructure\Http\EnrollmentPolicy;
-use Credentia\Enrollment\Infrastructure\Persistence\DatabaseOutbox;
-use Credentia\Enrollment\Infrastructure\Persistence\EloquentEnrollmentRepository;
-use Credentia\Enrollment\Infrastructure\Persistence\RepositoryEnrollmentFinder;
-use Credentia\Enrollment\Infrastructure\Projection\CourseCurriculumProjector;
-use Credentia\Enrollment\Infrastructure\Projection\ProjectionCourseCurriculum;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Domain\Event\RehydratedEvent;
-use Credentia\Shared\Infrastructure\CommandHandlerRegistry;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Vakproef\Enrollment\Application\Command\CompleteLesson;
+use Vakproef\Enrollment\Application\Command\CompleteLessonHandler;
+use Vakproef\Enrollment\Application\Command\EnrollLearner;
+use Vakproef\Enrollment\Application\Command\EnrollLearnerHandler;
+use Vakproef\Enrollment\Application\Command\RetryOutboxMessage;
+use Vakproef\Enrollment\Application\Command\RetryOutboxMessageHandler;
+use Vakproef\Enrollment\Application\CourseCurriculum;
+use Vakproef\Enrollment\Application\Listener\CompleteLessonOnLessonCompletionRequested;
+use Vakproef\Enrollment\Application\Listener\EnrollLearnerOnEnrollmentRequested;
+use Vakproef\Enrollment\Application\Listener\RetryOutboxMessageOnOutboxRetryRequested;
+use Vakproef\Enrollment\Application\Query\FindEnrollment;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
+use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
+use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
+use Vakproef\Enrollment\Infrastructure\Console\RelayOutboxCommand;
+use Vakproef\Enrollment\Infrastructure\Http\EnrollmentPolicy;
+use Vakproef\Enrollment\Infrastructure\Persistence\DatabaseOutbox;
+use Vakproef\Enrollment\Infrastructure\Persistence\EloquentEnrollmentRepository;
+use Vakproef\Enrollment\Infrastructure\Persistence\RepositoryEnrollmentFinder;
+use Vakproef\Enrollment\Infrastructure\Projection\CourseCurriculumProjector;
+use Vakproef\Enrollment\Infrastructure\Projection\ProjectionCourseCurriculum;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
 
 /**
  * The enrollment context's own wiring: its handlers, its listeners, its policy, and

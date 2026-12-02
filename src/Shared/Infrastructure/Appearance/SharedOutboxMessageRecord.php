@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Appearance;
+namespace Vakproef\Shared\Infrastructure\Appearance;
 
 use Illuminate\Database\Eloquent\Model;
 

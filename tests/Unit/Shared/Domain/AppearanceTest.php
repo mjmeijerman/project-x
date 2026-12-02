@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Appearance\Appearance;
-use Credentia\Shared\Domain\Event\AppearanceChanged;
-use Credentia\Shared\Domain\Exception\InvalidTheme;
-use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Domain\Appearance\Appearance;
+use Vakproef\Shared\Domain\Event\AppearanceChanged;
+use Vakproef\Shared\Domain\Exception\InvalidTheme;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /*
  * The aggregate's one rule: a change is recorded when the tokens actually differ, and
@@ -18,7 +18,7 @@ use Credentia\Shared\Domain\Theme\ThemeTokens;
 function appearanceTokens(array $overrides = []): ThemeTokens
 {
     return ThemeTokens::fromArray(array_merge([
-        'brand' => 'Credentia',
+        'brand' => 'Vakproef',
         'logo' => null,
         'primary' => '#0a7c4a',
         'secondary' => '#0f172a',

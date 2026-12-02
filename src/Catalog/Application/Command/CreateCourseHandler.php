@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Catalog\Application\Command;
+namespace Vakproef\Catalog\Application\Command;
 
-use Credentia\Catalog\Domain\Course;
-use Credentia\Catalog\Domain\CourseCode;
-use Credentia\Catalog\Domain\CourseRepository;
-use Credentia\Shared\Application\CommandHandler;
-use Credentia\Shared\Application\EventDispatcher;
-use Credentia\Shared\Application\Exception\UnexpectedCommand;
-use Credentia\Shared\Application\Outbox;
-use Credentia\Shared\Application\TransactionManager;
-use Credentia\Shared\Domain\Command\Command;
-use Credentia\Shared\Domain\Event\DomainEvent;
+use Vakproef\Catalog\Domain\Course;
+use Vakproef\Catalog\Domain\CourseCode;
+use Vakproef\Catalog\Domain\CourseRepository;
+use Vakproef\Shared\Application\CommandHandler;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Application\Exception\UnexpectedCommand;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Event\DomainEvent;
 
 /**
  * Creates the course as a draft and records CourseDrafted.

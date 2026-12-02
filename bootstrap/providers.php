@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\HorizonServiceProvider;
-use Credentia\Catalog\Infrastructure\CatalogServiceProvider;
-use Credentia\Certification\Infrastructure\CertificationServiceProvider;
-use Credentia\Enrollment\Infrastructure\EnrollmentServiceProvider;
-use Credentia\Shared\Infrastructure\SharedServiceProvider;
+use Vakproef\Catalog\Infrastructure\CatalogServiceProvider;
+use Vakproef\Certification\Infrastructure\CertificationServiceProvider;
+use Vakproef\Enrollment\Infrastructure\EnrollmentServiceProvider;
+use Vakproef\Shared\Infrastructure\SharedServiceProvider;
 
 return [
     AppServiceProvider::class,

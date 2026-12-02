@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Infrastructure\Translation;
+namespace Vakproef\Shared\Infrastructure\Translation;
 
-use Credentia\Shared\Application\Translation\ShippedTranslations;
-use Credentia\Shared\Domain\Exception\InvalidTranslationKey;
-use Credentia\Shared\Domain\Translation\Locale;
-use Credentia\Shared\Domain\Translation\TranslationKey;
+use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Domain\Exception\InvalidTranslationKey;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\TranslationKey;
 
 /**
  * The only way an override is written.

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use Credentia\Catalog\Domain\Exception\CourseCannotBePublishedWithoutLessons;
-use Credentia\Shared\Application\Exception\DomainError;
-use Credentia\Shared\Application\Exception\DomainErrorPresenter;
-use Credentia\Shared\Application\Translation\TranslatesMessages;
-use Credentia\Shared\Domain\Exception\DomainRuleViolation;
-use Credentia\Shared\Domain\Exception\MissingResource;
 use Tests\Support\DomainExceptions;
+use Vakproef\Catalog\Domain\Exception\CourseCannotBePublishedWithoutLessons;
+use Vakproef\Shared\Application\Exception\DomainError;
+use Vakproef\Shared\Application\Exception\DomainErrorPresenter;
+use Vakproef\Shared\Application\Translation\TranslatesMessages;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
+use Vakproef\Shared\Domain\Exception\MissingResource;
 
 /*
  * The one mapping. The translator is a fake that reads the shipped lang file, so the

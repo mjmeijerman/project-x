@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application\Translation;
+namespace Vakproef\Shared\Application\Translation;
 
 /**
  * One translated sentence for a key, in the instance's language, through the same

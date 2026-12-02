@@ -5,11 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\TranslationResource\Pages\ListTranslations;
-use Credentia\Shared\Application\Translation\ShippedTranslations;
-use Credentia\Shared\Domain\Translation\Locale;
-use Credentia\Shared\Domain\Translation\TranslationKey;
-use Credentia\Shared\Infrastructure\Translation\TranslationOverrideWriter;
-use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Pages\PageRegistration;
@@ -19,6 +14,11 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\TranslationKey;
+use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 
 /**
  * Translation overrides: list the keys the files ship, edit the value.
@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
  * key that is not shipped. Clearing the field removes the override.
  *
  * The list page fills any missing rows before it renders (TranslationIndex), so an
- * admin sees every shipped key without running `credentia:translations:sync` first.
+ * admin sees every shipped key without running `vakproef:translations:sync` first.
  * Search reaches the shipped value as well as the key: the value lives in a PHP file,
  * not in a column, so the term is mapped to the keys whose file value matches and the
  * query asks for those.

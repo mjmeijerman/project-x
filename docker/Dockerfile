@@ -7,8 +7,8 @@ FROM php:${PHP_VERSION}-fpm AS base
 ARG UID=1000
 ARG GID=1000
 
-LABEL org.opencontainers.image.title="credentia" \
-      org.opencontainers.image.description="Credentia - medical training and certification platform" \
+LABEL org.opencontainers.image.title="vakproef" \
+      org.opencontainers.image.description="Vakproef - medical training and certification platform" \
       org.opencontainers.image.source="https://github.com/mjmeijerman/project-x"
 
 RUN apt-get update \

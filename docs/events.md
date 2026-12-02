@@ -73,7 +73,7 @@ connection:
 php artisan catalog:outbox:relay
 php artisan outbox:relay              # enrollment
 php artisan certification:outbox:relay
-php artisan credentia:outbox:relay    # the shared layer (appearance)
+php artisan vakproef:outbox:relay    # the shared layer (appearance)
 ```
 
 The order matters for one flow only: the enrollment relay dispatches

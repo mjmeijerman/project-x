@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Credentia\Shared\Domain\Translation\Locale;
-use Credentia\Shared\Domain\Translation\TranslationKey;
-use Credentia\Shared\Infrastructure\Translation\TranslationOverrideWriter;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\TranslationKey;
+use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
 
 /*
  * The decorator is what makes the override layer invisible to call sites: __() keeps

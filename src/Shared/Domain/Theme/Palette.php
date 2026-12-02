@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Domain\Theme;
+namespace Vakproef\Shared\Domain\Theme;
 
 /**
  * The two palettes every screen is painted from: one light, one dark.

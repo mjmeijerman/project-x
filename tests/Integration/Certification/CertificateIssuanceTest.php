@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Credentia\Certification\Application\Command\IssueCertificate;
-use Credentia\Certification\Domain\Exception\CertificateAlreadyIssued;
-use Credentia\Shared\Application\CommandBus;
-use Credentia\Shared\Domain\Id;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Vakproef\Certification\Application\Command\IssueCertificate;
+use Vakproef\Certification\Domain\Exception\CertificateAlreadyIssued;
+use Vakproef\Shared\Application\CommandBus;
+use Vakproef\Shared\Domain\Id;
 
 /*
  * The cross-context promise, proven where it can actually break: the enrollment fact

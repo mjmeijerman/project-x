@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Credentia\Shared\Application;
+namespace Vakproef\Shared\Application;
 
-use Credentia\Shared\Domain\Command\Command;
+use Vakproef\Shared\Domain\Command\Command;
 
 interface CommandBus
 {
