@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Vakproef\Certification\Infrastructure;
 
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
 use Vakproef\Certification\Application\Command\IssueCertificate;
 use Vakproef\Certification\Application\Command\IssueCertificateHandler;
 use Vakproef\Certification\Application\Command\RevokeCertificate;
@@ -31,9 +34,6 @@ use Vakproef\Shared\Application\Outbox;
 use Vakproef\Shared\Application\TransactionManager;
 use Vakproef\Shared\Domain\Event\RehydratedEvent;
 use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
-use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\ServiceProvider;
 
 /**
  * The certification context's own wiring.

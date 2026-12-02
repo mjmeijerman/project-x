@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use App\Filament\Pages\AppearanceSettings;
 use App\Filament\Resources\TranslationResource\Pages\ListTranslations;
-use Vakproef\Shared\Domain\Theme\Palette;
-use Vakproef\Shared\Infrastructure\Appearance\SharedOutboxMessageRecord;
-use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Vakproef\Shared\Domain\Theme\Palette;
+use Vakproef\Shared\Infrastructure\Appearance\SharedOutboxMessageRecord;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 
 /*
  * The appearance page is one page and one write path: it dispatches an intent event,

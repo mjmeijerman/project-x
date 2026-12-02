@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure;
 
+use Illuminate\Contracts\Container\Container;
+use Psr\Log\LoggerInterface;
 use Vakproef\Shared\Application\ChainGuard;
 use Vakproef\Shared\Application\CommandBus;
 use Vakproef\Shared\Application\CommandHandler;
 use Vakproef\Shared\Application\CorrelationContext;
 use Vakproef\Shared\Application\Exception\UnknownCommand;
 use Vakproef\Shared\Domain\Command\Command;
-use Illuminate\Contracts\Container\Container;
-use Psr\Log\LoggerInterface;
 
 /**
  * The only way to run a command, and only ever reached from an event listener.

@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\TranslationResource\Pages\ListTranslations;
+use Filament\Facades\Filament;
+use Livewire\Livewire;
 use Vakproef\Shared\Application\Translation\ShippedTranslations;
 use Vakproef\Shared\Domain\Translation\Locale;
 use Vakproef\Shared\Domain\Translation\TranslationKey;
 use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
 use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
 
 /*
  * The list of shipped keys, on a table nobody has synced: the admin sees every key the

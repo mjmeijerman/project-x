@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Vakproef\Enrollment\Infrastructure;
 
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
 use Vakproef\Enrollment\Application\Command\CompleteLesson;
 use Vakproef\Enrollment\Application\Command\CompleteLessonHandler;
 use Vakproef\Enrollment\Application\Command\EnrollLearner;
@@ -30,9 +33,6 @@ use Vakproef\Enrollment\Infrastructure\Projection\ProjectionCourseCurriculum;
 use Vakproef\Shared\Application\Outbox;
 use Vakproef\Shared\Domain\Event\RehydratedEvent;
 use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
-use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\ServiceProvider;
 
 /**
  * The enrollment context's own wiring: its handlers, its listeners, its policy, and

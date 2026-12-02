@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Vakproef\Enrollment\Infrastructure\Http;
 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 use Vakproef\Enrollment\Application\Query\FindEnrollment;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
@@ -11,8 +13,6 @@ use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Clock;
 use Vakproef\Shared\Domain\Id;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Validates, authorises, dispatches exactly one intent event, answers with the end

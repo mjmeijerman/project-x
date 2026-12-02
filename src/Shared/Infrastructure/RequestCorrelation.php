@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure;
 
+use Illuminate\Support\Facades\Context;
 use Vakproef\Shared\Application\CorrelationContext;
 use Vakproef\Shared\Domain\Id;
-use Illuminate\Support\Facades\Context;
 
 /**
  * One correlation id per incoming request, shared with the log context so every

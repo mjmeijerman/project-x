@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure\Translation;
 
+use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Translation\Translator as BaseTranslator;
 use Vakproef\Shared\Application\Translation\TranslationOverrides;
 use Vakproef\Shared\Application\Translation\TranslationResolver;
 use Vakproef\Shared\Domain\Translation\Locale;
-use Illuminate\Contracts\Translation\Translator;
-use Illuminate\Translation\Translator as BaseTranslator;
 
 /**
  * One decorator, so every call site benefits from the override layer: __(),

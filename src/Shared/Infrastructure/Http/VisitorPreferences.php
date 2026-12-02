@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Vakproef\Shared\Infrastructure\Http;
 
 use Closure;
-use Vakproef\Shared\Domain\Theme\Palette;
-use Vakproef\Shared\Domain\Translation\Locale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
+use Vakproef\Shared\Domain\Theme\Palette;
+use Vakproef\Shared\Domain\Translation\Locale;
 
 /**
  * The language and the light/dark choice of one visitor, for the public shell only.

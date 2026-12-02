@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Filament\Resources\CourseResource\Pages\ListCourses;
 use App\Models\AdminUser;
-use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 
 /*
  * The panel's writes are intent events, so the panel's writes end up in the outbox

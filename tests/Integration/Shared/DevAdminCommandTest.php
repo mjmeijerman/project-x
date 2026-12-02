@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\AdminUser;
-use Vakproef\Shared\Infrastructure\Console\CreateDevAdminCommand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
+use Vakproef\Shared\Infrastructure\Console\CreateDevAdminCommand;
 
 /*
  * The demo admin is a convenience with a password that is in the README, so the

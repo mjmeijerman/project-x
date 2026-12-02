@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Vakproef\Certification\Infrastructure\Persistence;
 
-use Vakproef\Shared\Application\TransactionManager;
 use Illuminate\Database\DatabaseManager;
+use Vakproef\Shared\Application\TransactionManager;
 
 /**
  * The transaction of a certification command, on the certification connection.

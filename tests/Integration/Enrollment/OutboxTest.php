@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Vakproef\Enrollment\Application\Command\CompleteLesson;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
@@ -11,9 +14,6 @@ use Vakproef\Enrollment\Infrastructure\Persistence\OutboxRelay;
 use Vakproef\Shared\Application\CommandBus;
 use Vakproef\Shared\Application\CorrelationContext;
 use Vakproef\Shared\Domain\Event\DomainEvent;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 
 /*
  * The outbox is what makes a fact event survivable: written with the aggregate,

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Vakproef\Shared\Domain\Theme\Palette;
 use Vakproef\Shared\Infrastructure\Http\VisitorPreferences;
-use Illuminate\Support\Facades\DB;
 
 /*
  * The palette on the public shell: light by default, the operating system's choice

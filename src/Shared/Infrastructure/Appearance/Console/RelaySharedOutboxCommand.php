@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure\Appearance\Console;
 
-use Vakproef\Shared\Infrastructure\Appearance\SharedOutboxRelay;
 use Illuminate\Console\Command;
+use Vakproef\Shared\Infrastructure\Appearance\SharedOutboxRelay;
 
 /**
  * The async step of the write path for the shared layer.

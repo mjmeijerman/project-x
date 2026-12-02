@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Vakproef\Certification\Infrastructure\Http;
 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 use Vakproef\Certification\Application\Query\FindCertificate;
 use Vakproef\Certification\Domain\Certificate;
 use Vakproef\Certification\Domain\Event\CertificateRevocationRequested;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Clock;
 use Vakproef\Shared\Domain\Id;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Validates, authorises, dispatches exactly one intent event, and answers with the

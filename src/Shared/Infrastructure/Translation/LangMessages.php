@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure\Translation;
 
-use Vakproef\Shared\Application\Translation\TranslatesMessages;
 use Illuminate\Contracts\Translation\Translator;
+use Vakproef\Shared\Application\Translation\TranslatesMessages;
 
 /**
  * The translator every call site already uses, behind the application's port: an

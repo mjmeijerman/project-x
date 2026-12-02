@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure\Translation;
 
+use Throwable;
 use Vakproef\Shared\Application\Translation\TranslationOverrides;
 use Vakproef\Shared\Domain\Translation\Locale;
-use Throwable;
 
 /**
  * The override rows of this instance, read once per locale per cache version.

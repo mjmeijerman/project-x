@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Vakproef\Catalog\Infrastructure\Console;
 
-use Vakproef\Catalog\Infrastructure\Persistence\OutboxRelay;
 use Illuminate\Console\Command;
+use Vakproef\Catalog\Infrastructure\Persistence\OutboxRelay;
 
 /**
  * The async step of the write path for this context: publishes what the catalog

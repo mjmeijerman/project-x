@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Vakproef\Catalog\Infrastructure;
 
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
 use Vakproef\Catalog\Application\Command\AddLesson;
 use Vakproef\Catalog\Application\Command\AddLessonHandler;
 use Vakproef\Catalog\Application\Command\ArchiveCourse;
@@ -32,9 +35,6 @@ use Vakproef\Catalog\Infrastructure\Persistence\RepositoryCourseFinder;
 use Vakproef\Shared\Application\Outbox;
 use Vakproef\Shared\Application\TransactionManager;
 use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
-use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\ServiceProvider;
 
 /**
  * The catalog context's own wiring: its handlers, its listeners, its policy, and

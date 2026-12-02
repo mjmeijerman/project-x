@@ -8,13 +8,6 @@ use App\Filament\Resources\CourseResource\Pages\ListCourses;
 use App\Filament\Resources\CourseResource\Pages\ViewCourse;
 use App\Filament\Support\CourseRules;
 use App\Filament\Support\DomainRefusal;
-use Vakproef\Catalog\Domain\Event\CourseArchivalRequested;
-use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
-use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
-use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
-use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
-use Vakproef\Shared\Application\EventDispatcher;
-use Vakproef\Shared\Domain\Id;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
@@ -26,6 +19,13 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Vakproef\Catalog\Domain\Event\CourseArchivalRequested;
+use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
+use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
+use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
+use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * Courses: list, view, and the four writes an admin may cause.

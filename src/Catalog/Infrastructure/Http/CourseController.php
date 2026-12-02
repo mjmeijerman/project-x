@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Vakproef\Catalog\Infrastructure\Http;
 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Gate;
 use Vakproef\Catalog\Application\Query\FindCourse;
 use Vakproef\Catalog\Domain\Course;
 use Vakproef\Catalog\Domain\Event\CourseArchivalRequested;
@@ -14,8 +16,6 @@ use Vakproef\Catalog\Domain\Exception\CourseNotFound;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Clock;
 use Vakproef\Shared\Domain\Id;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Validates, authorises, dispatches exactly one intent event, answers with the end

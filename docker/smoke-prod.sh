@@ -31,9 +31,12 @@ IMAGE="${1:-vakproef/app:prod}"
 # -- the name guard -----------------------------------------------------------
 # The product is Vakproef, and tests/Arch/NoLegacyNameTest.php holds the checkout to
 # that. The image is what ships, and an image can carry a string the checkout no
-# longer has: a label, a stale layer, a dependency that still says it. So the shipped
-# filesystem is grepped too. The needle is assembled from two halves, so this script
-# passes the test it satisfies.
+# longer has: a label, a stale layer, a file the .dockerignore does not cover. So the
+# shipped filesystem is grepped too - our own code, that is. vendor/ and the assets
+# published out of it are third-party code we do not own and cannot rename: Laravel's
+# own class for AWS session tokens spells an English word that has the old name in
+# it, and no gate can reword that away. The needle is assembled from two halves, so
+# this script passes the test it satisfies.
 LEGACY="creden"
 LEGACY="${LEGACY}tia"
 
@@ -45,7 +48,9 @@ if printf '%s' "${LABELS}" | grep -qi "${LEGACY}"; then
 fi
 
 NAMED="$(docker run --rm --entrypoint sh "${IMAGE}" -c \
-    'grep -rilI -e "$1" /var/www/html /usr/local/etc 2>/dev/null || true' sh "${LEGACY}")"
+    'grep -rilI -e "$1" /var/www/html /usr/local/etc \
+        --exclude-dir=vendor --exclude-dir=filament --exclude-dir=fonts 2>/dev/null || true' \
+    sh "${LEGACY}")"
 
 if [ -n "${NAMED}" ]; then
     echo "smoke: ${IMAGE} still carries the previous product name:" >&2

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure\Appearance;
 
+use Throwable;
 use Vakproef\Shared\Domain\Appearance\Appearance;
 use Vakproef\Shared\Domain\Appearance\AppearanceRepository;
 use Vakproef\Shared\Domain\Exception\InvalidTheme;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
-use Throwable;
 
 /**
  * The appearance row of this instance, read on every render.

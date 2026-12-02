@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Vakproef\Shared\Application\Translation\ShippedTranslations;
 use Vakproef\Shared\Domain\Exception\InvalidTranslationKey;
 use Vakproef\Shared\Domain\Translation\Locale;
@@ -10,8 +12,6 @@ use Vakproef\Shared\Infrastructure\Translation\DatabaseTranslationOverrides;
 use Vakproef\Shared\Infrastructure\Translation\TranslationCache;
 use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
 use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 
 /*
  * The override table end to end: one row per shipped key, a value the admin may

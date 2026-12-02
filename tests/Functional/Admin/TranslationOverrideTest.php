@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Filament\Resources\TranslationResource;
 use App\Filament\Resources\TranslationResource\Pages\ListTranslations;
-use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Livewire;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 
 /*
  * The admin changes a value, never a key: the list comes from the lang files, the

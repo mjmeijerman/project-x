@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Vakproef\Certification\Infrastructure\Http\CertificatePageController;
 use Vakproef\Shared\Domain\Theme\Palette;
 use Vakproef\Shared\Domain\Translation\Locale;
 use Vakproef\Shared\Infrastructure\Http\VisitorPreferences;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 
 /*
  * The learner-facing shell. The theme tokens and the translations are injected

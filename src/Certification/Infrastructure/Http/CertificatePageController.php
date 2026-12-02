@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Vakproef\Certification\Infrastructure\Http;
 
+use Illuminate\Contracts\View\View;
 use Vakproef\Certification\Application\Query\CertificateView;
 use Vakproef\Certification\Application\Query\FindCertificate;
 use Vakproef\Certification\Domain\CertificateNumber;
 use Vakproef\Certification\Domain\Exception\InvalidCertificateNumber;
-use Illuminate\Contracts\View\View;
 
 /**
  * The page a third party opens with the number from the certificate.

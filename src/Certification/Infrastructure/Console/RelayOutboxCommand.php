@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Vakproef\Certification\Infrastructure\Console;
 
-use Vakproef\Certification\Infrastructure\Persistence\OutboxRelay;
 use Illuminate\Console\Command;
+use Vakproef\Certification\Infrastructure\Persistence\OutboxRelay;
 
 final class RelayOutboxCommand extends Command
 {

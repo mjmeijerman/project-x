@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Event;
 use Vakproef\Enrollment\Application\Command\CompleteLesson;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
@@ -13,7 +14,6 @@ use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Event\DomainEvent;
 use Vakproef\Shared\Domain\Exception\EventChainTooDeep;
 use Vakproef\Shared\Domain\Id;
-use Illuminate\Support\Facades\Event;
 
 it('reads the depth limit from configuration', function (): void {
     expect(config('events.chain_max_depth'))->toBe(3)

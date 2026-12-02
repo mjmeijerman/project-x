@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Vakproef\Catalog\Application\Command\AddLesson;
 use Vakproef\Catalog\Application\Command\ArchiveCourse;
 use Vakproef\Catalog\Application\Command\CreateCourse;
@@ -15,8 +17,6 @@ use Vakproef\Catalog\Infrastructure\Persistence\OutboxRelay;
 use Vakproef\Shared\Application\CommandBus;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Event\RehydratedEvent;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 
 /*
  * The write path around the catalog aggregate, against real MariaDB: one command

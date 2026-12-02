@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure\Console;
 
+use Illuminate\Console\Command;
 use Vakproef\Shared\Application\Translation\ShippedTranslations;
 use Vakproef\Shared\Domain\Translation\Locale;
 use Vakproef\Shared\Infrastructure\Translation\TranslationCache;
 use Vakproef\Shared\Infrastructure\Translation\TranslationIndex;
 use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
-use Illuminate\Console\Command;
 
 /**
  * Mirrors the shipped lang files into the translations table: one row per key per

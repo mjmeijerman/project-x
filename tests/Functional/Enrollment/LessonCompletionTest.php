@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\RecordingCommandBus;
+use Tests\Support\RecordingEventDispatcher;
 use Vakproef\Enrollment\Application\Command\CompleteLesson;
 use Vakproef\Enrollment\Domain\Event\EnrollmentCompleted;
 use Vakproef\Enrollment\Domain\Event\LessonCompleted;
 use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
 use Vakproef\Shared\Application\CommandBus;
 use Vakproef\Shared\Application\EventDispatcher;
-use Illuminate\Support\Facades\DB;
-use Tests\Support\RecordingCommandBus;
-use Tests\Support\RecordingEventDispatcher;
 
 /*
  * POST /enrollments/{id}/lessons/{lesson}: 200 with the new state, 409 when the

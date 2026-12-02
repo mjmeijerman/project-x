@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure;
 
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator as BaseTranslator;
+use InvalidArgumentException;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
 use Vakproef\Shared\Application\ChainGuard;
 use Vakproef\Shared\Application\Command\ApplyAppearance;
@@ -41,12 +47,6 @@ use Vakproef\Shared\Infrastructure\Translation\TranslationCache;
 use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
 use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 use Vakproef\Shared\Infrastructure\Translation\TranslatorWithOverrides;
-use Illuminate\Contracts\Cache\Repository as CacheRepository;
-use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Contracts\Translation\Translator;
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Translation\Translator as BaseTranslator;
-use InvalidArgumentException;
 
 /**
  * Wiring for the messaging core and for what every context shares: one guard, one

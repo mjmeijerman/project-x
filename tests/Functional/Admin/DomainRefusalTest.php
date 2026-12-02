@@ -5,16 +5,16 @@ declare(strict_types=1);
 use App\Filament\Resources\CourseResource\Pages\ListCourses;
 use App\Filament\Support\DomainRefusal;
 use App\Models\AdminUser;
-use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
-use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
-use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
-use Vakproef\Shared\Application\EventDispatcher;
-use Vakproef\Shared\Domain\Id;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
+use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
+use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Id;
 
 /*
  * Two answers to one rule: the panel does not offer an action the aggregate would

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Resources\TranslationResource\Pages;
 
 use App\Filament\Resources\TranslationResource;
-use Vakproef\Shared\Infrastructure\Translation\TranslationIndex;
 use Filament\Resources\Pages\ListRecords;
+use Vakproef\Shared\Infrastructure\Translation\TranslationIndex;
 
 final class ListTranslations extends ListRecords
 {

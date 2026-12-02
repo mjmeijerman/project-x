@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure;
 
+use Illuminate\Contracts\Events\Dispatcher as IlluminateDispatcher;
+use Psr\Log\LoggerInterface;
 use Vakproef\Shared\Application\ChainGuard;
 use Vakproef\Shared\Application\CorrelationContext;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Event\DomainEvent;
 use Vakproef\Shared\Domain\Exception\EventChainTooDeep;
-use Illuminate\Contracts\Events\Dispatcher as IlluminateDispatcher;
-use Psr\Log\LoggerInterface;
 
 /**
  * Dispatches a domain event in-process, one depth step and one log line at a time.

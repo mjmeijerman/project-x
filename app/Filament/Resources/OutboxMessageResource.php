@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\OutboxMessageResource\Pages\ListOutboxMessages;
-use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
-use Vakproef\Enrollment\Infrastructure\Persistence\OutboxMessageRecord;
-use Vakproef\Shared\Application\EventDispatcher;
-use Vakproef\Shared\Domain\Id;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
+use Vakproef\Enrollment\Infrastructure\Persistence\OutboxMessageRecord;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Id;
 
 /**
  * The outbox: what is waiting, what failed, and a way to try again.

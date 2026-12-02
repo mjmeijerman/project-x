@@ -5,11 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\TranslationResource\Pages\ListTranslations;
-use Vakproef\Shared\Application\Translation\ShippedTranslations;
-use Vakproef\Shared\Domain\Translation\Locale;
-use Vakproef\Shared\Domain\Translation\TranslationKey;
-use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
-use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Pages\PageRegistration;
@@ -19,6 +14,11 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Domain\Translation\TranslationKey;
+use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
+use Vakproef\Shared\Infrastructure\Translation\TranslationRecord;
 
 /**
  * Translation overrides: list the keys the files ship, edit the value.

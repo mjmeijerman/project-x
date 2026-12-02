@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Filament\Resources\CourseResource\Pages\ListCourses;
 use App\Models\AdminUser;
-use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 
 /*
  * A lesson that is added and then invisible makes the panel unusable. Both pages read

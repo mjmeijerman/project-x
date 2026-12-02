@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\RecordingCommandBus;
+use Tests\Support\RecordingEventDispatcher;
 use Vakproef\Catalog\Application\Command\AddLesson;
 use Vakproef\Catalog\Application\Command\ArchiveCourse;
 use Vakproef\Catalog\Application\Command\CreateCourse;
@@ -14,9 +17,6 @@ use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
 use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
 use Vakproef\Shared\Application\CommandBus;
 use Vakproef\Shared\Application\EventDispatcher;
-use Illuminate\Support\Facades\DB;
-use Tests\Support\RecordingCommandBus;
-use Tests\Support\RecordingEventDispatcher;
 
 /*
  * /courses: the same write path as the rest of the application, one intent event in,
