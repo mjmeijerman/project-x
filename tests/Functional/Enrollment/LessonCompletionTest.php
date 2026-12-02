@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use Credentia\Enrollment\Application\Command\CompleteLesson;
+use Credentia\Enrollment\Domain\Event\EnrollmentCompleted;
+use Credentia\Enrollment\Domain\Event\LessonCompleted;
+use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
+use Credentia\Shared\Application\CommandBus;
+use Credentia\Shared\Application\EventDispatcher;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\RecordingCommandBus;
+use Tests\Support\RecordingEventDispatcher;
+
+/*
+ * POST /enrollments/{id}/lessons/{lesson}: 200 with the new state, 409 when the
+ * domain refuses, 404 when the enrollment is unknown, and never a 500.
+ */
+
+beforeEach(function (): void {
+    emptyEnrollmentSchema();
+});
+
+function enrolOneLessonCourse(): string
+{
+    $response = test()->actingAs(User::factory()->create())
+        ->postJson('/enrollments', [
+            'learner_id' => uuid(2)->toString(),
+            'course_id' => uuid(3)->toString(),
+            'curriculum' => [uuid(10)->toString()],
+        ])
+        ->assertStatus(201);
+
+    return (string) $response->json('id');
+}
+
+it('refuses an anonymous request', function (): void {
+    $enrollmentId = enrolOneLessonCourse();
+
+    auth()->forgetGuards();
+
+    $this->postJson(sprintf('/enrollments/%s/lessons/%s', $enrollmentId, uuid(10)->toString()))
+        ->assertStatus(401);
+});
+
+it('completes the lesson and answers with a completed enrollment', function (): void {
+    $enrollmentId = enrolOneLessonCourse();
+
+    $recorder = new RecordingCommandBus(app(CommandBus::class));
+    $this->app->instance(CommandBus::class, $recorder);
+
+    $events = new RecordingEventDispatcher(app(EventDispatcher::class));
+    $this->app->instance(EventDispatcher::class, $events);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(sprintf('/enrollments/%s/lessons/%s', $enrollmentId, uuid(10)->toString()))
+        ->assertStatus(200)
+        ->assertJson([
+            'id' => $enrollmentId,
+            'status' => 'completed',
+            'completed_lessons' => [uuid(10)->toString()],
+        ]);
+
+    expect($events->names())->toBe([LessonCompletionRequested::class, LessonCompleted::class, EnrollmentCompleted::class])
+        ->and($recorder->names())->toBe([CompleteLesson::class]);
+
+    $names = DB::connection('enrollment')->table('outbox_messages')->orderBy('occurred_at')->pluck('event_name')->all();
+
+    expect($names)->toContain('enrollment.lesson_completed')
+        ->and($names)->toContain('enrollment.enrollment_completed');
+});
+
+it('answers 409 when the lesson is not in the curriculum', function (): void {
+    $enrollmentId = enrolOneLessonCourse();
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(sprintf('/enrollments/%s/lessons/%s', $enrollmentId, uuid(99)->toString()))
+        ->assertStatus(409)
+        ->assertJson(['error' => 'lesson_not_in_curriculum']);
+});
+
+it('answers 409 when the same lesson is completed twice', function (): void {
+    $response = $this->actingAs(User::factory()->create())
+        ->postJson('/enrollments', [
+            'learner_id' => uuid(2)->toString(),
+            'course_id' => uuid(3)->toString(),
+            'curriculum' => [uuid(10)->toString(), uuid(11)->toString()],
+        ])
+        ->assertStatus(201);
+
+    $url = sprintf('/enrollments/%s/lessons/%s', (string) $response->json('id'), uuid(10)->toString());
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->postJson($url)->assertStatus(200);
+
+    $this->actingAs($user)->postJson($url)
+        ->assertStatus(409)
+        ->assertJson(['error' => 'lesson_already_completed']);
+});
+
+it('answers 409 when the prerequisites of the lesson are not met', function (): void {
+    $response = $this->actingAs(User::factory()->create())
+        ->postJson('/enrollments', [
+            'learner_id' => uuid(2)->toString(),
+            'course_id' => uuid(3)->toString(),
+            'curriculum' => [uuid(10)->toString(), uuid(11)->toString()],
+            'prerequisites' => [[
+                'lesson_id' => uuid(11)->toString(),
+                'required_lesson_ids' => [uuid(10)->toString()],
+            ]],
+        ])
+        ->assertStatus(201);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(sprintf('/enrollments/%s/lessons/%s', (string) $response->json('id'), uuid(11)->toString()))
+        ->assertStatus(409)
+        ->assertJson(['error' => 'prerequisites_not_met']);
+});
+
+it('answers 404 for an enrollment that does not exist', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->postJson(sprintf('/enrollments/%s/lessons/%s', uuid(555)->toString(), uuid(10)->toString()))
+        ->assertStatus(404)
+        ->assertJson(['error' => 'enrollment_not_found']);
+});
+
+it('answers 404 for a lesson id that is not a uuid', function (): void {
+    $this->actingAs(User::factory()->create())
+        ->postJson(sprintf('/enrollments/%s/lessons/%s', uuid(555)->toString(), 'not-a-uuid'))
+        ->assertStatus(404);
+});
+
+it('answers 409 when the enrollment is cancelled', function (): void {
+    $enrollmentId = enrolOneLessonCourse();
+
+    DB::connection('enrollment')->table('enrollments')->where('id', $enrollmentId)->update(['status' => 'cancelled']);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(sprintf('/enrollments/%s/lessons/%s', $enrollmentId, uuid(10)->toString()))
+        ->assertStatus(409)
+        ->assertJson(['error' => 'enrollment_not_active']);
+});

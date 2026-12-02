@@ -45,3 +45,18 @@ it('keeps debugging helpers out of the route files', function (): void {
 arch('there is no generic App namespace inside the domain')
     ->expect('Credentia\Shared\Domain')
     ->not->toUse('App');
+
+arch('the application layers are framework free')
+    ->expect([
+        'Credentia\Shared\Application',
+        'Credentia\Enrollment\Application',
+    ])
+    ->not->toUse(['Illuminate', 'Laravel', 'Carbon', 'App']);
+
+arch('http never touches a command or the command bus')
+    ->expect('Credentia\Enrollment\Infrastructure\Http')
+    ->not->toUse([
+        'Credentia\Enrollment\Application\Command',
+        'Credentia\Shared\Application\CommandBus',
+        'Credentia\Shared\Domain\Command',
+    ]);
