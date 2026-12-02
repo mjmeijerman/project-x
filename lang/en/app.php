@@ -11,4 +11,9 @@ return [
     'intro' => 'The three bounded contexts (Catalog, Enrollment, Certification) are in place and the quality gate is green.',
     'admin' => 'Admin',
     'health' => 'health check',
+    // The two switches in the shell: a visitor's language and light/dark choice.
+    'language' => 'Language',
+    'appearance' => 'Appearance',
+    'light' => 'light',
+    'dark' => 'dark',
 ];

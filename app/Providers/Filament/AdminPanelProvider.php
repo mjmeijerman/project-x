@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use Credentia\Shared\Application\Appearance\CurrentAppearance;
 use Credentia\Shared\Domain\Theme\ThemeTokens;
 use Credentia\Shared\Infrastructure\Theme\PublicLogo;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -14,6 +16,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -27,15 +30,22 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  *
  * No tenancy in the panel: the isolation between customers is the deployment
  * (ADR-0004), so there is no tenant switcher to build and none to get wrong. The
- * colours come from the same token set the learner shell renders, which is what
- * makes the admin look like the instance it belongs to.
+ * colours come from the same token set the learner shell renders — the saved
+ * appearance row, or the shipped THEME_* values when nobody saved one — which is
+ * what makes the admin look like the instance it belongs to.
+ *
+ * Dark mode is Filament's own switch (it stores the choice per browser and toggles
+ * the `dark` class on the document), and the token stylesheet in the head answers it:
+ * the palette changes with the panel instead of behind it. The panel does not get the
+ * `prefers-color-scheme` rule the public shell has, because Filament already decided
+ * the mode: an admin who explicitly chose light on a dark machine must get light.
  */
 final class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
         /** @var ThemeTokens $theme */
-        $theme = $this->app->make(ThemeTokens::class);
+        $theme = $this->app->make(CurrentAppearance::class)->tokens();
         /** @var PublicLogo $logo */
         $logo = $this->app->make(PublicLogo::class);
 
@@ -54,7 +64,21 @@ final class AdminPanelProvider extends PanelProvider
                 'danger' => Color::hex($theme->danger),
                 'gray' => Color::Slate,
             ])
-            ->darkMode($theme->mode === 'dark')
+            ->darkMode(true)
+            // The instance's default mode is a token, so the panel starts in it: an admin
+            // who chose "light" for their instance does not get a dark panel because their
+            // laptop is dark. Filament's own switch still overrides it per admin, and our
+            // tokens follow that switch because they answer to the `.dark` class.
+            ->defaultThemeMode($theme->mode === 'dark' ? ThemeMode::Dark : ThemeMode::Light)
+            ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                // Resolved when the head renders, not when the panel was configured: a
+                // long-lived worker must not keep serving the tokens it booted with.
+                static fn (): string => view('components.theme-tokens', [
+                    'tokens' => app(CurrentAppearance::class)->tokens(),
+                    'media' => false,
+                ])->render(),
+            )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

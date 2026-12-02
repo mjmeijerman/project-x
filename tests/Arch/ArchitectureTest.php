@@ -176,7 +176,7 @@ it('documents every domain event in docs/events.md', function (): void {
         $names[] = $match[1];
     }
 
-    expect($names)->toHaveCount(17);
+    expect($names)->toHaveCount(19);
 
     foreach ($names as $name) {
         expect($documented)->toContain(sprintf('`%s`', $name));

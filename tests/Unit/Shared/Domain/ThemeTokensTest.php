@@ -34,7 +34,7 @@ function themeValues(array $overrides = []): array
 }
 
 it('renders the closed token set as custom properties', function (): void {
-    $tokens = ThemeTokens::fromArray(themeValues(['logo' => 'brand/huisarts.svg']));
+    $tokens = ThemeTokens::fromArray(themeValues(['logo' => 'brand/huisarts.webp']));
 
     expect($tokens->cssVariables())->toBe([
         '--credentia-primary' => '#0a7c4a',
@@ -76,7 +76,7 @@ it('refuses a colour that is not #rrggbb', function (): void {
 
 it('refuses a logo that is not a shipped image type', function (): void {
     expect(fn () => ThemeTokens::fromArray(themeValues(['logo' => 'brand/logo.gif'])))
-        ->toThrow(InvalidTheme::class, 'THEME_LOGO must be a .png, .svg, .webp file, "brand/logo.gif" given.');
+        ->toThrow(InvalidTheme::class, 'THEME_LOGO must be a .png, .jpg, .jpeg, .webp file, "brand/logo.gif" given.');
 });
 
 it('refuses a font stack outside the allow-list', function (): void {

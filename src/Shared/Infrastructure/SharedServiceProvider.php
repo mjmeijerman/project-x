@@ -4,22 +4,35 @@ declare(strict_types=1);
 
 namespace Credentia\Shared\Infrastructure;
 
+use Credentia\Shared\Application\Appearance\CurrentAppearance;
 use Credentia\Shared\Application\ChainGuard;
+use Credentia\Shared\Application\Command\ApplyAppearance;
+use Credentia\Shared\Application\Command\ApplyAppearanceHandler;
 use Credentia\Shared\Application\CommandBus;
 use Credentia\Shared\Application\CorrelationContext;
 use Credentia\Shared\Application\EventDispatcher;
 use Credentia\Shared\Application\Exception\DomainErrorPresenter;
+use Credentia\Shared\Application\Listener\ApplyAppearanceOnAppearanceChangeRequested;
+use Credentia\Shared\Application\Outbox;
 use Credentia\Shared\Application\TransactionManager;
 use Credentia\Shared\Application\Translation\KeyFlattener;
 use Credentia\Shared\Application\Translation\ShippedTranslations;
 use Credentia\Shared\Application\Translation\TranslatesMessages;
 use Credentia\Shared\Application\Translation\TranslationOverrides;
 use Credentia\Shared\Application\Translation\TranslationResolver;
+use Credentia\Shared\Domain\Appearance\AppearanceRepository;
 use Credentia\Shared\Domain\Clock;
+use Credentia\Shared\Domain\Event\AppearanceChangeRequested;
+use Credentia\Shared\Domain\Instance\Instance;
 use Credentia\Shared\Domain\Theme\ThemeTokens;
+use Credentia\Shared\Infrastructure\Appearance\Console\RelaySharedOutboxCommand;
+use Credentia\Shared\Infrastructure\Appearance\EloquentAppearanceRepository;
+use Credentia\Shared\Infrastructure\Appearance\SharedOutbox;
+use Credentia\Shared\Infrastructure\Appearance\SharedTransactionManager;
 use Credentia\Shared\Infrastructure\Console\CreateAdminCommand;
 use Credentia\Shared\Infrastructure\Console\CreateDevAdminCommand;
 use Credentia\Shared\Infrastructure\Console\SyncTranslationsCommand;
+use Credentia\Shared\Infrastructure\Theme\LogoRenditions;
 use Credentia\Shared\Infrastructure\Theme\PublicLogo;
 use Credentia\Shared\Infrastructure\Translation\DatabaseTranslationOverrides;
 use Credentia\Shared\Infrastructure\Translation\LangFileTranslations;
@@ -29,8 +42,8 @@ use Credentia\Shared\Infrastructure\Translation\TranslationOverrideWriter;
 use Credentia\Shared\Infrastructure\Translation\TranslationRecord;
 use Credentia\Shared\Infrastructure\Translation\TranslatorWithOverrides;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Translation\Translator;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator as BaseTranslator;
 use InvalidArgumentException;
@@ -38,7 +51,7 @@ use InvalidArgumentException;
 /**
  * Wiring for the messaging core and for what every context shares: one guard, one
  * correlation id, one dispatcher, one command bus per application instance, the
- * theme the instance was configured with, and the translator that knows overrides.
+ * appearance this instance renders with, and the translator that knows overrides.
  */
 final class SharedServiceProvider extends ServiceProvider
 {
@@ -54,10 +67,29 @@ final class SharedServiceProvider extends ServiceProvider
 
         $this->app->bind(Clock::class, SystemClock::class);
 
-        // The theme is validated when the configuration loads, so building the value
-        // object here cannot fail; one object, one request, one panel.
+        // The shipped theme is validated when the configuration loads, so building the
+        // value object here cannot fail. It stays the fallback: CurrentAppearance asks
+        // the saved row first and answers with this set when there is none, which is
+        // what keeps a deployment unchanged on the day appearance becomes editable.
         $this->app->singleton(ThemeTokens::class, fn (): ThemeTokens => ThemeTokens::fromArray(config('theme')));
         $this->app->singleton(PublicLogo::class);
+        $this->app->singleton(LogoRenditions::class);
+
+        // config/instance.php already resolved and validated the instance at boot, so
+        // this object is the same answer the pages were configured with.
+        $this->app->singleton(Instance::class, fn (): Instance => Instance::fromName(
+            (string) config('instance.name'),
+            [(string) config('instance.name') => ['brand' => (string) config('instance.brand'), 'locale' => (string) config('instance.locale')]],
+        ));
+
+        $this->app->bind(AppearanceRepository::class, EloquentAppearanceRepository::class);
+        $this->app->singleton(CurrentAppearance::class);
+
+        // The appearance command owns a transaction and an outbox on the shared
+        // connection, not on a context's: bound contextually for the same reason the
+        // catalog and enrollment handlers are.
+        $this->app->when(ApplyAppearanceHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(ApplyAppearanceHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
 
         $this->app->bind(ShippedTranslations::class, fn (): LangFileTranslations => new LangFileTranslations(new KeyFlattener, lang_path()));
         $this->app->bind(TranslationOverrides::class, DatabaseTranslationOverrides::class);
@@ -89,8 +121,13 @@ final class SharedServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        View::share('theme', $this->app->make(ThemeTokens::class));
-        View::share('logoUrl', $this->app->make(PublicLogo::class)->url($this->app->make(ThemeTokens::class)->logo));
+        // The appearance is shared per request by ShareAppearance, not here: a value
+        // read at boot would be the first skin the process ever saw.
+        $this->app->afterResolving(CommandHandlerRegistry::class, function (CommandHandlerRegistry $registry): void {
+            $registry->register(ApplyAppearance::class, ApplyAppearanceHandler::class);
+        });
+
+        $this->app->make(Dispatcher::class)->listen(AppearanceChangeRequested::class, ApplyAppearanceOnAppearanceChangeRequested::class);
 
         // Saving or clearing an override bumps one version counter, which is the
         // whole cache bust: the next request reads the new values (ADR-0005).
@@ -102,7 +139,7 @@ final class SharedServiceProvider extends ServiceProvider
         TranslationRecord::deleted($bump);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateAdminCommand::class, CreateDevAdminCommand::class, SyncTranslationsCommand::class]);
+            $this->commands([CreateAdminCommand::class, CreateDevAdminCommand::class, SyncTranslationsCommand::class, RelaySharedOutboxCommand::class]);
         }
     }
 }

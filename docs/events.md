@@ -27,6 +27,7 @@ build before a consumer silently misses it.
 | `enrollment.enrollment_completed` | Enrollment | Certification — `Application/Listener/IssueCertificateOnEnrollmentCompleted` issues exactly one certificate from this one | `enrollment_id`, `learner_id`, `learner_name`, `course_id`, `occurred_at` | 1 |
 | `certification.certificate_issued` | Certification | none yet — the certificate is published by its number on `/certificates/{number}`, so no other context needs it | `certificate_id`, `number`, `learner_id`, `course_id`, `occurred_at` | 1 |
 | `certification.certificate_revoked` | Certification | none yet — a consumer that caches "valid" has to act on this one | `certificate_id`, `number`, `reason`, `occurred_at` | 1 |
+| `appearance.changed` | Shared (the appearance aggregate) | none yet — the tokens are read back by `Application/Appearance/CurrentAppearance` on the next render, and a consumer that caches rendered CSS would be the one to act on this | `instance`, `tokens{brand, logo, primary, secondary, accent, success, warning, danger, font_stack, radius, density, mode}`, `occurred_at` | 1 |
 
 `lessons[]` is `{lesson_id, title, position}`, ordered by position. `prerequisites[]` is
 `{lesson_id, required_lesson_ids[]}`. Every curriculum-carrying event carries the
@@ -49,6 +50,7 @@ not roll a curriculum back. A re-delivered event id applies once (dedupe on
 | `enrollment.lesson_completion_requested` | Enrollment HTTP | `Application/Listener/CompleteLessonOnLessonCompletionRequested` | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
 | `enrollment.outbox_retry_requested` | Admin panel (outbox retry) | `Application/Listener/RetryOutboxMessageOnOutboxRetryRequested` | `message_event_id`, `occurred_at` | 1 |
 | `certification.certificate_revocation_requested` | Certification HTTP and admin panel | `Application/Listener/RevokeCertificateOnCertificateRevocationRequested` | `certificate_id`, `reason`, `occurred_at` | 1 |
+| `appearance.change_requested` | The panel's Appearance page | `Application/Listener/ApplyAppearanceOnAppearanceChangeRequested` | `instance`, `tokens{...}`, `occurred_at` | 1 |
 
 ## Consumers, in the other direction
 
@@ -71,6 +73,7 @@ connection:
 php artisan catalog:outbox:relay
 php artisan outbox:relay              # enrollment
 php artisan certification:outbox:relay
+php artisan credentia:outbox:relay    # the shared layer (appearance)
 ```
 
 The order matters for one flow only: the enrollment relay dispatches

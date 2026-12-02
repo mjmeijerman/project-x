@@ -31,7 +31,12 @@ final readonly class ThemeTokens
 
     public const MODES = ['light', 'dark'];
 
-    public const LOGO_EXTENSIONS = ['png', 'svg', 'webp'];
+    /**
+     * The image types a logo may be. No SVG: an SVG is a document that may carry
+     * script and external references, so serving an uploaded one is an XSS hole on
+     * the instance's own origin. Raster only, re-encoded on the way in (no EXIF).
+     */
+    public const LOGO_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
 
     private const COLOUR = '/^#[0-9a-f]{6}$/';
 
@@ -122,6 +127,28 @@ final readonly class ThemeTokens
             '--credentia-radius' => $this->radius.'px',
             '--credentia-density' => $this->density,
             '--credentia-mode' => $this->mode,
+        ];
+    }
+
+    /**
+     * The palette of one mode, as the custom properties both shells read.
+     *
+     * The brand tokens (cssVariables) are the instance's; these are the light and
+     * dark surfaces every instance shares, which is what makes "works in dark mode"
+     * a property of the skin instead of a property of each page.
+     *
+     * @return array<string, string>
+     */
+    public static function paletteVariables(string $mode): array
+    {
+        $palette = Palette::forMode($mode);
+
+        return [
+            '--credentia-bg' => $palette['background'],
+            '--credentia-surface' => $palette['surface'],
+            '--credentia-text' => $palette['text'],
+            '--credentia-muted' => $palette['muted'],
+            '--credentia-border' => $palette['border'],
         ];
     }
 

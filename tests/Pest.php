@@ -148,7 +148,7 @@ function anAdmin(string $email = 'beheer@example.com'): AdminUser
  */
 function emptySharedSchema(): void
 {
-    foreach (['translations', 'admin_users'] as $table) {
+    foreach (['translations', 'admin_users', 'appearance', 'shared_outbox_messages'] as $table) {
         DB::connection('shared')->table($table)->delete();
     }
 }

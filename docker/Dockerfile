@@ -18,17 +18,22 @@ RUN apt-get update \
         libicu-dev \
         libzip-dev \
         libonig-dev \
+        libpng-dev \
+        libjpeg62-turbo-dev \
+        libwebp-dev \
     # mbstring and opcache are compiled into php:8.5-fpm already.
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
     && docker-php-ext-install \
         pdo_mysql \
         intl \
         zip \
         bcmath \
         pcntl \
+        gd \
     && pecl install redis \
     && docker-php-ext-enable redis \
     # Purge the -dev headers but keep the runtime libraries they pulled in.
-    && apt-get purge -y libicu-dev libzip-dev libonig-dev \
+    && apt-get purge -y libicu-dev libzip-dev libonig-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/pear \
     # The checkout is read-only to us and its owner is whatever the CI runner
