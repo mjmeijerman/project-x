@@ -1,0 +1,54 @@
+# Domain events
+
+Two shapes, two purposes (ADR-0003):
+
+- an **intent** event is what someone asked for (`…Requested`). A controller dispatches
+  it; a listener in the same context turns it into exactly one command. It never
+  leaves its context and is never written to an outbox.
+- a **fact** event is what happened (`…Completed`, `…Published`). The aggregate records
+  it, the command handler writes it to its context's outbox in the same transaction,
+  and the relay publishes it. A fact event that another context needs is the only kind
+  that crosses a boundary, and it always arrives from that outbox.
+
+`tests/Arch/ArchitectureTest.php` reads this file: every event class in
+`src/*/Domain/Event` must have a row here, so an event nobody documented fails the
+build before a consumer silently misses it.
+
+## Fact events (cross the boundary through the outbox)
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `catalog.course_drafted` | Catalog | none — deliberately unconsumed: a draft has no curriculum to project, and Enrollment refuses a course it has no published record of | `course_id`, `code`, `title`, `version`, `status`, `occurred_at` | 1 |
+| `catalog.lesson_added` | Catalog | Enrollment — `Infrastructure/Projection/CourseCurriculumProjector` | `course_id`, `lesson_id`, `version`, `status`, `lessons[]`, `prerequisites[]`, `occurred_at` | 1 |
+| `catalog.course_published` | Catalog | Enrollment — `Infrastructure/Projection/CourseCurriculumProjector` | `course_id`, `version`, `status`, `lessons[]`, `prerequisites[]`, `occurred_at` | 1 |
+| `catalog.course_archived` | Catalog | Enrollment — `Infrastructure/Projection/CourseCurriculumProjector` | `course_id`, `version`, `status`, `lessons[]`, `prerequisites[]`, `occurred_at` | 1 |
+| `enrollment.learner_enrolled` | Enrollment | none yet — deliberately unconsumed until Certification (PR 6) needs it | `enrollment_id`, `learner_id`, `course_id`, `lesson_count`, `occurred_at` | 1 |
+| `enrollment.lesson_completed` | Enrollment | none yet — Certification (PR 6) reacts to this one | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
+| `enrollment.enrollment_completed` | Enrollment | none yet — Certification (PR 6) issues the certificate from this one | `enrollment_id`, `learner_id`, `occurred_at` | 1 |
+
+`lessons[]` is `{lesson_id, title, position}`, ordered by position. `prerequisites[]` is
+`{lesson_id, required_lesson_ids[]}`. Every curriculum-carrying event carries the
+**whole** curriculum at its `version`, so a consumer never calls back into Catalog.
+
+`version` is the course's row version. A consumer compares it with what it stored and
+ignores an older event: the outbox is at-least-once, and a re-ordered delivery must
+not roll a curriculum back. A re-delivered event id applies once (dedupe on
+`processed_events`).
+
+## Intent events (in-request only, never in an outbox)
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `catalog.course_creation_requested` | Catalog HTTP | `Application/Listener/CreateCourseOnCourseCreationRequested` | `course_id`, `code`, `title`, `occurred_at` | 1 |
+| `catalog.lesson_addition_requested` | Catalog HTTP | `Application/Listener/AddLessonOnLessonAdditionRequested` | `course_id`, `lesson_id`, `title`, `occurred_at` | 1 |
+| `catalog.course_publication_requested` | Catalog HTTP | `Application/Listener/PublishCourseOnCoursePublicationRequested` | `course_id`, `occurred_at` | 1 |
+| `catalog.course_archival_requested` | Catalog HTTP | `Application/Listener/ArchiveCourseOnCourseArchivalRequested` | `course_id`, `occurred_at` | 1 |
+| `enrollment.enrollment_requested` | Enrollment HTTP | `Application/Listener/EnrollLearnerOnEnrollmentRequested` | `enrollment_id`, `learner_id`, `course_id`, `occurred_at` | 1 |
+| `enrollment.lesson_completion_requested` | Enrollment HTTP | `Application/Listener/CompleteLessonOnLessonCompletionRequested` | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
+
+## Consumers, in the other direction
+
+A fact event may only be consumed by a listener in the consuming context that listens
+for the **rehydrated** message (the relay's `RehydratedEvent`), never for the
+producer's event class. That is what makes the outbox the only door between contexts,
+and it is what the projection in Enrollment does.
