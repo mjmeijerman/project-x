@@ -181,6 +181,12 @@ jobs:
       - name: Dev stack
         run: make up BUILD=
 
+      # Costs a minute and catches the class of bug that only shows up on a runner:
+      # the container uid is not the checkout's owner. PR #1 (writable paths) and
+      # PR #5 (Filament assets) both shipped a green laptop and a red runner.
+      - name: Foreign-uid checkout (doctor)
+        run: make doctor-uid
+
       - name: Dependencies (composer install, npm ci)
         run: make install
 

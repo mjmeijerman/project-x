@@ -12,6 +12,7 @@ architectuurregels en de lege bounded contexts. Nog geen domeinlogica.
 ```sh
 make up                    # maakt .env aan en start de stack (app, nginx, MariaDB, Redis, Horizon, Vite)
 make migrate               # database-migraties
+make filament              # CSS/JS van het beheerpaneel in public/ zetten (eenmalig, of na een Filament-update)
 curl localhost:8080/up     # -> 200
 ```
 
@@ -55,6 +56,8 @@ CI vooraf bouwt niet meer laten matchen, dus dat is een aparte PR.
 | `make admin` | Beheerder aanmaken voor het paneel (`EMAIL=`) |
 | `make fresh` | Alle tabellen droppen en opnieuw migreren (`FRESH=yes`) |
 | `make install` | Composer- en Node-dependencies installeren |
+| `make filament` | Paneel-assets (CSS/JS van Filament) in je checkout publiceren |
+| `make doctor-uid` | De gate draaien tegen een checkout die een andere uid bezit |
 | `make test` | Alle Pest-suites, in een eigen teststack |
 | `make test-up` | Teststack starten en de dependencies installeren |
 | `make test-down` | Teststack, database en volumes verwijderen |
