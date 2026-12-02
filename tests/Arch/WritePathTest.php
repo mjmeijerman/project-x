@@ -27,18 +27,28 @@ function sourceFiles(string $directory): array
     return $paths;
 }
 
-it('dispatches exactly one event per controller action', function (): void {
+/*
+ * A write action dispatches exactly one intent event; a read action dispatches none
+ * and answers straight from a query. Two events from one action is still a failure:
+ * the second one belongs in a listener, not in a controller.
+ */
+it('dispatches exactly one event per write action and none per read action', function (): void {
     $controllers = File::glob(base_path('src/*/Infrastructure/Http/*Controller.php'));
 
     expect($controllers)->not->toBeEmpty();
+
+    $readActions = ['show', 'index'];
 
     foreach ($controllers as $path) {
         $source = (string) file_get_contents($path);
 
         preg_match_all('/public function (?!__construct)(\w+)\(/', $source, $methods);
+
+        $actions = count($methods[1]);
+        $reads = count(array_intersect($methods[1], $readActions));
         $dispatches = substr_count($source, '->dispatch(new ');
 
-        expect($dispatches)->toBe(count($methods[1]), sprintf('%s dispatches %d events in %d action(s)', $path, $dispatches, count($methods[1])));
+        expect($dispatches)->toBe($actions - $reads, sprintf('%s dispatches %d events in %d action(s), %d of them reads', $path, $dispatches, $actions, $reads));
     }
 });
 

@@ -21,6 +21,11 @@ use Tests\Support\RecordingEventDispatcher;
 
 beforeEach(function (): void {
     emptyEnrollmentSchema();
+    emptyCatalogSchema();
+
+    // Enrollment reads the curriculum from its projection, so the course has to be
+    // there before a request can enrol anyone in it.
+    seedCourseCurriculum(uuid(3), [uuid(10), uuid(11)]);
 });
 
 /**
@@ -31,7 +36,6 @@ function enrollmentPayload(): array
     return [
         'learner_id' => uuid(2)->toString(),
         'course_id' => uuid(3)->toString(),
-        'curriculum' => [uuid(10)->toString(), uuid(11)->toString()],
     ];
 }
 
@@ -41,14 +45,38 @@ it('refuses an anonymous request', function (): void {
     expect(DB::connection('enrollment')->table('enrollments')->count())->toBe(0);
 });
 
-it('refuses a payload without a curriculum', function (): void {
+it('refuses a payload without a course', function (): void {
     $payload = enrollmentPayload();
-    $payload['curriculum'] = [];
+    unset($payload['course_id']);
 
     $this->actingAs(User::factory()->create())
         ->postJson('/enrollments', $payload)
         ->assertStatus(422)
-        ->assertJsonValidationErrors('curriculum');
+        ->assertJsonValidationErrors('course_id');
+});
+
+it('refuses an enrollment in a course with no published curriculum', function (): void {
+    $payload = enrollmentPayload();
+    $payload['course_id'] = uuid(99)->toString();
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/enrollments', $payload)
+        ->assertStatus(409)
+        ->assertJson(['error' => 'course_not_published']);
+
+    expect(DB::connection('enrollment')->table('enrollments')->count())->toBe(0);
+});
+
+it('refuses an enrollment in an archived course', function (): void {
+    seedCourseCurriculum(uuid(4), [uuid(10)], [], 'archived');
+
+    $payload = enrollmentPayload();
+    $payload['course_id'] = uuid(4)->toString();
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/enrollments', $payload)
+        ->assertStatus(409)
+        ->assertJson(['error' => 'course_not_published']);
 });
 
 it('refuses a payload with an identifier that is not a uuid', function (): void {
@@ -76,6 +104,7 @@ it('enrols a learner and answers with the end of the chain', function (): void {
             'course_id' => uuid(3)->toString(),
             'status' => 'active',
             'completed_lessons' => [],
+            'curriculum' => [uuid(10)->toString(), uuid(11)->toString()],
         ]);
 
     $enrollmentId = $response->json('id');
@@ -83,6 +112,9 @@ it('enrols a learner and answers with the end of the chain', function (): void {
     // The chain, in order: one intent event, one command, one fact event.
     expect($events->names())->toBe([EnrollmentRequested::class, LearnerEnrolled::class])
         ->and($recorder->names())->toBe([EnrollLearner::class]);
+
+    // The curriculum came from the projection, not from the request body.
+    expect($response->json('curriculum'))->toBe([uuid(10)->toString(), uuid(11)->toString()]);
 
     // The aggregate is stored and the fact event waits in the outbox for the relay.
     expect(DB::connection('enrollment')->table('enrollments')->where('id', $enrollmentId)->count())->toBe(1)

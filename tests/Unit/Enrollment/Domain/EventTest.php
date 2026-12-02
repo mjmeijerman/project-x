@@ -7,7 +7,6 @@ use Credentia\Enrollment\Domain\Event\EnrollmentRequested;
 use Credentia\Enrollment\Domain\Event\LearnerEnrolled;
 use Credentia\Enrollment\Domain\Event\LessonCompleted;
 use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
-use Credentia\Enrollment\Domain\Prerequisite;
 use Credentia\Shared\Domain\Event\RehydratedEvent;
 
 /*
@@ -22,8 +21,6 @@ it('describes an enrollment request as an intent event', function (): void {
         uuid(1),
         uuid(2),
         uuid(3),
-        [uuid(10), uuid(11)],
-        [new Prerequisite(uuid(11), [uuid(10)])],
     );
 
     expect($event->eventName())->toBe('enrollment.enrollment_requested')
@@ -32,17 +29,12 @@ it('describes an enrollment request as an intent event', function (): void {
         ->and($event->enrollmentId()->equals(uuid(1)))->toBeTrue()
         ->and($event->learnerId()->equals(uuid(2)))->toBeTrue()
         ->and($event->courseId()->equals(uuid(3)))->toBeTrue()
-        ->and($event->curriculum())->toHaveCount(2)
-        ->and($event->prerequisites())->toHaveCount(1)
-        ->and($event->payload())->toMatchArray([
+        // The curriculum is Enrollment's now, not the caller's: the intent carries ids
+        // only, and the handler reads the projection Catalog fed.
+        ->and($event->payload())->toBe([
             'enrollment_id' => uuid(1)->toString(),
             'learner_id' => uuid(2)->toString(),
             'course_id' => uuid(3)->toString(),
-            'curriculum' => [uuid(10)->toString(), uuid(11)->toString()],
-            'prerequisites' => [[
-                'lesson_id' => uuid(11)->toString(),
-                'required_lesson_ids' => [uuid(10)->toString()],
-            ]],
             'occurred_at' => '2026-01-01T09:00:00+00:00',
         ]);
 });

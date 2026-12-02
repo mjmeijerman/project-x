@@ -8,7 +8,6 @@ use Credentia\Enrollment\Application\Query\FindEnrollment;
 use Credentia\Enrollment\Domain\Enrollment;
 use Credentia\Enrollment\Domain\Event\EnrollmentRequested;
 use Credentia\Enrollment\Domain\Event\LessonCompletionRequested;
-use Credentia\Enrollment\Domain\Prerequisite;
 use Credentia\Shared\Application\EventDispatcher;
 use Credentia\Shared\Domain\Clock;
 use Credentia\Shared\Domain\Id;
@@ -31,7 +30,7 @@ final readonly class EnrollmentController
     {
         Gate::authorize('enroll', Enrollment::class);
 
-        /** @var array{learner_id: string, course_id: string, curriculum: list<string>, prerequisites?: list<array{lesson_id: string, required_lesson_ids: list<string>}>} $data */
+        /** @var array{learner_id: string, course_id: string} $data */
         $data = $request->validated();
 
         $enrollmentId = Id::generate();
@@ -42,8 +41,6 @@ final readonly class EnrollmentController
             $enrollmentId,
             Id::fromString($data['learner_id']),
             Id::fromString($data['course_id']),
-            array_map(Id::fromString(...), array_values($data['curriculum'])),
-            $this->prerequisitesFrom($data['prerequisites'] ?? []),
         ));
 
         $view = $this->enrollments->find($enrollmentId);
@@ -67,23 +64,5 @@ final readonly class EnrollmentController
         $view = $this->enrollments->find($enrollmentId);
 
         return new JsonResponse($view?->toArray(), $view === null ? 404 : 200);
-    }
-
-    /**
-     * @param  list<array{lesson_id: string, required_lesson_ids: list<string>}>  $rows
-     * @return list<Prerequisite>
-     */
-    private function prerequisitesFrom(array $rows): array
-    {
-        $prerequisites = [];
-
-        foreach ($rows as $row) {
-            $prerequisites[] = new Prerequisite(
-                Id::fromString($row['lesson_id']),
-                array_map(Id::fromString(...), array_values($row['required_lesson_ids'])),
-            );
-        }
-
-        return $prerequisites;
     }
 }

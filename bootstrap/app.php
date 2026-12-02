@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AssignCorrelationId;
+use Credentia\Catalog\Domain\Exception\CourseNotFound;
 use Credentia\Enrollment\Domain\Exception\EnrollmentNotFound;
 use Credentia\Shared\Domain\Exception\DomainRuleViolation;
 use Illuminate\Foundation\Application;
@@ -36,6 +37,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(fn (EnrollmentNotFound $notFound) => response()->json([
             'error' => 'enrollment_not_found',
+            'message' => $notFound->getMessage(),
+        ], 404));
+
+        $exceptions->render(fn (CourseNotFound $notFound) => response()->json([
+            'error' => $notFound->errorCode(),
             'message' => $notFound->getMessage(),
         ], 404));
     })->create();

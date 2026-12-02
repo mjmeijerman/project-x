@@ -21,6 +21,12 @@ final readonly class RepositoryEnrollmentFinder implements FindEnrollment
             return null;
         }
 
+        $curriculum = [];
+
+        foreach ($enrollment->curriculum() as $lessonId) {
+            $curriculum[] = $lessonId->toString();
+        }
+
         $completed = [];
 
         foreach ($enrollment->completedLessonIds() as $lessonId) {
@@ -32,6 +38,7 @@ final readonly class RepositoryEnrollmentFinder implements FindEnrollment
             $enrollment->learnerId()->toString(),
             $enrollment->courseId()->toString(),
             $enrollment->status()->value,
+            $curriculum,
             $completed,
             $enrollment->completion()?->completedAt()->format(\DATE_ATOM),
         );

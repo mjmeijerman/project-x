@@ -6,10 +6,15 @@ namespace Credentia\Enrollment\Application\Query;
 
 /**
  * The read model a controller answers with: no aggregate, no Eloquent model.
+ *
+ * The curriculum is in it on purpose: it is the part of the response a caller can
+ * only get from the projection, so a functional test that publishes a course in
+ * Catalog and enrols without sending one sees the answer right there.
  */
 final readonly class EnrollmentView
 {
     /**
+     * @param  list<string>  $curriculum
      * @param  list<string>  $completedLessons
      */
     public function __construct(
@@ -17,6 +22,7 @@ final readonly class EnrollmentView
         public string $learnerId,
         public string $courseId,
         public string $status,
+        public array $curriculum,
         public array $completedLessons,
         public ?string $completedAt,
     ) {}
@@ -31,6 +37,7 @@ final readonly class EnrollmentView
             'learner_id' => $this->learnerId,
             'course_id' => $this->courseId,
             'status' => $this->status,
+            'curriculum' => $this->curriculum,
             'completed_lessons' => $this->completedLessons,
             'completed_at' => $this->completedAt,
         ];
