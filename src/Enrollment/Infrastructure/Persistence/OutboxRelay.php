@@ -14,6 +14,10 @@ use Credentia\Shared\Domain\Id;
  * A message whose listener throws stays pending, gets its attempt count and the
  * error recorded, and the throw is re-thrown so the queued relay job fails and
  * shows up in Horizon instead of disappearing.
+ *
+ * `retry()` is the same publish for one message, which is what the admin's retry
+ * action ends up calling: one code path, so a retry cannot behave differently from
+ * the relay that failed.
  */
 final readonly class OutboxRelay
 {
@@ -25,33 +29,51 @@ final readonly class OutboxRelay
 
         /** @var OutboxMessageRecord $message */
         foreach (OutboxMessageRecord::query()->where('status', OutboxMessageRecord::PENDING)->orderBy('occurred_at')->limit($limit)->get() as $message) {
-            $event = new RehydratedEvent(
-                Id::fromString($message->event_id),
-                new \DateTimeImmutable($message->occurred_at),
-                $message->event_name,
-                $message->payload,
-            );
-
-            try {
-                $this->events->dispatch($event);
-            } catch (\Throwable $failure) {
-                OutboxMessageRecord::query()->where('event_id', $message->event_id)->update([
-                    'attempts' => $message->attempts + 1,
-                    'last_error' => $failure->getMessage(),
-                ]);
-
-                throw $failure;
-            }
-
-            OutboxMessageRecord::query()->where('event_id', $message->event_id)->update([
-                'status' => OutboxMessageRecord::DISPATCHED,
-                'attempts' => $message->attempts + 1,
-                'last_error' => null,
-            ]);
+            $this->publish($message);
 
             $published++;
         }
 
         return $published;
+    }
+
+    public function retry(Id $eventId): bool
+    {
+        $message = OutboxMessageRecord::query()->find($eventId->toString());
+
+        if (! $message instanceof OutboxMessageRecord) {
+            return false;
+        }
+
+        $this->publish($message);
+
+        return true;
+    }
+
+    private function publish(OutboxMessageRecord $message): void
+    {
+        $event = new RehydratedEvent(
+            Id::fromString($message->event_id),
+            new \DateTimeImmutable($message->occurred_at),
+            $message->event_name,
+            $message->payload,
+        );
+
+        try {
+            $this->events->dispatch($event);
+        } catch (\Throwable $failure) {
+            OutboxMessageRecord::query()->where('event_id', $message->event_id)->update([
+                'attempts' => $message->attempts + 1,
+                'last_error' => $failure->getMessage(),
+            ]);
+
+            throw $failure;
+        }
+
+        OutboxMessageRecord::query()->where('event_id', $message->event_id)->update([
+            'status' => OutboxMessageRecord::DISPATCHED,
+            'attempts' => $message->attempts + 1,
+            'last_error' => null,
+        ]);
     }
 }

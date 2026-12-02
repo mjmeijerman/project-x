@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\AdminUser;
 use App\Models\User;
 
 return [
@@ -44,6 +45,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // The admin panel has its own guard and its own table in the shared
+        // schema: a learner's session is not an admin's session (PR 5).
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'admins',
+        ],
     ],
 
     /*
@@ -67,6 +75,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'admins' => [
+            'driver' => 'eloquent',
+            'model' => AdminUser::class,
         ],
 
         // 'users' => [

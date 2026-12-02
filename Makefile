@@ -154,6 +154,10 @@ ci: ## The quality gate: identical locally and in CI, on the test stack
 	@$(MAKE) --no-print-directory smoke
 	@$(MAKE) --no-print-directory test-down
 
+admin: ## Create an admin for the panel: make admin EMAIL=you@example.com
+	@test -n "${EMAIL:-}" || { echo "admin: set EMAIL, e.g. 'make admin EMAIL=beheer@example.com'"; exit 1; }
+	$(DC) php artisan credentia:admin $(EMAIL)
+
 migrate: ## Run the database migrations
 	$(DC) php artisan migrate --force
 

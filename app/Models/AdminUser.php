@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+/**
+ * The one account that may open the admin panel.
+ *
+ * It lives in the shared schema, on its own guard (`admin`) and its own table: a
+ * learner session is not an admin session. Framework plumbing, so it lives in App\
+ * and not in a bounded context: no domain rule is stored here.
+ */
+#[Fillable(['name', 'email', 'password'])]
+#[Hidden(['password', 'remember_token'])]
+final class AdminUser extends Authenticatable implements FilamentUser
+{
+    protected $connection = 'shared';
+
+    protected $table = 'admin_users';
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        // One instance, one admin account, created on the server by `make admin`:
+        // there is nobody else the guard could let in.
+        return true;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['password' => 'hashed'];
+    }
+}
