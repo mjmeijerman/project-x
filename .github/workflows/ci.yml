@@ -19,18 +19,32 @@ concurrency:
 # owns the cache flags and the cache credentials, so the layer cache lives there.
 # Locally nothing changes: `make ci` still builds both images with compose and
 # `make image`.
+#
+# The layer cache is stored twice: as a cache image in GHCR (`type=registry`, the
+# real cache) and in the Actions cache service (`type=gha`, the fallback, kept so a
+# cold or unreadable GHCR still gets the previous run's layers instead of nothing).
+# Which sources are imported is decided from what exists in GHCR *before* the build,
+# and printed in the run summary, so a miss names itself instead of hiding in the log.
+# /tmp/verify-cache.sh on the host checks a run against those lines.
 env:
   # docker/compose.ci.yml carries the Composer and npm download caches. Loaded in CI
   # only, so a laptop keeps its plain local setup.
   COMPOSE_OVERRIDE: docker/compose.ci.yml
   HOST_COMPOSER_CACHE: /tmp/credentia-cache/composer
   HOST_NPM_CACHE: /tmp/credentia-cache/npm
+  # A pull request from a fork gets a read-only GITHUB_TOKEN: no `packages: write`,
+  # so it imports the caches and never exports them. Everything else writes.
+  CAN_WRITE_CACHE: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
 
 jobs:
   quality-gate:
     name: quality gate
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      # The cache images live in this repository's GHCR namespace.
+      packages: write
 
     steps:
       - uses: actions/checkout@v4
@@ -64,6 +78,63 @@ jobs:
           sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
           sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
 
+      # -- the layer cache: where it lives, and what is in it right now ---------
+
+      - name: Log in to GHCR (the cache image lives there)
+        if: env.CAN_WRITE_CACHE == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # cache-from/cache-to are lists: buildx imports every source it is given and
+      # exports to every destination, so gha and registry can both be in play. The
+      # GHCR cache ref is probed first; a missing manifest is a plain miss for buildx,
+      # but it is silent there, so the run summary says it in words.
+      - name: Layer cache plan
+        run: |
+          set -euo pipefail
+
+          # GHCR rejects uppercase repository names; GitHub allows them in the owner.
+          repo="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')/app-cache"
+          echo "CACHE_REPO=$repo" >> "$GITHUB_ENV"
+
+          # $GITHUB_ENV is line-oriented: a list value needs a heredoc delimiter.
+          set_list() {
+            name=$1; shift
+            { echo "$name<<EOF"; printf '%s\n' "$@"; echo EOF; } >> "$GITHUB_ENV"
+          }
+
+          warm() { docker buildx imagetools inspect "$repo:$1" >/dev/null 2>&1 && echo yes || echo no; }
+
+          {
+            echo "### Docker layer cache"
+            echo
+            echo "Cache ref: \`$repo\`"
+            echo
+            echo "| target | cache manifest in GHCR before this build | written by this run |"
+            echo "| --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for target in dev prod; do
+            upper=$(printf '%s' "$target" | tr '[:lower:]' '[:upper:]')
+            state=$(warm "$target")
+            echo "| $target | $state | $CAN_WRITE_CACHE |" >> "$GITHUB_STEP_SUMMARY"
+
+            if [ "$state" = yes ]; then
+              set_list "CACHE_FROM_$upper" "type=registry,ref=$repo:$target" "type=gha,scope=$target"
+            else
+              set_list "CACHE_FROM_$upper" "type=gha,scope=$target"
+            fi
+
+            if [ "$CAN_WRITE_CACHE" = true ]; then
+              set_list "CACHE_TO_$upper" "type=registry,ref=$repo:$target,mode=max" "type=gha,mode=max,scope=$target"
+            else
+              set_list "CACHE_TO_$upper" "type=gha,mode=max,scope=$target"
+            fi
+          done
+
       # -- the two images, cached per target -----------------------------------
 
       - name: Dev image (docker/Dockerfile, target dev)
@@ -77,8 +148,8 @@ jobs:
             UID=1000
             GID=1000
           load: true
-          cache-from: type=gha,scope=dev
-          cache-to: type=gha,mode=max,scope=dev
+          cache-from: ${{ env.CACHE_FROM_DEV }}
+          cache-to: ${{ env.CACHE_TO_DEV }}
 
       - name: Production image (docker/Dockerfile, target prod)
         uses: docker/build-push-action@v6
@@ -88,8 +159,8 @@ jobs:
           target: prod
           tags: credentia/app:prod
           load: true
-          cache-from: type=gha,scope=prod
-          cache-to: type=gha,mode=max,scope=prod
+          cache-from: ${{ env.CACHE_FROM_PROD }}
+          cache-to: ${{ env.CACHE_TO_PROD }}
 
       # -- the gate, one Makefile target per step --------------------------------
 
@@ -117,6 +188,28 @@ jobs:
 
       # Playwright browser flows are added in PR 6 and run here, against the same
       # stack.
+
+      # The cache is a claim until something reads it back. This prints what the
+      # export actually put in GHCR: a manifest that did not exist before the build
+      # and exists after it is the proof, and its digest changes per export.
+      - name: What the layer cache holds now
+        if: always() && env.CAN_WRITE_CACHE == 'true'
+        run: |
+          set -euo pipefail
+          for target in dev prod; do
+            ref="$CACHE_REPO:$target"
+            {
+              echo
+              echo "### $ref after the build"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            if docker buildx imagetools inspect "$ref" >> "$GITHUB_STEP_SUMMARY" 2>&1; then
+              echo "cache manifest present" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "no cache manifest — this run exported nothing to GHCR" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Container status
         if: always()
