@@ -133,9 +133,18 @@ COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 
 RUN chmod +x /usr/local/bin/entrypoint \
     && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && chown -R app:app storage bootstrap/cache
+    && chown -R app:app storage bootstrap/cache public
 
+# Filament's CSS, JS and fonts belong to the image, so they are published here, by
+# the user that will run them. They used to be published from a composer
+# post-autoload-dump script, and composer also runs against a checkout the container
+# does not own (uid 1001 on a GitHub runner): the mkdir into public/ then failed with
+# "Permission denied" in CI while passing on a laptop, where the container user is
+# the checkout's owner. Nothing writes the sources at runtime; the panel's assets are
+# baked in, like public/build.
 USER app
+
+RUN php artisan filament:upgrade
 
 ENTRYPOINT ["entrypoint"]
 CMD ["php-fpm"]
