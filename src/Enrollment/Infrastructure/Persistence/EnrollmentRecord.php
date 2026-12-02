@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property string $id
  * @property string $learner_id
+ * @property string $learner_name
  * @property string $course_id
  * @property string $status
  * @property list<string> $curriculum

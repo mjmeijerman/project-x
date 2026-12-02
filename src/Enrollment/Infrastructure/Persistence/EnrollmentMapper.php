@@ -7,6 +7,7 @@ namespace Credentia\Enrollment\Infrastructure\Persistence;
 use Credentia\Enrollment\Domain\CompletionRecord;
 use Credentia\Enrollment\Domain\Enrollment;
 use Credentia\Enrollment\Domain\EnrollmentStatus;
+use Credentia\Enrollment\Domain\LearnerName;
 use Credentia\Enrollment\Domain\Prerequisite;
 use Credentia\Enrollment\Domain\Progress;
 use Credentia\Shared\Domain\Id;
@@ -45,6 +46,7 @@ final readonly class EnrollmentMapper
         return [
             'id' => $enrollment->id()->toString(),
             'learner_id' => $enrollment->learnerId()->toString(),
+            'learner_name' => $enrollment->learnerName()->toString(),
             'course_id' => $enrollment->courseId()->toString(),
             'status' => $enrollment->status()->value,
             'curriculum' => $curriculum,
@@ -81,6 +83,7 @@ final readonly class EnrollmentMapper
         return Enrollment::reconstitute(
             Id::fromString($record->id),
             Id::fromString($record->learner_id),
+            LearnerName::fromString($record->learner_name),
             Id::fromString($record->course_id),
             $curriculum,
             $prerequisites,

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AdminUser;
+use Credentia\Enrollment\Domain\LearnerName;
 use Credentia\Shared\Domain\Id;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,14 @@ uses(RefreshDatabase::class)->in('Integration');
 function uuid(int $number): Id
 {
     return Id::fromString(sprintf('00000000-0000-4000-8000-%012d', $number));
+}
+
+/**
+ * The name a certificate would show, for the tests that are not about the name.
+ */
+function learnerName(string $name = 'Anna de Vries'): LearnerName
+{
+    return LearnerName::fromString($name);
 }
 
 /**
@@ -62,6 +71,61 @@ function emptyCatalogSchema(): void
     foreach (['catalog_outbox_messages', 'course_prerequisites', 'course_lessons', 'courses'] as $table) {
         DB::connection('catalog')->table($table)->delete();
     }
+}
+
+/**
+ * Empties the certification context's own tables, outbox and dedupe included.
+ */
+function emptyCertificationSchema(): void
+{
+    foreach (['certification_course_titles', 'certification_processed_events', 'certification_outbox_messages', 'certificate_sequences', 'certificates'] as $table) {
+        DB::connection('certification')->table($table)->delete();
+    }
+}
+
+/**
+ * Puts a title in Certification's own title projection, the way a relayed
+ * catalog.course_drafted fact would, for the tests that are about the certificate.
+ */
+function seedCourseTitle(Id $courseId, string $title = 'Basic life support'): void
+{
+    DB::connection('certification')->table('certification_course_titles')->updateOrInsert(
+        ['course_id' => $courseId->toString()],
+        [
+            'title' => $title,
+            'source_event_id' => uuid(901)->toString(),
+            'updated_at' => '2026-01-01 09:00:00',
+        ],
+    );
+}
+
+/**
+ * Queues the fact a finished enrollment produces, the way the enrollment context would
+ * have written it: a row in its outbox and nothing else. Relaying it is what the tests
+ * under test call themselves.
+ */
+function queueEnrollmentCompleted(
+    Id $eventId,
+    Id $learnerId,
+    string $learnerName,
+    Id $courseId,
+    string $completedAt = '2020-02-01 09:00:00',
+): void {
+    DB::connection('enrollment')->table('outbox_messages')->insert([
+        'event_id' => $eventId->toString(),
+        'event_name' => 'enrollment.enrollment_completed',
+        'payload' => json_encode([
+            'enrollment_id' => uuid(400)->toString(),
+            'learner_id' => $learnerId->toString(),
+            'learner_name' => $learnerName,
+            'course_id' => $courseId->toString(),
+            'occurred_at' => (new DateTimeImmutable($completedAt, new DateTimeZone('UTC')))->format(DATE_ATOM),
+        ], JSON_THROW_ON_ERROR),
+        'occurred_at' => $completedAt,
+        'correlation_id' => uuid(950)->toString(),
+        'status' => 'pending',
+        'attempts' => 0,
+    ]);
 }
 
 /**

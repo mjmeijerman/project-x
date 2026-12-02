@@ -53,11 +53,13 @@ it('enrols a learner in the curriculum Catalog published', function (): void {
     $response = $this->actingAs($user)
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => $courseId,
         ])
         ->assertStatus(201)
         ->assertJson([
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => $courseId,
             'status' => 'active',
             'curriculum' => $lessonIds,
@@ -84,6 +86,7 @@ it('refuses an enrollment in a course that is only a draft', function (): void {
     $this->actingAs($user)
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => $courseId,
         ])
         ->assertStatus(409)
@@ -113,6 +116,7 @@ it('refuses an enrollment in a course Catalog archived', function (): void {
     $this->actingAs($user)
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => $courseId,
         ])
         ->assertStatus(409)
@@ -142,6 +146,7 @@ it('enrols in a lesson added after publication', function (): void {
     $this->actingAs($user)
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => $courseId,
         ])
         ->assertStatus(201)

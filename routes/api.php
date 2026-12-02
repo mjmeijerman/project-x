@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Credentia\Catalog\Infrastructure\Http\CourseController;
 use Credentia\Catalog\Infrastructure\Http\CourseQueryController;
+use Credentia\Certification\Infrastructure\Http\CertificateRevocationController;
 use Credentia\Enrollment\Infrastructure\Http\EnrollmentController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,4 +36,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/courses/{course}', [CourseQueryController::class, 'show'])
         ->whereUuid('course')
         ->name('courses.show');
+
+    Route::post('/certificates/{certificate}/revoke', [CertificateRevocationController::class, 'store'])
+        ->whereUuid('certificate')
+        ->name('certificates.revoke');
 });

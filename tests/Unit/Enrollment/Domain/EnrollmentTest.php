@@ -20,7 +20,7 @@ use Credentia\Shared\Domain\Exception\DomainRuleViolation;
  */
 
 it('enrols a learner and records the fact event', function (): void {
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
 
     $events = $enrollment->pullEvents();
 
@@ -31,12 +31,12 @@ it('enrols a learner and records the fact event', function (): void {
 });
 
 it('refuses an enrollment without a single lesson', function (): void {
-    expect(fn (): Enrollment => Enrollment::enroll(uuid(1), uuid(2), uuid(3), [], [], at('2026-01-01 09:00:00')))
+    expect(fn (): Enrollment => Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [], [], at('2026-01-01 09:00:00')))
         ->toThrow(InvalidArgumentException::class);
 });
 
 it('records a completed lesson', function (): void {
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
     $enrollment->pullEvents();
 
     $enrollment->completeLesson(uuid(10), at('2026-01-02 10:00:00'));
@@ -50,14 +50,14 @@ it('records a completed lesson', function (): void {
 });
 
 it('refuses a lesson that is not in the curriculum', function (): void {
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
 
     expect(fn () => $enrollment->completeLesson(uuid(99), at('2026-01-02 10:00:00')))
         ->toThrow(LessonNotInCurriculum::class);
 });
 
 it('refuses the same lesson twice', function (): void {
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
     $enrollment->completeLesson(uuid(10), at('2026-01-02 10:00:00'));
 
     expect(fn () => $enrollment->completeLesson(uuid(10), at('2026-01-03 10:00:00')))
@@ -66,7 +66,7 @@ it('refuses the same lesson twice', function (): void {
 
 it('refuses a lesson whose prerequisites are not met', function (): void {
     $prerequisites = [new Prerequisite(uuid(11), [uuid(10)])];
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10), uuid(11)], $prerequisites, at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], $prerequisites, at('2026-01-01 09:00:00'));
 
     expect(fn () => $enrollment->completeLesson(uuid(11), at('2026-01-02 10:00:00')))
         ->toThrow(PrerequisitesNotMet::class);
@@ -74,7 +74,7 @@ it('refuses a lesson whose prerequisites are not met', function (): void {
 
 it('allows a lesson once its prerequisites are complete', function (): void {
     $prerequisites = [new Prerequisite(uuid(11), [uuid(10)])];
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10), uuid(11)], $prerequisites, at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], $prerequisites, at('2026-01-01 09:00:00'));
 
     $enrollment->completeLesson(uuid(10), at('2026-01-02 10:00:00'));
     $enrollment->completeLesson(uuid(11), at('2026-01-02 11:00:00'));
@@ -83,7 +83,7 @@ it('allows a lesson once its prerequisites are complete', function (): void {
 });
 
 it('completes the enrollment on the last lesson and records both facts', function (): void {
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
     $enrollment->pullEvents();
 
     $enrollment->completeLesson(uuid(10), at('2026-01-02 10:00:00'));
@@ -102,7 +102,7 @@ it('completes the enrollment on the last lesson and records both facts', functio
 });
 
 it('refuses a lesson in a cancelled enrollment', function (): void {
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
     $enrollment->cancel();
 
     expect($enrollment->status())->toBe(EnrollmentStatus::Cancelled);
@@ -112,7 +112,7 @@ it('refuses a lesson in a cancelled enrollment', function (): void {
 });
 
 it('refuses a lesson in a completed enrollment', function (): void {
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
     $enrollment->completeLesson(uuid(10), at('2026-01-02 10:00:00'));
 
     expect(fn () => $enrollment->completeLesson(uuid(10), at('2026-01-03 10:00:00')))
@@ -120,7 +120,7 @@ it('refuses a lesson in a completed enrollment', function (): void {
 });
 
 it('refuses to cancel an enrollment that is not active', function (): void {
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
     $enrollment->cancel();
 
     expect(fn () => $enrollment->cancel())->toThrow(EnrollmentNotActive::class);
@@ -154,7 +154,7 @@ it('says which enrollment does not exist', function (): void {
 
 it('exposes what it was enrolled with', function (): void {
     $prerequisites = [new Prerequisite(uuid(11), [uuid(10)])];
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10), uuid(11)], $prerequisites, at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], $prerequisites, at('2026-01-01 09:00:00'));
 
     expect($enrollment->id()->equals(uuid(1)))->toBeTrue()
         ->and($enrollment->learnerId()->equals(uuid(2)))->toBeTrue()
@@ -170,6 +170,7 @@ it('restores an enrollment from storage without recording anything', function ()
     $enrollment = Enrollment::reconstitute(
         uuid(1),
         uuid(2),
+        learnerName(),
         uuid(3),
         [uuid(10)],
         [],

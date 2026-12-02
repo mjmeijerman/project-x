@@ -31,8 +31,18 @@ return [
     'enrollment_not_active' => 'Deze inschrijving is niet meer actief.',
     'enrollment_not_found' => 'Deze inschrijving bestaat niet of niet meer.',
     'lesson_already_completed' => 'Deze les is al afgerond.',
+    'invalid_learner_name' => 'Een deelnemer heeft een naam nodig, en die mag geen vreemde tekens bevatten.',
     'lesson_not_in_curriculum' => 'Deze les hoort niet bij de cursus van deze inschrijving.',
     'prerequisites_not_met' => 'De lessen die aan deze les voorafgaan zijn nog niet afgerond.',
+
+    // Certification
+    'certificate_already_issued' => 'Deze deelnemer heeft al een certificaat voor deze cursus.',
+    'certificate_already_revoked' => 'Dit certificaat is al ingetrokken.',
+    'certificate_issued_before_completion' => 'Een certificaat kan niet worden afgegeven voordat de cursus is afgerond.',
+    'certificate_not_found' => 'Dit certificaat bestaat niet of niet meer.',
+    'invalid_certificate_holder' => 'Een certificaat heeft de naam van de deelnemer nodig.',
+    'invalid_certificate_number' => 'Dit certificaatnummer is ongeldig.',
+    'invalid_revocation_reason' => 'Geef een reden op waarom dit certificaat wordt ingetrokken.',
 
     // Shared
     'event_chain_too_deep' => 'De afhandeling van deze gebeurtenis is te diep genest.',

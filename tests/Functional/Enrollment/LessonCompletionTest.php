@@ -30,6 +30,7 @@ function enrolOneLessonCourse(): string
     $response = test()->actingAs(User::factory()->create())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => uuid(3)->toString(),
         ])
         ->assertStatus(201);
@@ -88,6 +89,7 @@ it('answers 409 when the same lesson is completed twice', function (): void {
     $response = $this->actingAs(User::factory()->create())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => uuid(3)->toString(),
         ])
         ->assertStatus(201);
@@ -113,6 +115,7 @@ it('answers 409 when the prerequisites of the lesson are not met', function (): 
     $response = $this->actingAs(User::factory()->create())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => uuid(4)->toString(),
         ])
         ->assertStatus(201);

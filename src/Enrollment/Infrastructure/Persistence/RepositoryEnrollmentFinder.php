@@ -36,6 +36,7 @@ final readonly class RepositoryEnrollmentFinder implements FindEnrollment
         return new EnrollmentView(
             $enrollment->id()->toString(),
             $enrollment->learnerId()->toString(),
+            $enrollment->learnerName()->toString(),
             $enrollment->courseId()->toString(),
             $enrollment->status()->value,
             $curriculum,

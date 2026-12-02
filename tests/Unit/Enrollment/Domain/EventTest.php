@@ -20,6 +20,7 @@ it('describes an enrollment request as an intent event', function (): void {
         at('2026-01-01 09:00:00'),
         uuid(1),
         uuid(2),
+        'Anna de Vries',
         uuid(3),
     );
 
@@ -28,12 +29,15 @@ it('describes an enrollment request as an intent event', function (): void {
         ->and($event->occurredAt())->toEqual(at('2026-01-01 09:00:00'))
         ->and($event->enrollmentId()->equals(uuid(1)))->toBeTrue()
         ->and($event->learnerId()->equals(uuid(2)))->toBeTrue()
+        ->and($event->learnerName())->toBe('Anna de Vries')
         ->and($event->courseId()->equals(uuid(3)))->toBeTrue()
         // The curriculum is Enrollment's now, not the caller's: the intent carries ids
-        // only, and the handler reads the projection Catalog fed.
+        // and the name the certificate will show, and the handler reads the projection
+        // Catalog fed.
         ->and($event->payload())->toBe([
             'enrollment_id' => uuid(1)->toString(),
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => uuid(3)->toString(),
             'occurred_at' => '2026-01-01T09:00:00+00:00',
         ]);
@@ -55,18 +59,20 @@ it('describes a lesson completion request as an intent event', function (): void
 });
 
 it('describes the learner enrolled fact', function (): void {
-    $event = new LearnerEnrolled(uuid(90), at('2026-01-01 09:00:00'), uuid(1), uuid(2), uuid(3), 2);
+    $event = new LearnerEnrolled(uuid(90), at('2026-01-01 09:00:00'), uuid(1), uuid(2), 'Anna de Vries', uuid(3), 2);
 
     expect($event->eventName())->toBe('enrollment.learner_enrolled')
         ->and($event->eventId()->equals(uuid(90)))->toBeTrue()
         ->and($event->occurredAt())->toEqual(at('2026-01-01 09:00:00'))
         ->and($event->enrollmentId()->equals(uuid(1)))->toBeTrue()
         ->and($event->learnerId()->equals(uuid(2)))->toBeTrue()
+        ->and($event->learnerName())->toBe('Anna de Vries')
         ->and($event->courseId()->equals(uuid(3)))->toBeTrue()
         ->and($event->lessonCount())->toBe(2)
         ->and($event->payload())->toMatchArray([
             'enrollment_id' => uuid(1)->toString(),
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
             'course_id' => uuid(3)->toString(),
             'lesson_count' => 2,
             'occurred_at' => '2026-01-01T09:00:00+00:00',
@@ -89,16 +95,21 @@ it('describes the lesson completed fact', function (): void {
 });
 
 it('describes the enrollment completed fact', function (): void {
-    $event = new EnrollmentCompleted(uuid(90), at('2026-01-01 09:00:00'), uuid(1), uuid(2));
+    $event = new EnrollmentCompleted(uuid(90), at('2026-01-01 09:00:00'), uuid(1), uuid(2), uuid(3), 'Anna de Vries');
 
     expect($event->eventName())->toBe('enrollment.enrollment_completed')
         ->and($event->eventId()->equals(uuid(90)))->toBeTrue()
         ->and($event->occurredAt())->toEqual(at('2026-01-01 09:00:00'))
         ->and($event->enrollmentId()->equals(uuid(1)))->toBeTrue()
         ->and($event->learnerId()->equals(uuid(2)))->toBeTrue()
-        ->and($event->payload())->toMatchArray([
+        // The two things the certificate prints and may not look up itself.
+        ->and($event->learnerName())->toBe('Anna de Vries')
+        ->and($event->courseId()->equals(uuid(3)))->toBeTrue()
+        ->and($event->payload())->toBe([
             'enrollment_id' => uuid(1)->toString(),
             'learner_id' => uuid(2)->toString(),
+            'learner_name' => 'Anna de Vries',
+            'course_id' => uuid(3)->toString(),
             'occurred_at' => '2026-01-01T09:00:00+00:00',
         ]);
 });

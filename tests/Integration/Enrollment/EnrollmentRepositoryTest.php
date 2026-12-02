@@ -20,7 +20,7 @@ beforeEach(function (): void {
 it('stores and restores an enrollment with its progress', function (): void {
     $repository = app(EnrollmentRepository::class);
 
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10), uuid(11)], [new Prerequisite(uuid(11), [uuid(10)])], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], [new Prerequisite(uuid(11), [uuid(10)])], at('2026-01-01 09:00:00'));
     $enrollment->completeLesson(uuid(10), at('2026-01-02 10:00:00'));
     $enrollment->pullEvents();
 
@@ -41,7 +41,7 @@ it('stores and restores an enrollment with its progress', function (): void {
 it('restores a completed enrollment with its completion record', function (): void {
     $repository = app(EnrollmentRepository::class);
 
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
     $enrollment->completeLesson(uuid(10), at('2026-01-02 10:00:00'));
     $enrollment->pullEvents();
 
@@ -57,7 +57,7 @@ it('restores a completed enrollment with its completion record', function (): vo
 it('saves twice without doubling the progress rows', function (): void {
     $repository = app(EnrollmentRepository::class);
 
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10)], [], at('2026-01-01 09:00:00'));
     $repository->save($enrollment);
     $enrollment->completeLesson(uuid(10), at('2026-01-02 10:00:00'));
     $repository->save($enrollment);

@@ -17,6 +17,8 @@ final readonly class EnrollmentCompleted implements DomainEvent
         private \DateTimeImmutable $occurredAt,
         private Id $enrollmentId,
         private Id $learnerId,
+        private Id $courseId,
+        private string $learnerName,
     ) {}
 
     public function eventId(): Id
@@ -44,6 +46,20 @@ final readonly class EnrollmentCompleted implements DomainEvent
         return $this->learnerId;
     }
 
+    public function courseId(): Id
+    {
+        return $this->courseId;
+    }
+
+    /**
+     * The name the certificate shows. It travels with the fact because the consumer
+     * may not call back into Enrollment to ask who this learner is.
+     */
+    public function learnerName(): string
+    {
+        return $this->learnerName;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -52,6 +68,8 @@ final readonly class EnrollmentCompleted implements DomainEvent
         return [
             'enrollment_id' => $this->enrollmentId->toString(),
             'learner_id' => $this->learnerId->toString(),
+            'learner_name' => $this->learnerName,
+            'course_id' => $this->courseId->toString(),
             'occurred_at' => $this->occurredAt->format(\DATE_ATOM),
         ];
     }

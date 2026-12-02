@@ -21,6 +21,7 @@ final readonly class EnrollmentRequested implements DomainEvent
         private \DateTimeImmutable $occurredAt,
         private Id $enrollmentId,
         private Id $learnerId,
+        private string $learnerName,
         private Id $courseId,
     ) {}
 
@@ -49,6 +50,11 @@ final readonly class EnrollmentRequested implements DomainEvent
         return $this->learnerId;
     }
 
+    public function learnerName(): string
+    {
+        return $this->learnerName;
+    }
+
     public function courseId(): Id
     {
         return $this->courseId;
@@ -62,6 +68,7 @@ final readonly class EnrollmentRequested implements DomainEvent
         return [
             'enrollment_id' => $this->enrollmentId->toString(),
             'learner_id' => $this->learnerId->toString(),
+            'learner_name' => $this->learnerName,
             'course_id' => $this->courseId->toString(),
             'occurred_at' => $this->occurredAt->format(\DATE_ATOM),
         ];

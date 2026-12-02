@@ -38,6 +38,7 @@ final class Enrollment
     private function __construct(
         private readonly Id $id,
         private readonly Id $learnerId,
+        private readonly LearnerName $learnerName,
         private readonly Id $courseId,
         private readonly array $curriculum,
         private readonly array $prerequisites,
@@ -56,6 +57,7 @@ final class Enrollment
     public static function enroll(
         Id $id,
         Id $learnerId,
+        LearnerName $learnerName,
         Id $courseId,
         array $curriculum,
         array $prerequisites,
@@ -68,6 +70,7 @@ final class Enrollment
         $enrollment = new self(
             $id,
             $learnerId,
+            $learnerName,
             $courseId,
             array_values($curriculum),
             array_values($prerequisites),
@@ -77,7 +80,7 @@ final class Enrollment
             null,
         );
 
-        $enrollment->record(new LearnerEnrolled(Id::generate(), $enrolledAt, $id, $learnerId, $courseId, count($curriculum)));
+        $enrollment->record(new LearnerEnrolled(Id::generate(), $enrolledAt, $id, $learnerId, $learnerName->toString(), $courseId, count($curriculum)));
 
         return $enrollment;
     }
@@ -92,6 +95,7 @@ final class Enrollment
     public static function reconstitute(
         Id $id,
         Id $learnerId,
+        LearnerName $learnerName,
         Id $courseId,
         array $curriculum,
         array $prerequisites,
@@ -100,7 +104,7 @@ final class Enrollment
         array $progress,
         ?CompletionRecord $completion,
     ): self {
-        return new self($id, $learnerId, $courseId, $curriculum, $prerequisites, $enrolledAt, $status, $progress, $completion);
+        return new self($id, $learnerId, $learnerName, $courseId, $curriculum, $prerequisites, $enrolledAt, $status, $progress, $completion);
     }
 
     public function completeLesson(Id $lessonId, \DateTimeImmutable $completedAt): void
@@ -129,7 +133,14 @@ final class Enrollment
         if (count($this->progress) === count($this->curriculum)) {
             $this->status = EnrollmentStatus::Completed;
             $this->completion = new CompletionRecord($this->id, $completedAt, count($this->curriculum));
-            $this->record(new EnrollmentCompleted(Id::generate(), $completedAt, $this->id, $this->learnerId));
+            $this->record(new EnrollmentCompleted(
+                Id::generate(),
+                $completedAt,
+                $this->id,
+                $this->learnerId,
+                $this->courseId,
+                $this->learnerName->toString(),
+            ));
         }
     }
 
@@ -150,6 +161,11 @@ final class Enrollment
     public function learnerId(): Id
     {
         return $this->learnerId;
+    }
+
+    public function learnerName(): LearnerName
+    {
+        return $this->learnerName;
     }
 
     public function courseId(): Id

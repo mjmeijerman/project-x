@@ -6,6 +6,7 @@ use App\Providers\AppServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\HorizonServiceProvider;
 use Credentia\Catalog\Infrastructure\CatalogServiceProvider;
+use Credentia\Certification\Infrastructure\CertificationServiceProvider;
 use Credentia\Enrollment\Infrastructure\EnrollmentServiceProvider;
 use Credentia\Shared\Infrastructure\SharedServiceProvider;
 
@@ -20,6 +21,9 @@ return [
     // Catalog binds its own contextually (see CatalogServiceProvider).
     CatalogServiceProvider::class,
     EnrollmentServiceProvider::class,
+    // Certification hears a finished enrollment only through the outbox, and is wired
+    // after both contexts for that reason: it binds nothing they resolve.
+    CertificationServiceProvider::class,
     HorizonServiceProvider::class,
     // The admin panel last: it consumes what the providers above bind (theme tokens,
     // translations, the event dispatcher its actions use).
