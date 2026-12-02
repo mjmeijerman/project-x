@@ -82,6 +82,14 @@ contexten praten met elkaar via domain events op een transactionele outbox.
 De regels staan in [AGENTS.md](AGENTS.md); de beslissingen en het waarom in
 [`docs/adr/`](docs/adr/).
 
+### Eén codebase, één instance per klant
+
+Elke klant krijgt dezelfde code en dezelfde image, maar een eigen instance: eigen
+database, eigen subdomain (`amstelacademie.credentia.nl`, `rav.credentia.nl`), eigen
+beheerder en eigen backups. Er zit geen tenancy-laag in de applicatie: de scheiding
+is de database zelf. Huisstijl (kleuren, logo, typografie) en vertalingen stel je per
+instance in, zonder dat de code daarvan verandert.
+
 ## Testpiramide
 
 Unit (puur domein, geen database) → Integration (repositories en migraties tegen
@@ -92,16 +100,27 @@ Playwright volgen in een latere PR.
 
 `make ci` draait Pint, Larastan level 8 zonder baseline, alle vier de Pest-suites,
 `npm run build`, de productie-image en een rooktest die die image echt start en
-`GET /up` op 200 controleert. Dezelfde stappen staan in
-`.github/workflows/ci.yml` en in `bitbucket-pipelines.yml`; beide roepen alleen
-`make ci` aan, zodat de poort overdraagbaar is tussen GitHub en Bitbucket.
+`GET /up` én `GET /` op 200 controleert (en daarna of nginx de app naar een nieuw
+container-IP volgt zonder herstart). Dat is de enige poort. GitHub Actions
+(`.github/workflows/ci.yml`) roept per stap één `make`-target aan, zodat je op de
+run-pagina ziet waar de tijd heen ging en welke stap faalde.
+
+Om niet elke run `intl` opnieuw te compileren en 134 Composer-pakketten opnieuw te
+downloaden, bouwt de workflow de twee images met `docker/build-push-action` en
+`cache-from`/`cache-to` `type=gha,mode=max` (de standaard `docker`-driver kan geen
+lagencache exporteren, dus er staat eerst een docker-container-builder). De
+Composer- en npm-downloads komen uit `actions/cache`, via
+`COMPOSE_OVERRIDE=docker/compose.ci.yml` in de container gemount; lokaal staat die
+variabele niet en verandert er niets. Waarom de images in de workflow gebouwd worden
+en niet met `make`: `docker compose build` negeert een cache-instelling stil op de
+builder die het zelf kiest. Een pull request uit een fork mag niet naar die caches
+schrijven; zo'n run begint koud en duurt langer.
 
 ## Waar schrijft de container?
 
 De checkout wordt alleen gelezen. Alles wat de applicatie schrijft gaat naar
 named volumes: `vendor`, `node_modules`, `storage`, `bootstrap/cache` en
 `public/build`. Daardoor maakt het niet uit van wie de checkout is — uid 1000 op
-deze machine, 1001 op een GitHub-runner, root in een Bitbucket-pipeline — en
-draait `make ci` overal hetzelfde. Een gevolg: `storage/logs/laravel.log` staat
+deze machine, 1001 op een GitHub-runner — en draait `make ci` overal hetzelfde. Een gevolg: `storage/logs/laravel.log` staat
 niet meer in je checkout; gebruik `make sh` en `tail -f storage/logs/laravel.log`,
 of `make logs` voor de containeruitvoer.

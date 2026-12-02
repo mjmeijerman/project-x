@@ -27,8 +27,7 @@ application, one deployable container.
    implementation sits in `Infrastructure/Persistence`. Bindings are registered in
    the context's own service provider.
 5. **No cross-context imports, no cross-context joins, no shared Eloquent models.**
-   Contexts talk through domain events on the transactional outbox with idempotent
-   consumers.
+   Contexts talk through domain events — see "The write path is event-first".
 6. **No secrets in the repository.** `.env.example` carries placeholders only.
    Production values live on the server (Ansible vault); local values are
    throwaway development credentials.
@@ -66,13 +65,82 @@ deploy/               Production compose and deployment material
 Every pull request adds tests or explains in the PR body why it does not. Never
 weaken an assertion to make a change pass: change the production code or ask.
 
+## The write path is event-first
+
+Read this before writing code.
+
+```
+HTTP request
+  -> controller  FormRequest validation, policy/gate authorisation
+  -> intent event     LessonCompletionRequested
+  -> listener -> command -> aggregate records a fact event   LessonCompleted
+  -> more listeners (own transaction each)  |  outbox for other contexts
+```
+
+- A controller validates, authorises and dispatches **exactly one** domain event;
+  never a command.
+- A command is dispatched **only** from an event listener: never from a controller,
+  console command, queued job, Filament action or seeder.
+- Controllers dispatch *intent* events (`LessonCompletionRequested`); aggregates
+  record *fact* events (`LessonCompleted`): the intent is what someone asked for,
+  the fact is what happened.
+- The chain `intent event -> listener -> command -> aggregate -> fact event -> listener -> command`
+  is allowed and normally runs synchronously, in-request, in one context. Only a step that leaves the
+  context goes through the outbox, and only that step may be async.
+- **Bounded depth.** The dispatcher counts depth per request and throws past
+  `EVENT_CHAIN_MAX_DEPTH` (`config/`, starts at 3, never a constant in a listener) instead of
+  looping. A cycle (A -> command -> A) hits that guard; a unit test proves it.
+- **One correlation id per request**, on every event and command in the chain, logged per step and
+  inherited by the outbox consumer. "Why was this certificate issued" is one log query.
+- **Each command owns its transaction.** A chain is never one transaction and a failing step rolls
+  back only itself. All-or-nothing is one command, named as such in the handler.
+- **The response shows the end of the chain**: a functional test asserts the changed state is visible
+  in the HTTP response. Queueing a step is explicit, never a default.
+- **A chain is enumerated, not emergent**: one test per flow asserts the end state and the events in
+  between, in order, so an extra listener breaks a test instead of changing behaviour.
+- **Idempotency**: in-request listeners run once; outbox consumers dedupe on event id, so a
+  re-delivered fact event never issues a second certificate.
+- One event may fan out to several commands. Listeners are independent, idempotent,
+  and each owns its transaction; the order between them is not a contract.
+- Validation and authorisation stay outside the event path: a listener is never
+  where a 403 is decided.
+- Reads are queries, called straight from the controller; no events on that path.
+- Commands never cross a bounded context. Events may.
+
+Cost: one indirection per write. See
+[ADR-0003](docs/adr/0003-event-first-write-path.md).
+
+## One instance per customer
+
+Every customer runs the same codebase and the same image, deployed once per
+customer: own database, own subdomain, own admin account, own backups. The
+application is not multi-tenant.
+
+- No tenancy package, no `tenant_id` column, no `if (TENANT === ...)` outside
+  configuration.
+- Per-customer differences come from configuration, theme data and translation files,
+  never from branching code.
+- Customers cannot see each other's data because they are not in the same database —
+  that separation is the security boundary, not a `where tenant_id = ?`.
+
+See [ADR-0004](docs/adr/0004-one-instance-per-customer.md).
+
+### Per-instance customisation
+
+**Theming.** An instance stores a bounded set of design tokens: brand, logo,
+colours, typography, radius. Rendered as CSS custom properties into the Blade shell;
+Sass holds the defaults. No free-form CSS, HTML or JS from the admin: a token set is
+auditable, a style editor is an XSS hole.
+
+**Translations.** `lang/nl` and `lang/en` decide which keys exist. An admin may
+override the *value* of an existing key, never create a key. A missing key is a bug,
+and a test keeps the two locales in sync.
+
 ## Working agreement
 
 - Conventional commits (`feat(catalog): ...`, `fix(outbox): ...`), small PRs, one
   concern each, reviewable in one sitting.
 - No merge commits; branches are merged with a linear history.
-- Formatter and static analysis are not negotiable: run `make lint` and
-  `make stan` before pushing, `make ci` before opening the PR.
 - Documentation: architecture decisions as ADRs in `docs/adr/`, operational steps
   in `docs/runbook.md`. Code, identifiers, commit messages, ADRs, comments and
   this file are in English; `README.md` and user-facing documentation are in
@@ -82,13 +150,6 @@ weaken an assertion to make a change pass: change the production code or ask.
 
 ## Local development
 
-```sh
-make up       # build and start app, nginx, MariaDB, Redis, Horizon, Vite
-make sh       # shell inside the application container
-make migrate  # run migrations
-make test     # all Pest suites
-make ci       # the full quality gate
-```
-
-Ports: application on <http://localhost:8080>, MariaDB on 3307, Redis on 6380,
-Vite on 5173. Health check: <http://localhost:8080/up>.
+`make help` lists every target; `README.md` has the quickstart. Application on
+<http://localhost:8080>, MariaDB on 3307, Redis on 6380, Vite on 5173, health on
+<http://localhost:8080/up>.

@@ -4,9 +4,19 @@
 # the containers defined in docker/compose.yml.
 
 SHELL := /bin/bash
-COMPOSE := docker compose -f docker/compose.yml
+
+# CI adds a second compose file (docker/compose.ci.yml: the docker layer cache and
+# the dependency caches its runner keeps between runs) by setting COMPOSE_OVERRIDE.
+# Empty on a laptop, so nothing about the local loop changes.
+COMPOSE_OVERRIDE ?=
+COMPOSE := docker compose -f docker/compose.yml $(if $(COMPOSE_OVERRIDE),-f $(COMPOSE_OVERRIDE),)
 DC := $(COMPOSE) exec -T app
 IMAGE := credentia/app
+
+# CI exports BUILDX_BUILDER (the builder docker/setup-buildx-action created) and passes
+# BUILD= to `make up` after it built the dev image itself. Both are empty on a laptop:
+# `up` builds, and the plain local layer cache is the only cache.
+BUILD ?= --build
 
 .DEFAULT_GOAL := help
 .PHONY: help env up down build restart sh logs ps test lint stan arch assets install image smoke ci migrate fresh queue
@@ -18,7 +28,7 @@ env: ## Create .env from .env.example when it is missing (best effort)
 	@test -f .env || { cp .env.example .env 2>/dev/null && echo "env: created .env from .env.example" || echo "env: checkout is read-only; the compose environment is used instead (tests will log a phpdotenv warning about the missing .env)" >&2; }
 
 up: env ## Start the local stack (builds the dev image when needed)
-	$(COMPOSE) up -d --build --wait --wait-timeout 300
+	$(COMPOSE) up -d $(BUILD) --wait --wait-timeout 300
 	@$(COMPOSE) ps
 
 down: ## Stop the local stack
@@ -56,7 +66,7 @@ assets: ## Build the frontend assets with Vite
 	$(DC) npm run build
 
 image: ## Build the production image
-	docker build -f docker/Dockerfile --target prod -t $(IMAGE):prod .
+	docker buildx build --load -f docker/Dockerfile --target prod -t $(IMAGE):prod .
 
 smoke: ## Boot the production image and check that /up answers 200
 	./docker/smoke-prod.sh $(IMAGE):prod

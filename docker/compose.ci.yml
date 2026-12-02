@@ -1,0 +1,30 @@
+# CI-only overlay for docker/compose.yml. A laptop never loads this file: `make ci`
+# merges it only when COMPOSE_OVERRIDE is set, which the workflow does and nothing
+# else does.
+#
+# It carries the Composer and npm download caches, bind-mounted from the runner's
+# cache directories into the container, so `make install` warms up instead of
+# fetching 134 packages again. HOST_COMPOSER_CACHE and HOST_NPM_CACHE have no
+# default on purpose: with this file loaded they must be set, or the run is
+# pretending to cache.
+#
+# The Docker layer cache deliberately does *not* live here. Compose accepts
+# `build.cache_to` and, on the builder that `docker compose build` picks, drops it
+# without a word — that shipped a cache that never hit once (run 46861405494, 0
+# CACHED lines, 176 s dev build on a rerun). The layer cache is wired in
+# .github/workflows/ci.yml through docker/build-push-action, which owns the cache
+# flags and the credentials for them.
+#
+# The laptop keeps its named volumes (vendor, node_modules) and its own caches,
+# which is why none of this lives in docker/compose.yml.
+
+services:
+  app:
+    volumes:
+      - ${HOST_COMPOSER_CACHE}:/tmp/composer-cache
+      - ${HOST_NPM_CACHE}:/tmp/npm-cache
+    environment:
+      # Read by composer and npm inside the container. The named volumes still hold
+      # vendor/ and node_modules; these two only hold downloaded archives.
+      COMPOSER_CACHE_DIR: /tmp/composer-cache
+      NPM_CONFIG_CACHE: /tmp/npm-cache

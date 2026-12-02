@@ -35,7 +35,7 @@ x-app: &app
   volumes:
     # The checkout is mounted for reading. Everything the application writes goes
     # to a named volume instead: the checkout belongs to whoever ran git (uid 1000
-    # on a laptop, 1001 on GitHub, root on Bitbucket) and the container must not
+    # on a laptop, 1001 on a GitHub runner) and the container must not
     # depend on that. Docker seeds an empty volume from the image, so ownership
     # arrives from the "chown" in the dev stage of the Dockerfile.
     - ..:/var/www/html
