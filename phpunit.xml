@@ -46,6 +46,7 @@
         <env name="CATALOG_DB_DATABASE" value="credentia_testing" force="true"/>
         <env name="ENROLLMENT_DB_DATABASE" value="credentia_testing" force="true"/>
         <env name="CERTIFICATION_DB_DATABASE" value="credentia_testing" force="true"/>
+        <env name="SHARED_DB_DATABASE" value="credentia_testing" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>

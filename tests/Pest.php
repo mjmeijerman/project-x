@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Models\AdminUser;
 use Credentia\Shared\Domain\Id;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /*
@@ -59,6 +61,31 @@ function emptyCatalogSchema(): void
 {
     foreach (['catalog_outbox_messages', 'course_prerequisites', 'course_lessons', 'courses'] as $table) {
         DB::connection('catalog')->table($table)->delete();
+    }
+}
+
+/**
+ * An admin for the panel: the account the console command creates in production.
+ */
+function anAdmin(string $email = 'beheer@example.com'): AdminUser
+{
+    return AdminUser::query()->create([
+        'name' => 'Beheer',
+        'email' => $email,
+        'password' => Hash::make('geheim'),
+    ]);
+}
+
+/**
+ * Empties the shared schema: the admin users and the translation overrides.
+ *
+ * Like the context schemas it lives on its own connection, so RefreshDatabase's
+ * transaction around the default connection does not reach it.
+ */
+function emptySharedSchema(): void
+{
+    foreach (['translations', 'admin_users'] as $table) {
+        DB::connection('shared')->table($table)->delete();
     }
 }
 
