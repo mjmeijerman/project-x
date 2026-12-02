@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Event;
 beforeEach(function (): void {
     emptyEnrollmentSchema();
 
-    $enrollment = Enrollment::enroll(uuid(1), uuid(2), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
+    $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
     app(EnrollmentRepository::class)->save($enrollment);
     $enrollment->pullEvents();
 });

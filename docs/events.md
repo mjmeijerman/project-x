@@ -18,13 +18,15 @@ build before a consumer silently misses it.
 
 | Event | Producer | Consumers | Payload fields | Version |
 |---|---|---|---|---|
-| `catalog.course_drafted` | Catalog | none — deliberately unconsumed: a draft has no curriculum to project, and Enrollment refuses a course it has no published record of | `course_id`, `code`, `title`, `version`, `status`, `occurred_at` | 1 |
+| `catalog.course_drafted` | Catalog | Certification — `Infrastructure/Projection/CourseTitleProjector`: the only fact that carries a title, and the title a certificate prints | `course_id`, `code`, `title`, `version`, `status`, `occurred_at` | 1 |
 | `catalog.lesson_added` | Catalog | Enrollment — `Infrastructure/Projection/CourseCurriculumProjector` | `course_id`, `lesson_id`, `version`, `status`, `lessons[]`, `prerequisites[]`, `occurred_at` | 1 |
 | `catalog.course_published` | Catalog | Enrollment — `Infrastructure/Projection/CourseCurriculumProjector` | `course_id`, `version`, `status`, `lessons[]`, `prerequisites[]`, `occurred_at` | 1 |
 | `catalog.course_archived` | Catalog | Enrollment — `Infrastructure/Projection/CourseCurriculumProjector` | `course_id`, `version`, `status`, `lessons[]`, `prerequisites[]`, `occurred_at` | 1 |
 | `enrollment.learner_enrolled` | Enrollment | none yet — deliberately unconsumed until Certification (PR 6) needs it | `enrollment_id`, `learner_id`, `course_id`, `lesson_count`, `occurred_at` | 1 |
 | `enrollment.lesson_completed` | Enrollment | none yet — Certification (PR 6) reacts to this one | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
-| `enrollment.enrollment_completed` | Enrollment | none yet — Certification (PR 6) issues the certificate from this one | `enrollment_id`, `learner_id`, `occurred_at` | 1 |
+| `enrollment.enrollment_completed` | Enrollment | Certification — `Application/Listener/IssueCertificateOnEnrollmentCompleted` issues exactly one certificate from this one | `enrollment_id`, `learner_id`, `learner_name`, `course_id`, `occurred_at` | 1 |
+| `certification.certificate_issued` | Certification | none yet — the certificate is published by its number on `/certificates/{number}`, so no other context needs it | `certificate_id`, `number`, `learner_id`, `course_id`, `occurred_at` | 1 |
+| `certification.certificate_revoked` | Certification | none yet — a consumer that caches "valid" has to act on this one | `certificate_id`, `number`, `reason`, `occurred_at` | 1 |
 
 `lessons[]` is `{lesson_id, title, position}`, ordered by position. `prerequisites[]` is
 `{lesson_id, required_lesson_ids[]}`. Every curriculum-carrying event carries the
@@ -43,13 +45,35 @@ not roll a curriculum back. A re-delivered event id applies once (dedupe on
 | `catalog.lesson_addition_requested` | Catalog HTTP | `Application/Listener/AddLessonOnLessonAdditionRequested` | `course_id`, `lesson_id`, `title`, `occurred_at` | 1 |
 | `catalog.course_publication_requested` | Catalog HTTP | `Application/Listener/PublishCourseOnCoursePublicationRequested` | `course_id`, `occurred_at` | 1 |
 | `catalog.course_archival_requested` | Catalog HTTP | `Application/Listener/ArchiveCourseOnCourseArchivalRequested` | `course_id`, `occurred_at` | 1 |
-| `enrollment.enrollment_requested` | Enrollment HTTP | `Application/Listener/EnrollLearnerOnEnrollmentRequested` | `enrollment_id`, `learner_id`, `course_id`, `occurred_at` | 1 |
+| `enrollment.enrollment_requested` | Enrollment HTTP | `Application/Listener/EnrollLearnerOnEnrollmentRequested` | `enrollment_id`, `learner_id`, `learner_name`, `course_id`, `occurred_at` | 1 |
 | `enrollment.lesson_completion_requested` | Enrollment HTTP | `Application/Listener/CompleteLessonOnLessonCompletionRequested` | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
 | `enrollment.outbox_retry_requested` | Admin panel (outbox retry) | `Application/Listener/RetryOutboxMessageOnOutboxRetryRequested` | `message_event_id`, `occurred_at` | 1 |
+| `certification.certificate_revocation_requested` | Certification HTTP and admin panel | `Application/Listener/RevokeCertificateOnCertificateRevocationRequested` | `certificate_id`, `reason`, `occurred_at` | 1 |
 
 ## Consumers, in the other direction
 
 A fact event may only be consumed by a listener in the consuming context that listens
 for the **rehydrated** message (the relay's `RehydratedEvent`), never for the
 producer's event class. That is what makes the outbox the only door between contexts,
-and it is what the projection in Enrollment does.
+and it is what the projections in Enrollment and Certification do.
+
+`learner_name` and `course_id` travel in `enrollment.enrollment_completed` because the
+consumer may not call back into Enrollment to ask who the learner is, and may not call
+into Catalog to ask what the course is called: a certificate prints a snapshot of what
+was true the day it was issued, not a live join.
+
+## Running the relays
+
+Each context publishes from its own outbox with its own command, because each owns its
+connection:
+
+```
+php artisan catalog:outbox:relay
+php artisan outbox:relay              # enrollment
+php artisan certification:outbox:relay
+```
+
+The order matters for one flow only: the enrollment relay dispatches
+`enrollment.enrollment_completed`, and the Certification listener issues the certificate
+in the same run. The certification relay then publishes `certification.certificate_issued`
+for whoever needs it later.

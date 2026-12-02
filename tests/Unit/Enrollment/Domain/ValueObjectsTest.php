@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Credentia\Enrollment\Domain\CompletionRecord;
+use Credentia\Enrollment\Domain\Exception\InvalidLearnerName;
 use Credentia\Enrollment\Domain\Learner;
+use Credentia\Enrollment\Domain\LearnerName;
 use Credentia\Enrollment\Domain\Prerequisite;
 use Credentia\Enrollment\Domain\Progress;
 
@@ -49,3 +51,22 @@ it('records the moment an enrollment was completed', function (): void {
         ->and($record->completedAt())->toEqual(at('2026-01-02 10:00:00'))
         ->and($record->lessonCount())->toBe(3);
 });
+
+it('keeps the learner name as one clean line, because a certificate prints it', function (): void {
+    $name = LearnerName::fromString("  Anna \n de   Vries  ");
+
+    expect($name->toString())->toBe('Anna de Vries')
+        ->and((string) $name)->toBe('Anna de Vries')
+        ->and($name->equals(LearnerName::fromString('Anna de Vries')))->toBeTrue()
+        ->and($name->equals(LearnerName::fromString('Bram Jansen')))->toBeFalse();
+});
+
+it('refuses a name it could not print', function (string $value): void {
+    expect(fn (): LearnerName => LearnerName::fromString($value))
+        ->toThrow(InvalidLearnerName::class);
+})->with([
+    'empty' => '',
+    'only spaces' => "   \n\t ",
+    'too long' => str_repeat('a', 121),
+    'control characters' => "Anna\x07 de Vries",
+]);

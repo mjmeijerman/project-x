@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Filament\Support\CertificateRules;
 use App\Filament\Support\CourseRules;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,6 +18,7 @@ class AppServiceProvider extends ServiceProvider
         // What the aggregate allows, cached for one request only: the panel asks it per
         // row and per action, and a stale answer after a write would hide a wrong action.
         $this->app->scoped(CourseRules::class);
+        $this->app->scoped(CertificateRules::class);
     }
 
     /**

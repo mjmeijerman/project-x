@@ -4,8 +4,10 @@ Trainings- en certificeringsplatform voor medische professionals: cursussen
 worden gepubliceerd, deelnemers schrijven zich in en werken door de lessen,
 examens leiden tot certificaten die verlopen en ingetrokken kunnen worden.
 
-Dit is **PR 1**: het skelet. Laravel 13 in Docker, de kwaliteitspoort, de
-architectuurregels en de lege bounded contexts. Nog geen domeinlogica.
+Laravel 13 in Docker, drie bounded contexts met eigen domeinlogica (Catalog,
+Enrollment, Certification) en één gedeelde kernel in `src/Shared`. Elke context heeft
+een eigen schema; ze praten met elkaar via domain events op een transactionele outbox,
+nooit via een gedeelde tabel of een synchrone aanroep.
 
 ## Quickstart
 
@@ -152,6 +154,31 @@ ongeldige waarde stopt de boot met de toegestane waarden in de melding) en, in h
 paneel onder _Vertalingen_, de tekst van een bestaande sleutel. Sleutels zelf komen
 uit `lang/nl` en `lang/en`; een override toevoegen kan niet (zie
 [ADR-0005](docs/adr/0005-translation-overrides.md)).
+
+## Certificaten
+
+Een afgeronde inschrijving levert precies één certificaat op, met een nummer dat een
+derde partij in de browser kan controleren:
+
+```
+GET /certificates/CERT-2026-000123     # publiek, geen login, printbaar
+```
+
+De pagina noemt de deelnemer, de cursus en de datum van afgifte. Een nummer dat nooit is
+uitgegeven geeft een 404; een ingetrokken certificaat blijft bereikbaar en zegt dat het
+is ingetrokken, met de reden erbij — een nummer dat bestaat en een nummer dat nooit
+bestond mogen niet op elkaar lijken. De pagina is HTML, geen PDF: printen doet de
+browser.
+
+Certificaten worden nooit met de hand aangemaakt. Ze ontstaan uit het feit
+`enrollment.enrollment_completed` dat Enrollment in zijn outbox schrijft en dat
+Certification oppakt (zie `docs/events.md`); het paneel kan ze alleen intrekken
+(`POST /certificates/{id}/revoke`, of de knop in _Certificaten_). Intrekken verwijdert
+niets: de rij blijft, het nummer blijft bezet.
+
+De naam van de deelnemer en de titel van de cursus staan als momentopname op het
+certificaat: iemand later hernoemen verandert niet wat er op een al uitgegeven
+certificaat staat.
 
 ## Testpiramide
 

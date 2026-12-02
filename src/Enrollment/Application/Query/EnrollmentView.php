@@ -20,6 +20,7 @@ final readonly class EnrollmentView
     public function __construct(
         public string $id,
         public string $learnerId,
+        public string $learnerName,
         public string $courseId,
         public string $status,
         public array $curriculum,
@@ -35,6 +36,7 @@ final readonly class EnrollmentView
         return [
             'id' => $this->id,
             'learner_id' => $this->learnerId,
+            'learner_name' => $this->learnerName,
             'course_id' => $this->courseId,
             'status' => $this->status,
             'curriculum' => $this->curriculum,

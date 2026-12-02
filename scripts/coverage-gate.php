@@ -28,7 +28,7 @@ if ($report === false) {
 }
 
 /** Paths that must be covered line by line. */
-$mustBeComplete = ['src/Shared/Domain/', 'src/Enrollment/Domain/', 'src/Catalog/Domain/'];
+$mustBeComplete = ['src/Shared/Domain/', 'src/Enrollment/Domain/', 'src/Catalog/Domain/', 'src/Certification/Domain/'];
 
 $failures = [];
 $totalLines = 0;

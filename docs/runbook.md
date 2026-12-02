@@ -56,6 +56,49 @@ _TODO (PR 7): dagelijkse dump, locatie, retentie._
 
 _TODO (PR 7): de geteste restore-procedure, met tijdmeting._
 
+## Certificaten
+
+Een certificaat ontstaat vanzelf: Enrollment schrijft `enrollment.enrollment_completed`
+in zijn outbox, de relay publiceert dat bericht, Certification maakt het certificaat en
+schrijft `certification.certificate_issued` in zijn eigen outbox. Beide relays moeten dus
+daadwerkelijk lopen (zie `docs/events.md`, _Running the relays_), anders staat er een
+afgeronde inschrijving zonder certificaat te wachten. De relays zijn idempotent: tweemaal
+draaien levert nooit een tweede certificaat op.
+
+Controleren of een certificaat echt is: `GET /certificates/{nummer}` op het domein van de
+instance. Geen login, geen javascript. Een 404 betekent dat het nummer niet bestaat
+(nooit uitgegeven, of een typefout); een 200 met een blok _Ingetrokken_ betekent dat het
+nummer klopt en dat het certificaat is ingetrokken, met de reden erbij.
+
+**Een certificaat voor de verkeerde persoon.** Intrekken, niet verwijderen:
+
+```sh
+curl -X POST https://<instance>/certificates/<certificate-id>/revoke \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"reason":"Verkeerde deelnemer: twee inschrijvingen door elkaar gehaald"}'
+```
+
+Of, met de hand, in het paneel onder _Certificaten_: de actie _Intrekken_, met dezelfde
+reden. Daarna:
+
+1. De reden staat op het certificaat en is op de publieke pagina te lezen; schrijf er
+   geen persoonsgegevens in die er niet al staan.
+2. Het nummer blijft bezet en de rij blijft bestaan. Wie het nummer intikt, ziet waarom
+   het certificaat niet meer geldt in plaats van een 404.
+3. Opnieuw uitgeven kan in deze versie niet: dezelfde deelnemer plus dezelfde cursus
+   wordt geweigerd (`certificate_already_issued`), ook na intrekken. De juiste gang van
+   zaken is de inschrijving corrigeren en de deelnemer de cursus opnieuw laten afronden
+   zodra heruitgifte bestaat; meld het als incident in plaats van de database met de hand
+   te repareren.
+
+**Een certificaat zonder naam.** De naam komt uit het inschrijfverzoek (`learner_name`)
+en reist mee in het feit. Een inschrijving van vóór de migratie heeft een lege naam; het
+certificaat wordt dan geweigerd met `invalid_certificate_holder` en de relay blijft het
+bericht opnieuw aanbieden (het staat in Horizon met de fout erbij). Los dat op door de
+inschrijving van een naam te voorzien, niet door het certificaat met de hand aan te
+maken.
+
 ## Horizon en queues
 
 _TODO (PR 7): dashboard, `horizon:terminate` na deploy, wat te doen bij een

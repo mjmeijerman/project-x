@@ -55,6 +55,7 @@ final readonly class EnrollLearnerHandler implements CommandHandler
             $enrollment = Enrollment::enroll(
                 $command->enrollmentId,
                 $command->learnerId,
+                $command->learnerName,
                 $command->courseId,
                 $curriculum->lessons,
                 $curriculum->prerequisites,

@@ -30,7 +30,7 @@ final readonly class EnrollmentController
     {
         Gate::authorize('enroll', Enrollment::class);
 
-        /** @var array{learner_id: string, course_id: string} $data */
+        /** @var array{learner_id: string, learner_name: string, course_id: string} $data */
         $data = $request->validated();
 
         $enrollmentId = Id::generate();
@@ -40,6 +40,7 @@ final readonly class EnrollmentController
             $this->clock->now(),
             $enrollmentId,
             Id::fromString($data['learner_id']),
+            $data['learner_name'],
             Id::fromString($data['course_id']),
         ));
 

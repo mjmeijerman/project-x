@@ -27,6 +27,9 @@ final class StoreEnrollmentRequest extends FormRequest
     {
         return [
             'learner_id' => ['required', 'uuid'],
+            // The name the certificate will show, taken once and kept as a snapshot:
+            // that is why it is part of the enrollment and not of the learner.
+            'learner_name' => ['required', 'string', 'min:2', 'max:120'],
             'course_id' => ['required', 'uuid'],
         ];
     }

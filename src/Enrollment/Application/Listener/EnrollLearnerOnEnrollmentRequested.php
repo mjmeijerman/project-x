@@ -6,6 +6,7 @@ namespace Credentia\Enrollment\Application\Listener;
 
 use Credentia\Enrollment\Application\Command\EnrollLearner;
 use Credentia\Enrollment\Domain\Event\EnrollmentRequested;
+use Credentia\Enrollment\Domain\LearnerName;
 use Credentia\Shared\Application\CommandBus;
 
 /**
@@ -21,6 +22,7 @@ final readonly class EnrollLearnerOnEnrollmentRequested
         $this->commands->dispatch(new EnrollLearner(
             $event->enrollmentId(),
             $event->learnerId(),
+            LearnerName::fromString($event->learnerName()),
             $event->courseId(),
             $event->occurredAt(),
         ));

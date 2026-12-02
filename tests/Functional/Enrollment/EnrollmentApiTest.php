@@ -35,6 +35,7 @@ function enrollmentPayload(): array
 {
     return [
         'learner_id' => uuid(2)->toString(),
+        'learner_name' => 'Anna de Vries',
         'course_id' => uuid(3)->toString(),
     ];
 }

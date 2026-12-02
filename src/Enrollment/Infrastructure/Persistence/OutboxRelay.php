@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Credentia\Enrollment\Infrastructure\Persistence;
 
+use Credentia\Shared\Application\CorrelationContext;
 use Credentia\Shared\Application\EventDispatcher;
 use Credentia\Shared\Domain\Event\RehydratedEvent;
 use Credentia\Shared\Domain\Id;
@@ -21,7 +22,10 @@ use Credentia\Shared\Domain\Id;
  */
 final readonly class OutboxRelay
 {
-    public function __construct(private EventDispatcher $events) {}
+    public function __construct(
+        private EventDispatcher $events,
+        private CorrelationContext $correlation,
+    ) {}
 
     public function relay(int $limit = 100): int
     {
@@ -59,6 +63,10 @@ final readonly class OutboxRelay
             $message->payload,
         );
 
+        // The consumer inherits the id of the request that wrote this message
+        // (ADR-0003), so one chain is one correlation id in the logs.
+        $this->correlation->start($message->correlation_id);
+
         try {
             $this->events->dispatch($event);
         } catch (\Throwable $failure) {
@@ -68,6 +76,8 @@ final readonly class OutboxRelay
             ]);
 
             throw $failure;
+        } finally {
+            $this->correlation->clear();
         }
 
         OutboxMessageRecord::query()->where('event_id', $message->event_id)->update([

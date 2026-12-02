@@ -29,8 +29,18 @@ return [
     'enrollment_not_active' => 'This enrollment is no longer active.',
     'enrollment_not_found' => 'This enrollment does not exist or no longer does.',
     'lesson_already_completed' => 'This lesson was already completed.',
+    'invalid_learner_name' => 'A learner needs a name, and it cannot contain control characters.',
     'lesson_not_in_curriculum' => 'This lesson is not part of the course of this enrollment.',
     'prerequisites_not_met' => 'The lessons that come before this one are not completed yet.',
+
+    // Certification
+    'certificate_already_issued' => 'This learner already holds a certificate for this course.',
+    'certificate_already_revoked' => 'This certificate has already been revoked.',
+    'certificate_issued_before_completion' => 'A certificate cannot be issued before the course was completed.',
+    'certificate_not_found' => 'This certificate does not exist, or no longer exists.',
+    'invalid_certificate_holder' => 'A certificate needs the name of the learner it belongs to.',
+    'invalid_certificate_number' => 'This certificate number is not valid.',
+    'invalid_revocation_reason' => 'Give a reason for revoking this certificate.',
 
     // Shared
     'event_chain_too_deep' => 'Handling this event nests too deep.',

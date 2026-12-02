@@ -32,6 +32,29 @@ arch('certification never imports another context')
  * name a Catalog class at all, because naming one is how a join (or a synchronous
  * call) starts.
  */
+/*
+ * Certification has no such exception: it meets Catalog and Enrollment only through
+ * its own projections of their facts, which read this schema and never a class from
+ * those contexts. The count makes the rule non-vacuous: a rename that leaves nothing
+ * to check would otherwise pass silently.
+ */
+it('checks certification as strictly as enrollment, with no projection exception', function (): void {
+    $checked = 0;
+
+    foreach (File::allFiles(base_path('src/Certification')) as $file) {
+        if ($file->getExtension() !== 'php') {
+            continue;
+        }
+
+        $checked++;
+
+        expect($file->getContents())
+            ->not->toMatch('/Credentia\\\\(Catalog|Enrollment)\\\\/', sprintf('%s names another context; Certification only hears their facts', $file->getPathname()));
+    }
+
+    expect($checked)->toBeGreaterThan(5);
+});
+
 it('lets enrollment read catalog only in its projection namespace', function (): void {
     $allowed = '/Infrastructure/Projection/';
     $checked = 0;
@@ -75,6 +98,7 @@ arch('the application layers are framework free')
         'Credentia\Shared\Application',
         'Credentia\Catalog\Application',
         'Credentia\Enrollment\Application',
+        'Credentia\Certification\Application',
     ])
     ->not->toUse(['Illuminate', 'Laravel', 'Carbon', 'App']);
 
@@ -82,10 +106,12 @@ arch('http never touches a command or the command bus')
     ->expect([
         'Credentia\Catalog\Infrastructure\Http',
         'Credentia\Enrollment\Infrastructure\Http',
+        'Credentia\Certification\Infrastructure\Http',
     ])
     ->not->toUse([
         'Credentia\Catalog\Application\Command',
         'Credentia\Enrollment\Application\Command',
+        'Credentia\Certification\Application\Command',
         'Credentia\Shared\Application\CommandBus',
         'Credentia\Shared\Domain\Command',
     ]);
@@ -150,7 +176,7 @@ it('documents every domain event in docs/events.md', function (): void {
         $names[] = $match[1];
     }
 
-    expect($names)->toHaveCount(14);
+    expect($names)->toHaveCount(17);
 
     foreach ($names as $name) {
         expect($documented)->toContain(sprintf('`%s`', $name));
