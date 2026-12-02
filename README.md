@@ -52,9 +52,11 @@ CI vooraf bouwt niet meer laten matchen, dus dat is een aparte PR.
 | `make down` | Stack stoppen |
 | `make sh` | Shell in de app-container |
 | `make logs` | Logs van alle services volgen |
-| `make migrate` | Migraties draaien |
+| `make migrate` | Schema's aanmaken (idempotent) en de migraties draaien |
+| `make schemas` | De schema's van de contexten en de testdatabase aanmaken |
 | `make admin` | Beheerder aanmaken voor het paneel (`EMAIL=`) |
 | `make fresh` | Alle tabellen droppen en opnieuw migreren (`FRESH=yes`) |
+| `make from-scratch` | Bewijst de hele lege-start: volumes weg, stack omhoog, demo-beheerder, gestyled paneel, daarna `make ci` |
 | `make install` | Composer- en Node-dependencies installeren |
 | `make filament` | Paneel-assets (CSS/JS van Filament) in je checkout publiceren |
 | `make doctor-uid` | De gate draaien tegen een checkout die een andere uid bezit |
@@ -130,6 +132,18 @@ enige weg naar binnen is het console-commando dat het account aanmaakt:
 ```
 make admin EMAIL=beheer@example.com   # drukt een wachtwoord af als je er geen meegeeft
 ```
+
+Een lokale of testende stack heeft die stap niet nodig: de entrypoint maakt één
+demo-beheerder aan, alleen als hij nog niet bestaat, zodat een zelfgekozen
+wachtwoord elke herstart overleeft.
+
+```
+admin@markmeijerman.eu / admin
+```
+
+Die inloggegevens staan hier omdat ze nergens anders mogen werken: het
+console-commando weigert buiten `local` en `testing`, en de entrypoint roept het
+alleen daar aan.
 
 Het paneel schrijft nooit zelf in de database: elke knop is een intent-event, precies
 zoals de API dat doet (zie [ADR-0003](docs/adr/0003-event-first-write-path.md)). Per
