@@ -13,11 +13,10 @@ COMPOSE := docker compose -f docker/compose.yml $(if $(COMPOSE_OVERRIDE),-f $(CO
 DC := $(COMPOSE) exec -T app
 IMAGE := credentia/app
 
-# Cache backend for the production image build: CI points these at type=gha, a laptop
-# leaves both empty and keeps the plain local layer cache.
-CACHE_FROM ?=
-CACHE_TO ?=
-BUILD_CACHE := $(if $(CACHE_FROM),--cache-from $(CACHE_FROM)) $(if $(CACHE_TO),--cache-to $(CACHE_TO))
+# CI exports BUILDX_BUILDER (the builder docker/setup-buildx-action created) and passes
+# BUILD= to `make up` after it built the dev image itself. Both are empty on a laptop:
+# `up` builds, and the plain local layer cache is the only cache.
+BUILD ?= --build
 
 .DEFAULT_GOAL := help
 .PHONY: help env up down build restart sh logs ps test lint stan arch assets install image smoke ci migrate fresh queue
@@ -29,7 +28,7 @@ env: ## Create .env from .env.example when it is missing (best effort)
 	@test -f .env || { cp .env.example .env 2>/dev/null && echo "env: created .env from .env.example" || echo "env: checkout is read-only; the compose environment is used instead (tests will log a phpdotenv warning about the missing .env)" >&2; }
 
 up: env ## Start the local stack (builds the dev image when needed)
-	$(COMPOSE) up -d --build --wait --wait-timeout 300
+	$(COMPOSE) up -d $(BUILD) --wait --wait-timeout 300
 	@$(COMPOSE) ps
 
 down: ## Stop the local stack
@@ -67,7 +66,7 @@ assets: ## Build the frontend assets with Vite
 	$(DC) npm run build
 
 image: ## Build the production image
-	docker buildx build --load -f docker/Dockerfile --target prod -t $(IMAGE):prod $(BUILD_CACHE) .
+	docker buildx build --load -f docker/Dockerfile --target prod -t $(IMAGE):prod .
 
 smoke: ## Boot the production image and check that /up answers 200
 	./docker/smoke-prod.sh $(IMAGE):prod

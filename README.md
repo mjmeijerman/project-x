@@ -106,11 +106,15 @@ container-IP volgt zonder herstart). Dat is de enige poort. GitHub Actions
 run-pagina ziet waar de tijd heen ging en welke stap faalde.
 
 Om niet elke run `intl` opnieuw te compileren en 134 Composer-pakketten opnieuw te
-downloaden, zet de workflow `COMPOSE_OVERRIDE=docker/compose.ci.yml`: dat bestand
-hangt de Docker-lagen aan de Actions-cache (`type=gha,mode=max`) en mount twee
-gecachte mappen voor Composer en npm. Lokaal staat die variabele niet en verandert
-er niets. Een pull request uit een fork mag niet naar die cache schrijven; zo'n run
-begint dus koud en duurt langer.
+downloaden, bouwt de workflow de twee images met `docker/build-push-action` en
+`cache-from`/`cache-to` `type=gha,mode=max` (de standaard `docker`-driver kan geen
+lagencache exporteren, dus er staat eerst een docker-container-builder). De
+Composer- en npm-downloads komen uit `actions/cache`, via
+`COMPOSE_OVERRIDE=docker/compose.ci.yml` in de container gemount; lokaal staat die
+variabele niet en verandert er niets. Waarom de images in de workflow gebouwd worden
+en niet met `make`: `docker compose build` negeert een cache-instelling stil op de
+builder die het zelf kiest. Een pull request uit een fork mag niet naar die caches
+schrijven; zo'n run begint koud en duurt langer.
 
 ## Waar schrijft de container?
 
