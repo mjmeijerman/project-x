@@ -93,13 +93,51 @@ jobs:
 
       # -- the layer cache: where it lives, and what is in it right now ---------
 
+      # A registry blip must cost the cache and nothing else. Run 46940809148 went red
+      # at 27 s on exactly this: the login ended on an EOF, and the step that reads the
+      # cache back afterwards died on the variable the login-dependent step had never
+      # written. Nothing was wrong with the build. So the login may fail; what it
+      # decides is recorded once, below, and every later step defaults what it reads.
       - name: Log in to GHCR (the cache image lives there)
+        id: ghcr
         if: env.CAN_WRITE_CACHE == 'true'
+        continue-on-error: true
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The one place that decides whether this run may write the registry cache. It is
+      # written to $GITHUB_ENV and not to an output, because a later step's `if:` reads
+      # `env:` either way and there is no second job to pass an output to.
+      - name: What the GHCR login allows
+        if: always()
+        run: |
+          set -euo pipefail
+
+          outcome="${{ steps.ghcr.outcome }}"
+          summary() { { echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"; }
+
+          case "$outcome" in
+            success)
+              echo "GHCR login succeeded: the layer cache is written to ghcr.io and to the Actions cache"
+              summary 'GHCR login: **succeeded** — cache written to `type=registry` and `type=gha`'
+              ;;
+            skipped)
+              # A fork pull request gets a read-only token, so the login step is skipped
+              # by its own `if:`. It imports the caches and exports neither.
+              echo "GHCR login skipped (CAN_WRITE_CACHE was already false): reading the caches, writing none"
+              summary 'GHCR login: **skipped** — read-only caches (fork pull request)'
+              ;;
+            *)
+              # Not a failure of the gate: the Actions cache still holds this branch's
+              # layers, so the build stays warm and only the registry copy is missing.
+              echo "::warning::GHCR login ${outcome}: no registry cache this run, the build falls back to type=gha"
+              echo "CAN_WRITE_CACHE=false" >> "$GITHUB_ENV"
+              summary "GHCR login: **${outcome}** — degraded to \`type=gha\`; the build is warm, the registry copy is not written"
+              ;;
+          esac
 
       # cache-from/cache-to are lists: buildx imports every source it is given and
       # exports to every destination, so gha and registry can both be in play. The
@@ -108,6 +146,11 @@ jobs:
       - name: Layer cache plan
         run: |
           set -euo pipefail
+
+          # Defaulted under set -u: the GHCR step above can take writing away, and a
+          # missing value must degrade to the Actions cache, never abort the plan.
+          can_write="${CAN_WRITE_CACHE:-false}"
+          echo "cache writes this run: $can_write"
 
           # GHCR rejects uppercase repository names; GitHub allows them in the owner.
           repo="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')/app-cache"
@@ -133,7 +176,7 @@ jobs:
           for target in dev prod; do
             upper=$(printf '%s' "$target" | tr '[:lower:]' '[:upper:]')
             state=$(warm "$target")
-            echo "| $target | $state | $CAN_WRITE_CACHE |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| $target | $state | $can_write |" >> "$GITHUB_STEP_SUMMARY"
 
             if [ "$state" = yes ]; then
               set_list "CACHE_FROM_$upper" "type=registry,ref=$repo:$target" "type=gha,scope=$target"
@@ -141,7 +184,7 @@ jobs:
               set_list "CACHE_FROM_$upper" "type=gha,scope=$target"
             fi
 
-            if [ "$CAN_WRITE_CACHE" = true ]; then
+            if [ "$can_write" = true ]; then
               set_list "CACHE_TO_$upper" "type=registry,ref=$repo:$target,mode=max" "type=gha,mode=max,scope=$target"
             else
               set_list "CACHE_TO_$upper" "type=gha,mode=max,scope=$target"
@@ -215,8 +258,21 @@ jobs:
         if: always() && env.CAN_WRITE_CACHE == 'true'
         run: |
           set -euo pipefail
+
+          # Everything here is defaulted: this step runs on `always()`, so it also runs
+          # when the step that writes CACHE_REPO never got that far. Reading it unset is
+          # what failed run 46940809148 at 27 s, after a GHCR login EOF.
+          repo="${CACHE_REPO:-}"
+          if [ -z "$repo" ]; then
+            {
+              echo
+              echo "No cache ref this run: the GHCR login did not succeed, so nothing was exported to the registry. The \`type=gha\` fallback still warmed the build."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           for target in dev prod; do
-            ref="$CACHE_REPO:$target"
+            ref="${repo}:${target}"
             {
               echo
               echo "### $ref after the build"

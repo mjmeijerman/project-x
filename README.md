@@ -40,6 +40,12 @@ make up APP_PORT=8081 MARIADB_PORT=3308 REDIS_PORT=6381 VITE_PORT=5174
 `make fresh` dropt elke tabel in de ontwikkeldatabase en weigert daarom zonder
 `FRESH=yes`.
 
+`make reap` ruimt op wat afgerond werk achterliet: compose-projecten waarvan de
+checkout weg is (met hun volumes), worktrees waarvan de branch gemerged is of niet
+meer bestaat, en de build-cache en dangling images ouder dan zeven dagen. Zonder
+`REAP=yes` laat het alleen zien wat het zou verwijderen. `make from-scratch` draait
+het als laatste stap.
+
 De dev-image heeft één tag (`credentia/app:dev`) voor alle checkouts. Bouw je in
 checkout B een image, dan start `make restart` in A de code van B; `make down &&
 make up` in A bouwt de eigen checkout weer. Een tag per project zou het image dat
@@ -59,6 +65,8 @@ CI vooraf bouwt niet meer laten matchen, dus dat is een aparte PR.
 | `make admin` | Beheerder aanmaken voor het paneel (`EMAIL=`) |
 | `make fresh` | Alle tabellen droppen en opnieuw migreren (`FRESH=yes`) |
 | `make from-scratch` | Bewijst de hele lege-start: volumes weg, stack omhoog, demo-beheerder, gestyled paneel, daarna `make ci` |
+| `make reap` | Opruimen: dode compose-projecten met volumes, gemergede worktrees, oude build-cache (`REAP=yes`) |
+| `make guard` | Faalt als een workflow-stap een variabele leest die niemand zette |
 | `make install` | Composer- en Node-dependencies installeren |
 | `make filament` | Paneel-assets (CSS/JS van Filament) in je checkout publiceren |
 | `make doctor-uid` | De gate draaien tegen een checkout die een andere uid bezit |
