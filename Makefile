@@ -27,6 +27,9 @@ COMPOSE := docker compose -f docker/compose.yml $(if $(COMPOSE_OVERRIDE),-f $(CO
 TEST_COMPOSE := docker compose -p $(TEST_PROJECT) -f docker/compose.test.yml $(if $(COMPOSE_OVERRIDE),-f $(COMPOSE_OVERRIDE),)
 DC := $(COMPOSE) exec -T app
 TEST_DC := $(TEST_COMPOSE) exec -T app
+# The coverage run needs xdebug in coverage mode; docker/compose.test.yml sets it
+# to "off" for the plain suite runs, so this target overrides it for its own command.
+TEST_DC_COVERAGE := $(TEST_COMPOSE) exec -T -e XDEBUG_MODE=coverage app
 IMAGE := credentia/app
 
 # Which stack a target talks to. `make ci` passes STACK=test for the steps that
@@ -43,7 +46,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest lint stan arch assets install image dev-image smoke ci migrate fresh queue
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest coverage lint stan arch assets install image dev-image smoke ci migrate fresh queue
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -111,6 +114,10 @@ test: ## Run every Pest suite in the test stack, which is removed afterwards
 pest: ## Run every Pest suite in the current stack (STACK=dev|test)
 	$(DC) php artisan test
 
+coverage: ## Run the suites once with coverage and enforce the coverage gates
+	@$(TEST_DC_COVERAGE) php artisan test --coverage --coverage-clover=/tmp/clover.xml
+	@$(TEST_DC_COVERAGE) php scripts/coverage-gate.php /tmp/clover.xml
+
 lint: ## Check code style with Pint
 	$(DC) ./vendor/bin/pint --test
 
@@ -141,7 +148,7 @@ ci: ## The quality gate: identical locally and in CI, on the test stack
 	@$(MAKE) --no-print-directory test-up
 	@$(MAKE) --no-print-directory lint STACK=test
 	@$(MAKE) --no-print-directory stan STACK=test
-	@$(MAKE) --no-print-directory pest STACK=test
+	@$(MAKE) --no-print-directory coverage
 	@$(MAKE) --no-print-directory assets STACK=test
 	@$(MAKE) --no-print-directory image
 	@$(MAKE) --no-print-directory smoke
