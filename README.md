@@ -101,16 +101,22 @@ Playwright volgen in een latere PR.
 `make ci` draait Pint, Larastan level 8 zonder baseline, alle vier de Pest-suites,
 `npm run build`, de productie-image en een rooktest die die image echt start en
 `GET /up` én `GET /` op 200 controleert (en daarna of nginx de app naar een nieuw
-container-IP volgt zonder herstart). Dezelfde stappen staan in
-`.github/workflows/ci.yml` en in `bitbucket-pipelines.yml`; beide roepen alleen
-`make ci` aan, zodat de poort overdraagbaar is tussen GitHub en Bitbucket.
+container-IP volgt zonder herstart). Dat is de enige poort. GitHub Actions
+(`.github/workflows/ci.yml`) roept per stap één `make`-target aan, zodat je op de
+run-pagina ziet waar de tijd heen ging en welke stap faalde.
+
+Om niet elke run `intl` opnieuw te compileren en 134 Composer-pakketten opnieuw te
+downloaden, zet de workflow `COMPOSE_OVERRIDE=docker/compose.ci.yml`: dat bestand
+hangt de Docker-lagen aan de Actions-cache (`type=gha,mode=max`) en mount twee
+gecachte mappen voor Composer en npm. Lokaal staat die variabele niet en verandert
+er niets. Een pull request uit een fork mag niet naar die cache schrijven; zo'n run
+begint dus koud en duurt langer.
 
 ## Waar schrijft de container?
 
 De checkout wordt alleen gelezen. Alles wat de applicatie schrijft gaat naar
 named volumes: `vendor`, `node_modules`, `storage`, `bootstrap/cache` en
 `public/build`. Daardoor maakt het niet uit van wie de checkout is — uid 1000 op
-deze machine, 1001 op een GitHub-runner, root in een Bitbucket-pipeline — en
-draait `make ci` overal hetzelfde. Een gevolg: `storage/logs/laravel.log` staat
+deze machine, 1001 op een GitHub-runner — en draait `make ci` overal hetzelfde. Een gevolg: `storage/logs/laravel.log` staat
 niet meer in je checkout; gebruik `make sh` en `tail -f storage/logs/laravel.log`,
 of `make logs` voor de containeruitvoer.

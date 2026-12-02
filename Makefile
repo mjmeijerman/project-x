@@ -4,9 +4,20 @@
 # the containers defined in docker/compose.yml.
 
 SHELL := /bin/bash
-COMPOSE := docker compose -f docker/compose.yml
+
+# CI adds a second compose file (docker/compose.ci.yml: the docker layer cache and
+# the dependency caches its runner keeps between runs) by setting COMPOSE_OVERRIDE.
+# Empty on a laptop, so nothing about the local loop changes.
+COMPOSE_OVERRIDE ?=
+COMPOSE := docker compose -f docker/compose.yml $(if $(COMPOSE_OVERRIDE),-f $(COMPOSE_OVERRIDE),)
 DC := $(COMPOSE) exec -T app
 IMAGE := credentia/app
+
+# Cache backend for the production image build: CI points these at type=gha, a laptop
+# leaves both empty and keeps the plain local layer cache.
+CACHE_FROM ?=
+CACHE_TO ?=
+BUILD_CACHE := $(if $(CACHE_FROM),--cache-from $(CACHE_FROM)) $(if $(CACHE_TO),--cache-to $(CACHE_TO))
 
 .DEFAULT_GOAL := help
 .PHONY: help env up down build restart sh logs ps test lint stan arch assets install image smoke ci migrate fresh queue
@@ -56,7 +67,7 @@ assets: ## Build the frontend assets with Vite
 	$(DC) npm run build
 
 image: ## Build the production image
-	docker build -f docker/Dockerfile --target prod -t $(IMAGE):prod .
+	docker buildx build --load -f docker/Dockerfile --target prod -t $(IMAGE):prod $(BUILD_CACHE) .
 
 smoke: ## Boot the production image and check that /up answers 200
 	./docker/smoke-prod.sh $(IMAGE):prod

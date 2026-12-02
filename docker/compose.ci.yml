@@ -1,0 +1,31 @@
+# CI-only overlay for docker/compose.yml. A laptop never loads this file: `make ci`
+# merges it only when COMPOSE_OVERRIDE is set, which the pipelines do and nothing
+# else does. Two things ride on it:
+#
+#   1. the docker layer cache. Without a backend every run recompiles intl, rebuilds
+#      `pecl install redis`, the assets stage and both images from scratch. GitHub
+#      sets BUILD_CACHE_FROM and BUILD_CACHE_TO to type=gha, its own cache service.
+#   2. the Composer and npm caches, bind-mounted from the runner's cache directories
+#      into the container, so `make install` warms up instead of downloading 134
+#      packages again. HOST_COMPOSER_CACHE and HOST_NPM_CACHE have no default on
+#      purpose: with this file loaded they must be set, or the run is pretending to
+#      cache.
+#
+# The laptop keeps its named volumes (vendor, node_modules) and its own caches, which
+# is why none of this lives in docker/compose.yml.
+
+services:
+  app:
+    build:
+      cache_from:
+        - ${BUILD_CACHE_FROM}
+      cache_to:
+        - ${BUILD_CACHE_TO}
+    volumes:
+      - ${HOST_COMPOSER_CACHE}:/tmp/composer-cache
+      - ${HOST_NPM_CACHE}:/tmp/npm-cache
+    environment:
+      # Read by composer and npm inside the container. The named volumes still hold
+      # vendor/ and node_modules; these two only hold downloaded archives.
+      COMPOSER_CACHE_DIR: /tmp/composer-cache
+      NPM_CONFIG_CACHE: /tmp/npm-cache

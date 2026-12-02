@@ -9,6 +9,22 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The gate is `make ci`. Every step below runs one target of it, so a failure lands
+# on the step that caused it and the run page shows where the time went. The list
+# has to stay in step with the `ci` target in the Makefile: if the Makefile gains a
+# step, this file gains a step. Nothing else about the gate lives here — no lint
+# flags, no test command, no build arguments.
+env:
+  # docker/compose.ci.yml carries the build cache and the dependency caches. Loaded
+  # in CI only, so a laptop keeps its plain local setup.
+  COMPOSE_OVERRIDE: docker/compose.ci.yml
+  HOST_COMPOSER_CACHE: /tmp/credentia-cache/composer
+  HOST_NPM_CACHE: /tmp/credentia-cache/npm
+  BUILD_CACHE_FROM: type=gha
+  BUILD_CACHE_TO: type=gha,mode=max
+  CACHE_FROM: type=gha
+  CACHE_TO: type=gha,mode=max
+
 jobs:
   quality-gate:
     name: quality gate
@@ -18,17 +34,61 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner's uid (1001 here, 1000 on a laptop, root on Bitbucket) is not
-      # something the gate may depend on: docker/compose.yml mounts the checkout
-      # for reading and keeps every write in named volumes.
-      - name: Quality gate
-        # One definition, in the Makefile: dev stack, Pint, Larastan level 8, the
-        # four Pest suites, the asset build, the production image, and the smoke
-        # test that boots that image and expects GET /up to answer 200.
-        run: make ci
+      # The default "docker" driver cannot export a layer cache at all, so without
+      # this every run recompiles intl (~65 s) and rebuilds `pecl install redis`.
+      - uses: docker/setup-buildx-action@v3
+        id: buildx
 
-      # Playwright browser flows are added in PR 6 and run here, against the
-      # same stack.
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HOST_COMPOSER_CACHE }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HOST_NPM_CACHE }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      # actions/cache restores the directories as the runner's own uid (1001), while
+      # the container runs as uid 1000. These two directories are made writable; the
+      # checkout stays untouched.
+      - name: Make the caches writable for the container
+        run: |
+          sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
+          sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
+
+      # -- the gate, one Makefile target per step --------------------------------
+
+      - name: Dev stack
+        run: make up
+
+      - name: Dependencies (composer install, npm ci)
+        run: make install
+
+      - name: Code style (Pint)
+        run: make lint
+
+      - name: Static analysis (Larastan level 8)
+        run: make stan
+
+      - name: "Tests (Pest: Unit, Integration, Functional, Arch)"
+        run: make test
+
+      - name: Assets (Vite)
+        run: make assets
+
+      - name: Production image
+        run: make image
+
+      - name: Production smoke (boots the image, GET /up and GET /)
+        run: make smoke
+
+      # Playwright browser flows are added in PR 6 and run here, against the same
+      # stack.
 
       - name: Container status
         if: always()

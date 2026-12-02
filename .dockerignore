@@ -13,7 +13,6 @@ tests
 Makefile
 README.md
 AGENTS.md
-bitbucket-pipelines.yml
 .dockerignore
 phpunit.xml
 .phpunit.cache
