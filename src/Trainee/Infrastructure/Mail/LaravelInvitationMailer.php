@@ -7,6 +7,7 @@ namespace Vakproef\Trainee\Infrastructure\Mail;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
+use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 use Vakproef\Trainee\Application\InvitationMailer;
 use Vakproef\Trainee\Domain\InvitationToken;
 use Vakproef\Trainee\Domain\Trainee;
@@ -24,19 +25,26 @@ final readonly class LaravelInvitationMailer implements InvitationMailer
         private Mailer $mailer,
         private UrlGenerator $urls,
         private CurrentAppearance $appearance,
+        private PublicLogo $logos,
     ) {}
 
     public function send(Trainee $trainee, InvitationToken $token): void
     {
         $expiresAt = $trainee->invitationExpiresAt();
+        $tokens = $this->appearance->tokens();
 
         $this->mailer
             ->to($trainee->email()->toString())
             ->send(new InvitationMail(
                 $trainee->name(),
-                $this->appearance->tokens()->brand,
+                $tokens->brand,
                 $this->urls->route('trainee.invitation.show', ['token' => $token->secret()]),
                 $expiresAt === null ? '' : $expiresAt->format('d-m-Y H:i'),
+                $tokens,
+                // The mail client asks for this URL from outside, so it needs the
+                // absolute one: a relative path in a mail is a broken image.
+                $this->logos->url($tokens->logo),
+                (string) parse_url($this->urls->to('/'), PHP_URL_HOST),
             ));
     }
 }
