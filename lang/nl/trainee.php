@@ -89,6 +89,9 @@ return [
         'mark_done' => 'Markeer als gedaan',
         'done' => 'Gedaan',
         'completed' => 'Deze cursus is afgerond.',
+        // De hele lijst in één keer: een vinkje per regel zou zeggen dat de lerende die
+        // voorwaarde al gehaald heeft, en dat weet de pagina niet.
+        'lesson_completed' => 'Je hebt deze les afgerond.',
         'cancelled' => 'Deze cursus is niet meer beschikbaar.',
         // Verwijderen: the learner's own way out. The confirm names the course and says
         // what survives, because "delete" is not what happens to a certificate.

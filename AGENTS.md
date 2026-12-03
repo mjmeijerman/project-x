@@ -147,6 +147,11 @@ and a test keeps the two locales in sync.
   Dutch.
 - Scope discipline: anything not needed for the current PR is a new PR, not a
   detour.
+- `make pr-check BODY=<file>` reads a pull request body before it goes out: it
+  wants a `Mission:` line, a `Review tier:` and a word about the tests, and it
+  raises the tier to High when the diff touches the gate, the image, the deploy
+  material or this file. Seconds, no container, the rules a reviewer applies by
+  hand.
 
 ## Local development
 

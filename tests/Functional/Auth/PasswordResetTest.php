@@ -95,6 +95,13 @@ it('never puts a typed password back in the page', function (): void {
     expect($response->getContent())->not->toContain('dit-is-niet-het-wachtwoord');
 });
 
+/*
+ * The walking test: every password field the product renders, including the ones it does
+ * not write itself. The panel's login page is the exception this pins - it used to be
+ * "Filament's page", and an exception nobody tested is how it lost its eye in the first
+ * place. Filament 4 renders one from `revealable()`; the assertion is on the rendered
+ * html so it fails the day a panel config turns it off.
+ */
 it('offers the eye on every password field it ships', function (): void {
     $this->get(route('login'))
         ->assertOk()
@@ -112,4 +119,13 @@ it('offers the eye on every password field it ships', function (): void {
         ->assertOk()
         ->assertSee('data-reveal="password_confirmation"', false)
         ->assertSee(__('app.password_hide') === '' ? 'x' : __('app.password_show'));
+
+    // The panel's own login: same promise, its own mechanism. Two buttons, one that shows
+    // and one that hides, both buttons (not links) so the keyboard reaches them.
+    $this->get('/admin/login')
+        ->assertOk()
+        ->assertSee('fi-revealable', false)
+        ->assertSee('x-on:click="setPasswordRevealed(true)"', false)
+        ->assertSee('x-on:click="setPasswordRevealed(false)"', false)
+        ->assertSee('aria-label="'.__('filament-forms::components.text_input.actions.show_password.label').'"', false);
 });

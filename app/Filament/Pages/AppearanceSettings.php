@@ -156,6 +156,14 @@ final class AppearanceSettings extends Page
 
             Section::make(__('panel.colours.title'))
                 ->schema([
+                    // The shared brand colours are the base every per-mode override is
+                    // derived from, so they come first: below the tabs they sat under the
+                    // tallest block on the page, and the field an admin reaches for first
+                    // was the last one they scrolled to.
+                    Section::make(__('panel.colours.shared'))
+                        ->description(__('panel.colours.shared_help'))
+                        ->schema(array_map(fn (string $token): ColorPicker => $this->sharedColour($token), ThemeTokens::BRAND_COLOURS))
+                        ->columns(3),
                     Tabs::make()
                         ->persistTabInQueryString()
                         ->tabs([
@@ -163,11 +171,6 @@ final class AppearanceSettings extends Page
                             $this->modeTab('dark'),
                         ]),
                 ]),
-
-            Section::make(__('panel.colours.shared'))
-                ->description(__('panel.colours.shared_help'))
-                ->schema(array_map(fn (string $token): ColorPicker => $this->sharedColour($token), ThemeTokens::BRAND_COLOURS))
-                ->columns(3),
 
             Section::make(__('panel.shape.title'))
                 ->schema([
@@ -410,10 +413,10 @@ final class AppearanceSettings extends Page
      * One mode's tab: its five surfaces, the brand colours it may *override*, and the
      * specimen of that mode, so an admin editing dark sees dark.
      *
-     * The shared brand colours are rendered once, at the top level, and never here - the
-     * page used to draw the same six fields twice, which read as "why are these here
-     * again" and left two fields bound to one key. What a tab holds is an override, and
-     * it says so in its title and in its helper text.
+     * The shared brand colours are rendered once, in the colours section directly above
+     * these tabs, and never here - the page used to draw the same six fields twice, which
+     * read as "why are these here again" and left two fields bound to one key. What a tab
+     * holds is an override, and it says so in its title and in its helper text.
      */
     private function modeTab(string $mode): Tab
     {

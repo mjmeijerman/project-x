@@ -82,7 +82,12 @@ final readonly class ProjectionCourseContent implements ReadCourseMaterial
         $lines = [];
 
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
-            $cleaned = trim(preg_replace('/^[-*]\s+|^\[[ x]\]\s*/i', '', $line) ?? '');
+            // A done-when line is written as a markdown task item (`- [ ] ripgrep vindt
+            // de regel`). The bullet and the box are notation, not content: the page
+            // draws its own marker, so both prefixes come off in one pass. The old regex
+            // stripped the bullet only, which is why every condition reached the screen
+            // as the literal text `[ ]`.
+            $cleaned = trim(preg_replace('/^(?:[-*]\s+)?(?:\[[ xX]\]\s*)?/', '', $line) ?? '');
 
             if ($cleaned !== '') {
                 $lines[] = $cleaned;

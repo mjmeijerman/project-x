@@ -87,6 +87,7 @@ return [
         'mark_done' => 'Mark as done',
         'done' => 'Done',
         'completed' => 'This course is completed.',
+        'lesson_completed' => 'You have completed this lesson.',
         'cancelled' => 'This course is no longer available.',
         'withdraw' => 'Remove',
         'withdraw_confirm' => 'Are you sure? You lose access to :course. A certificate you already earned stays valid and stays available.',

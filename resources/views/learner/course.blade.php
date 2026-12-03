@@ -64,6 +64,11 @@
 
                 @if ($lesson !== null && $lesson->doneWhen !== [])
                     <h3>{{ __('trainee.quiz.done_when') }}</h3>
+                    @if ($completed)
+                        {{-- Once for the whole list, never per item: the conditions below
+                             stay conditions, and this is the only claim of achievement. --}}
+                        <p class="done">{{ __('trainee.courses.lesson_completed') }}</p>
+                    @endif
                     <ul class="checks">
                         @foreach ($lesson->doneWhen as $check)
                             <li>{{ $check }}</li>

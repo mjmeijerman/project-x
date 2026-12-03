@@ -333,3 +333,30 @@ it('renders each density as its own spacing, in the panel and on the site', func
 
     expect(array_unique($spacings))->toHaveCount(3);
 });
+
+it('reads merk, merkkleuren, per mode, vorm, huidig logo - in that order', function (): void {
+    $html = $this->actingAs(anAdmin(), 'admin')->get('/admin/appearance')->assertOk()->getContent() ?: '';
+
+    // Top to bottom, as an admin reads it. The shared colours are the base each mode's
+    // override is derived from, so they may not sit under the tallest block on the page:
+    // before this test they were rendered after both mode tabs and their specimen sheets,
+    // which is why the field everybody reaches for first was the last one to be seen.
+    $labels = [
+        __('panel.brand.title'),
+        __('panel.colours.title'),
+        __('panel.colours.shared'),
+        __('panel.mode.light'),
+        __('panel.shape.title'),
+        __('panel.brand.current_logo'),
+    ];
+
+    $position = 0;
+
+    foreach ($labels as $label) {
+        $found = mb_strpos($html, $label, $position);
+
+        expect($found)->not->toBeFalse(sprintf('"%s" is not on the page from %d on', $label, $position));
+
+        $position = (int) $found;
+    }
+});

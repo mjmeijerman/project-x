@@ -33,6 +33,16 @@ return [
     'invite_submit' => 'Uitnodiging versturen',
     'invite_name' => 'Naam van de deelnemer',
     'invite_email' => 'E-mailadres van de deelnemer',
+    // The two-mode long-text editor. The mode is an author's preference, the source is
+    // markdown, and the preview is the same renderer the trainee's page uses.
+    'text_mode' => 'Bewerk als',
+    'text_mode_markdown' => 'Markdown',
+    'text_mode_visual' => 'Visueel',
+    'markdown_help' => 'Markdown: koppen, lijsten, codeblokken en links. De voorbeeldweergave eronder is de pagina van de deelnemer.',
+    'markdown_preview' => 'Voorbeeld',
+    'markdown_renders_nothing' => 'Deze tekst levert geen leesbare inhoud op. Schrijf gewone tekst, of een kop, lijst of codeblok.',
+    'text_too_long' => 'Deze tekst is te lang; het maximum is :max tekens.',
+    'visual_refused' => 'Deze tekst bevat opmaak die de visuele editor niet kan bewaren — bewerk hem als Markdown',
     'invite_sent' => 'Uitnodiging verstuurd naar :email.',
     'invite_already_enrolled' => 'Deze deelnemer zit al in deze cursus.',
 ];
