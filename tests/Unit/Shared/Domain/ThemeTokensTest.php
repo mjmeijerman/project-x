@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Vakproef\Shared\Domain\Exception\InvalidTheme;
+use Vakproef\Shared\Domain\Theme\Palette;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
 
 /*
@@ -36,18 +37,96 @@ function themeValues(array $overrides = []): array
 it('renders the closed token set as custom properties', function (): void {
     $tokens = ThemeTokens::fromArray(themeValues(['logo' => 'brand/huisarts.webp']));
 
+    // Pinned exactly, and one mode at a time since PR 15: the shared properties come
+    // first, then everything that differs between light and dark. A property that
+    // appears twice, or a surface that leaks into the shared block, fails here.
     expect($tokens->cssVariables())->toBe([
+        '--vakproef-font-stack' => "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
+        '--vakproef-radius' => '8px',
+        '--vakproef-density' => 'normal',
+        '--vakproef-mode' => 'light',
+        '--vakproef-logo-height' => '48px',
         '--vakproef-primary' => '#0a7c4a',
         '--vakproef-secondary' => '#0f172a',
         '--vakproef-accent' => '#38bdf8',
         '--vakproef-success' => '#15803d',
         '--vakproef-warning' => '#b45309',
         '--vakproef-danger' => '#b91c1c',
-        '--vakproef-font-stack' => "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-        '--vakproef-radius' => '8px',
-        '--vakproef-density' => 'normal',
-        '--vakproef-mode' => 'light',
+        '--vakproef-on-primary' => '#ffffff',
+        '--vakproef-bg' => '#f8fafc',
+        '--vakproef-surface' => '#ffffff',
+        '--vakproef-text' => '#0f172a',
+        '--vakproef-muted' => '#475569',
+        '--vakproef-border' => '#64748b',
     ]);
+});
+
+it('keeps the surfaces out of the shared block, so a mode can differ', function (): void {
+    $tokens = ThemeTokens::fromArray(themeValues());
+
+    expect(array_keys($tokens->sharedVariables()))->not->toContain('--vakproef-bg')
+        ->and($tokens->variablesForMode('light')['--vakproef-bg'])->toBe(Palette::forMode('light')['background'])
+        ->and($tokens->variablesForMode('dark')['--vakproef-bg'])->toBe(Palette::forMode('dark')['background']);
+});
+
+it('prefers an override for one mode over the shipped palette', function (): void {
+    $tokens = ThemeTokens::fromArray(themeValues([
+        'per_mode' => ['dark' => ['background' => '#222222', 'primary' => '#abcdef']],
+    ]));
+
+    expect($tokens->variablesForMode('dark')['--vakproef-bg'])->toBe('#222222')
+        ->and($tokens->variablesForMode('dark')['--vakproef-primary'])->toBe('#abcdef')
+        ->and($tokens->variablesForMode('light')['--vakproef-bg'])->toBe(Palette::forMode('light')['background'])
+        ->and($tokens->variablesForMode('light')['--vakproef-primary'])->toBe('#0a7c4a')
+        ->and($tokens->overrides('dark', 'background'))->toBeTrue()
+        ->and($tokens->overrides('light', 'background'))->toBeFalse();
+});
+
+it('computes the readable colour on a filled button instead of trusting white', function (): void {
+    $pale = ThemeTokens::fromArray(themeValues(['primary' => '#fde68a']));
+    $dark = ThemeTokens::fromArray(themeValues(['primary' => '#0f172a']));
+
+    expect($pale->variablesForMode('light')['--vakproef-on-primary'])->toBe('#0b1220')
+        ->and($dark->variablesForMode('light')['--vakproef-on-primary'])->toBe('#ffffff');
+});
+
+it('treats "system" as a rule that follows the device, not as a third palette', function (): void {
+    $tokens = ThemeTokens::fromArray(themeValues(['mode' => 'system']));
+
+    expect($tokens->followsSystem())->toBeTrue()
+        ->and($tokens->paletteMode())->toBe('light')
+        ->and($tokens->toArray()['mode'])->toBe('system');
+});
+
+it('round trips the per-mode values it was given', function (): void {
+    $tokens = ThemeTokens::fromArray(themeValues([
+        'per_mode' => ['dark' => ['background' => '#111111'], 'light' => ['text' => '#222222']],
+        'logo_height' => 64,
+    ]));
+
+    $same = ThemeTokens::fromArray($tokens->toArray());
+
+    expect($same->equals($tokens))->toBeTrue()
+        ->and($tokens->toArray()['per_mode'])->toBe([
+            'light' => ['text' => '#222222'],
+            'dark' => ['background' => '#111111'],
+        ])
+        ->and($tokens->toArray()['logo_height'])->toBe(64);
+});
+
+it('refuses a per-mode value for a token that has no per-mode meaning', function (): void {
+    expect(fn () => ThemeTokens::fromArray(themeValues(['per_mode' => ['dark' => ['radius' => '#123456']]])))
+        ->toThrow(InvalidTheme::class, 'THEME_PER_MODE_DARK names "radius"');
+});
+
+it('refuses a per-mode value for a mode it does not ship', function (): void {
+    expect(fn () => ThemeTokens::fromArray(themeValues(['per_mode' => ['sepia' => ['background' => '#123456']]])))
+        ->toThrow(InvalidTheme::class, 'THEME_PER_MODE has a value for "sepia"');
+});
+
+it('refuses a logo height outside the range the renditions cover', function (): void {
+    expect(fn () => ThemeTokens::fromArray(themeValues(['logo_height' => 8])))
+        ->toThrow(InvalidTheme::class, 'THEME_LOGO_HEIGHT must be a number of pixels between 16 and 96.');
 });
 
 it('round trips through an array and compares by value', function (): void {
@@ -96,7 +175,7 @@ it('refuses an unknown density', function (): void {
 
 it('refuses an unknown mode', function (): void {
     expect(fn () => ThemeTokens::fromArray(themeValues(['mode' => 'sepia'])))
-        ->toThrow(InvalidTheme::class, 'THEME_MODE must be one of: light, dark.');
+        ->toThrow(InvalidTheme::class, 'THEME_MODE must be one of: light, dark, system.');
 });
 
 it('names itself when it refuses a token', function (): void {
@@ -105,4 +184,46 @@ it('names itself when it refuses a token', function (): void {
     } catch (InvalidTheme $invalid) {
         expect($invalid->errorCode())->toBe('invalid_theme');
     }
+});
+
+it('reads per-mode values that arrive as the stored JSON string', function (): void {
+    // A repository row hands the column back as an array after the cast; a hand-written
+    // row, a config file or a fixture hands back the string. Both mean the same thing.
+    $tokens = ThemeTokens::fromArray(array_merge(themeValues(), [
+        'per_mode' => json_encode(['dark' => ['background' => '#101010']]),
+    ]));
+
+    expect($tokens->surfaces('dark')['background'])->toBe('#101010')
+        ->and($tokens->toArray()['per_mode']['dark']['background'])->toBe('#101010');
+
+    // Unparsable JSON is not a reason to fail a page: the shipped palette renders.
+    $broken = ThemeTokens::fromArray(array_merge(themeValues(), ['per_mode' => '{not json']));
+
+    expect($broken->surfaces('dark')['background'])->toBe(ThemeTokens::fromArray(themeValues())->surfaces('dark')['background']);
+});
+
+it('answers the colour of a token in a mode, whether it is a brand colour or a surface', function (): void {
+    $tokens = ThemeTokens::fromArray(array_merge(themeValues(), [
+        'primary' => '#123456',
+        'per_mode' => ['dark' => ['background' => '#101010', 'primary' => '#abcdef']],
+    ]));
+
+    // A brand colour: shared unless this mode overrides it.
+    expect($tokens->colour('primary', 'light'))->toBe('#123456')
+        ->and($tokens->colour('primary', 'dark'))->toBe('#abcdef')
+        // A surface: always per mode.
+        ->and($tokens->colour('background', 'dark'))->toBe('#101010')
+        ->and($tokens->colour('background', 'light'))->toBe(ThemeTokens::fromArray(themeValues())->surfaces('light')['background']);
+});
+
+it('renders the shipped palette of a mode as custom properties, with no instance values', function (): void {
+    $light = ThemeTokens::paletteVariables('light');
+    $dark = ThemeTokens::paletteVariables('dark');
+
+    expect($light)->toHaveKeys(['--vakproef-bg', '--vakproef-surface', '--vakproef-text', '--vakproef-muted', '--vakproef-border'])
+        ->and($light['--vakproef-bg'])->toBe(Palette::forMode('light')['background'])
+        ->and($dark['--vakproef-text'])->toBe(Palette::forMode('dark')['text'])
+        // The print stylesheet uses these: a palette that is the same in both modes
+        // would mean printing nothing changed.
+        ->and($light)->not->toBe($dark);
 });

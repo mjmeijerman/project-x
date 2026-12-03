@@ -33,6 +33,15 @@ final readonly class ShareAppearance
         View::share('theme', $tokens);
         View::share('logoUrl', $this->logo->url($tokens->logo));
 
+        // The tab icon is its own rendition: a 128px logo scaled down by the browser is
+        // a blurry favicon, and an uploaded logo that never reaches the tab is the
+        // defect this shares the right files for.
+        View::share('logoIcons', [
+            32 => $this->logo->rendition($tokens->logo, 32),
+            96 => $this->logo->rendition($tokens->logo, 96),
+            180 => $this->logo->rendition($tokens->logo, 180),
+        ]);
+
         return $next($request);
     }
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AdminLocaleController;
 use App\Http\Controllers\Auth\TraineeLoginController;
 use App\Http\Controllers\Learner\LearnerCourseController;
 use App\Http\Controllers\Learner\LearnerExamController;
@@ -11,8 +12,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Vakproef\Certification\Infrastructure\Http\CertificatePageController;
-use Vakproef\Shared\Domain\Theme\Palette;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 use Vakproef\Shared\Domain\Translation\Locale;
+use Vakproef\Shared\Infrastructure\Http\BrandLogoController;
 use Vakproef\Shared\Infrastructure\Http\VisitorPreferences;
 use Vakproef\Trainee\Infrastructure\Http\InvitationAcceptanceController;
 use Vakproef\Trainee\Infrastructure\Http\InvitationResendController;
@@ -25,6 +27,18 @@ use Vakproef\Trainee\Infrastructure\Http\InvitationResendController;
 Route::get('/', function () {
     return view('app');
 });
+
+/*
+ * The logo an instance uploaded, served from the disk it lives on.
+ *
+ * The route's constraints are the allow-list: one directory level, one of the five
+ * rendition heights, one of the three raster extensions. Anything else is a 404
+ * before a controller is built, and SVG has no route at all (ADR-0006).
+ */
+Route::get('/brand/{instance}/{file}', [BrandLogoController::class, 'show'])
+    ->where('instance', '[a-z0-9_-]+')
+    ->where('file', 'logo-(32|64|96|128|180)\.(png|jpg|webp)')
+    ->name('brand.logo');
 
 /*
  * The public check of a certificate: anyone holding the number may open it, no login
@@ -59,12 +73,22 @@ Route::post('/preferences/locale', function (Request $request): RedirectResponse
 Route::post('/preferences/theme', function (Request $request): RedirectResponse {
     $mode = $request->string('mode')->toString();
 
-    abort_unless(in_array($mode, Palette::MODES, true), 422);
+    // The third value is "whatever my operating system says", which is a real choice
+    // and not a missing one: it is what the shipped instance starts from.
+    abort_unless(in_array($mode, ThemeTokens::DEFAULT_MODES, true), 422);
 
     return redirect()->back()->withCookie(
         cookie()->forever(VisitorPreferences::THEME_COOKIE, $mode),
     );
 })->name('preferences.theme');
+
+/*
+ * The admin's language. Scoped to the panel's guard: a trainee has no admin account and
+ * nothing to remember here.
+ */
+Route::post('/admin/locale', AdminLocaleController::class)
+    ->middleware(['web', 'auth:admin'])
+    ->name('admin.locale');
 
 /*
  * The trainee's way in.

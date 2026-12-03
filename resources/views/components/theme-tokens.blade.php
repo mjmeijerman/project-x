@@ -1,46 +1,74 @@
 {{--
-    The skin, rendered once per page as CSS custom properties.
+    The custom properties of one token set, for one scope.
 
-    Two sources, both validated: the instance's brand tokens (ThemeTokens, saved from
-    the panel or shipped through THEME_*) and the shared light/dark palette (Palette).
-    This file is also where the two palettes are switched: the visitor's own choice
-    wins (data-theme, written by the shell), then Filament's own switch (.dark, the
-    class its dark-mode script toggles), then the operating system.
+    Two blocks per mode and never one: the light values sit on the scope itself, the dark
+    values on `[data-theme='dark']`, and a nested `[data-theme='light']` block comes last
+    so a light mock inside a dark preview (the logo cropper shows both at once) wins by
+    source order instead of needing a second stylesheet.
 
-    Every value is escaped like any other output: nothing here is rendered raw, and
-    there is no way for a token to become markup. A stylesheet may use these names and no
-    others, and $media is false in the panel because Filament already decides the mode
-    there: a media query would paint our dark palette behind a light panel whenever the
-    admin explicitly chose light on a machine that prefers dark.
+    The operating system's preference is a media query, not a server decision: a page
+    that has to know the visitor's OS before it can be rendered would flash the wrong
+    palette on every first visit, and it would be uncacheable. The media block renders
+    only while nobody has chosen and the instance follows the system, so an instance
+    that pins light stays light even on a dark desktop.
+
+    `scope` is what makes the panel's preview honest and harmless: the draft tokens are
+    rendered under #appearance-preview, so the preview shows the colours the admin just
+    typed without repainting the panel around it.
 --}}
+@props(['tokens', 'media' => true, 'scope' => ':root', 'followOs' => null])
+
+@php
+    $follow = $followOs ?? $tokens->followsSystem();
+    $shared = $tokens->sharedVariables();
+    $light = $tokens->variablesForMode('light');
+    $dark = $tokens->variablesForMode('dark');
+@endphp
+
 <style>
-    :root {
+    {{ $scope }} {
         color-scheme: light;
-@foreach ($tokens->cssVariables() as $property => $value)
+@foreach ($shared as $property => $value)
         {{ $property }}: {{ $value }};
 @endforeach
-@foreach (\Vakproef\Shared\Domain\Theme\ThemeTokens::paletteVariables('light') as $property => $value)
+@foreach ($light as $property => $value)
         {{ $property }}: {{ $value }};
 @endforeach
     }
 
-    :root[data-theme='dark'],
-    :root.dark {
+    {{ $scope }}[data-theme='dark'],
+    {{ $scope }}.dark {
         color-scheme: dark;
-@foreach (\Vakproef\Shared\Domain\Theme\ThemeTokens::paletteVariables('dark') as $property => $value)
+@foreach ($dark as $property => $value)
         {{ $property }}: {{ $value }};
 @endforeach
     }
-@if ($media)
 
-    {{-- No choice made yet: follow the operating system, but never overrule a choice. --}}
-    @media (prefers-color-scheme: dark) {
-        :root:not([data-theme='light']) {
-            color-scheme: dark;
-@foreach (\Vakproef\Shared\Domain\Theme\ThemeTokens::paletteVariables('dark') as $property => $value)
-            {{ $property }}: {{ $value }};
+    {{ $scope }}[data-theme='light'],
+    {{ $scope }} [data-theme='light'] {
+        color-scheme: light;
+@foreach ($light as $property => $value)
+        {{ $property }}: {{ $value }};
 @endforeach
-        }
     }
-@endif
+
+    {{ $scope }} [data-theme='dark'] {
+        color-scheme: dark;
+@foreach ($dark as $property => $value)
+        {{ $property }}: {{ $value }};
+@endforeach
+    }
+
+    @if ($media && $follow)
+        /* Nobody has chosen yet: the operating system decides. The two :not() guards are
+           what let an explicit choice win over this block without javascript. */
+        @media (prefers-color-scheme: dark) {
+            {{ $scope }}:not([data-theme='light']):not([data-theme='dark']) {
+                color-scheme: dark;
+@foreach ($dark as $property => $value)
+                {{ $property }}: {{ $value }};
+@endforeach
+            }
+        }
+    @endif
 </style>

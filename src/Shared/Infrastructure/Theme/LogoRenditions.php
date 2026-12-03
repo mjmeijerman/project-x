@@ -9,7 +9,7 @@ use Illuminate\Contracts\Filesystem\Factory as FilesystemManager;
 /**
  * Turns one upload into the fixed renditions the pages use, with GD.
  *
- * Three heights (32, 64, 128) and never an upscale: a tall logo is resized down,
+ * Five heights (32, 64, 96, 128, 180) and never an upscale: a tall logo is resized down,
  * a small one is stored as it is, and the ratio is preserved. Every rendition is
  * re-encoded from the decoded pixels, which is what strips EXIF (the camera, the
  * GPS position and the owner's name never reach the public disk) and what refuses
@@ -22,7 +22,24 @@ use Illuminate\Contracts\Filesystem\Factory as FilesystemManager;
 final readonly class LogoRenditions
 {
     /** The heights every page may ask for, smallest first. */
-    public const HEIGHTS = [32, 64, 128];
+    public const HEIGHTS = [32, 64, 96, 128, 180];
+
+    /**
+     * The rendition the pages show. 128 covers a 48-64px logo on a retina screen, and
+     * 180 exists for the touch icon rather than for the page, so a page logo that is
+     * four times the display size would be wasted bytes on every request.
+     */
+    public const DISPLAY_HEIGHT = 128;
+
+    /**
+     * The shape the logo is stored in, and what the admin's cropper starts from.
+     *
+     * A logo sits in a header next to a name, so it is wide; 4:1 leaves room for a
+     * wordmark without forcing one. An upload that is not cropped in the browser is
+     * centre-cropped to this ratio here, which is the no-javascript path: the same
+     * shape, chosen with the mouse or chosen by the server.
+     */
+    public const CROP_RATIO = 4;
 
     /** The per-instance directory on the public disk: one instance, one folder. */
     public const DIRECTORY = 'brand/';
@@ -32,9 +49,10 @@ final readonly class LogoRenditions
     public function __construct(private FilesystemManager $filesystems) {}
 
     /**
-     * Stores the renditions of an uploaded file and returns the path of the largest
-     * one, which is the path the appearance row keeps. The upload itself is removed once
-     * the renditions exist, on whichever private disk it was staged on.
+     * Stores the renditions of an uploaded file and returns the path the appearance row
+     * keeps: the display rendition when the image is tall enough for it, the largest one
+     * written otherwise. The upload itself is removed once the renditions exist, on
+     * whichever private disk it was staged on.
      *
      * @throws InvalidLogo
      */
@@ -50,11 +68,18 @@ final readonly class LogoRenditions
         }
 
         $image = $this->decode($sourcePath);
+
+        // Always the same shape, whether the browser cropped it or not: an image that
+        // already is 4:1 passes through untouched, so the two paths agree instead of
+        // producing two different logos.
+        $image = $this->centreCrop($image);
+
         $width = imagesx($image);
         $height = imagesy($image);
         $extension = $this->extension($sourcePath);
         $directory = self::DIRECTORY.$this->slug($instance);
         $disk = $this->filesystems->disk('public');
+        $display = '';
         $largest = '';
 
         // Never an upscale: only the heights this image can fill are written, and a
@@ -72,6 +97,10 @@ final readonly class LogoRenditions
             $disk->put($path, $this->encode($rendition, $extension));
 
             $largest = $path;
+
+            if ($target === self::DISPLAY_HEIGHT) {
+                $display = $path;
+            }
         }
 
         // No imagedestroy(): it is deprecated in PHP 8.5 and has done nothing since 8.0.
@@ -79,7 +108,7 @@ final readonly class LogoRenditions
         // leaving the original behind would publish an image with its EXIF intact.
         $this->filesystems->disk('local')->delete($upload);
 
-        return $largest;
+        return $display !== '' ? $display : $largest;
     }
 
     /**
@@ -89,6 +118,47 @@ final readonly class LogoRenditions
     public function forget(string $instance): void
     {
         $this->filesystems->disk('public')->deleteDirectory(self::DIRECTORY.$this->slug($instance));
+    }
+
+    /**
+     * Cuts the middle out at CROP_RATIO, without resampling: the renditions do the
+     * scaling, and cropping first is what keeps a 4:1 shape at every height.
+     */
+    private function centreCrop(\GdImage $image): \GdImage
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $targetWidth = min($width, (int) round($height * self::CROP_RATIO));
+        $targetHeight = min($height, (int) round($targetWidth / self::CROP_RATIO));
+
+        if ($targetWidth === $width && $targetHeight === $height) {
+            return $image;
+        }
+
+        if ($targetWidth < 1 || $targetHeight < 1) {
+            throw InvalidLogo::unreadable();
+        }
+
+        $cropped = imagecreatetruecolor($targetWidth, $targetHeight);
+
+        if ($cropped === false) {
+            throw InvalidLogo::unreadable();
+        }
+
+        imagealphablending($cropped, false);
+        imagesavealpha($cropped, true);
+        imagecopy(
+            $cropped,
+            $image,
+            0,
+            0,
+            (int) round(($width - $targetWidth) / 2),
+            (int) round(($height - $targetHeight) / 2),
+            $targetWidth,
+            $targetHeight,
+        );
+
+        return $cropped;
     }
 
     private function decode(string $sourcePath): \GdImage

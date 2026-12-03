@@ -28,6 +28,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $radius
  * @property string $density
  * @property string $mode
+ * @property int $logo_height
+ * @property array<string, array<string, string>>|null $per_mode
  */
 final class AppearanceRecord extends Model
 {
@@ -46,6 +48,10 @@ final class AppearanceRecord extends Model
         return [
             'radius' => 'integer',
             'logo' => 'string',
+            'logo_height' => 'integer',
+            // The per-mode overrides: mode => token => #rrggbb, validated by
+            // ThemeTokens on the way in and again on the way out.
+            'per_mode' => 'array',
         ];
     }
 }

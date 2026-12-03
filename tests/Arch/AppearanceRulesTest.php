@@ -54,3 +54,22 @@ it('renders the appearance as escaped custom properties, never as markup', funct
         expect($file->getContents())->not->toContain('{!!', $file->getPathname());
     }
 });
+
+it('previews the appearance with the same components the site uses, not a second renderer', function (): void {
+    // ADR-0007: the panel preview *is* the shell. A preview that re-implements a card or
+    // a header is a promise the site can quietly stop keeping, and the settings page is
+    // exactly where nobody notices until a customer does.
+    $preview = File::get(base_path('resources/views/filament/appearance-preview.blade.php'));
+
+    foreach (['x-shell.header', 'x-shell.landing', 'x-shell.course-card', 'x-shell.field', 'x-shell.certificate', 'x-theme-tokens'] as $component) {
+        expect($preview)->toContain('<'.$component);
+    }
+
+    // No stylesheet of its own, and none of the shell's furniture redrawn: a header
+    // rebuilt in the preview would keep promising a nav the site had already dropped.
+    expect($preview)->not->toContain('<style')
+        ->and($preview)->not->toContain('<nav')
+        ->and($preview)->not->toContain('<form')
+        ->and($preview)->not->toContain('class="logo"')
+        ->and($preview)->not->toContain('class="bar"');
+});
