@@ -56,26 +56,34 @@ async function newestInvitation(address: string): Promise<string> {
   throw new Error(`No invitation for ${address} arrived in Mailpit.`);
 }
 
-/** Follows the invitation link and chooses a password. Ends on the sign-in page. */
-async function acceptInvitation(page: import('@playwright/test').Page, address: string): Promise<void> {
+/**
+ * Follows the invitation link, chooses a password, and lands signed in.
+ *
+ * `landsOn` is where the invitation reserved a seat: the course page, or the list when
+ * the person has no course yet. There is no sign-in page in between, so the journey has
+ * nothing to type twice.
+ */
+async function acceptInvitation(
+  page: import('@playwright/test').Page,
+  address: string,
+  landsOn: RegExp,
+): Promise<void> {
   await page.goto(await newestInvitation(address));
 
   await expect(page.getByRole('heading', { name: 'Kies je wachtwoord' })).toBeVisible();
 
+  // Both fields carry the eye, on the one page where a typo means an unreachable account:
+  // the reveal shows the typed secret without the value leaving the input.
+  await expect(page.getByRole('button', { name: 'Wachtwoord tonen' })).toHaveCount(2);
+
   await page.getByLabel('Wachtwoord', { exact: true }).fill(chosen);
   await page.getByLabel('Nog een keer').fill(chosen);
+
+  await expect(page.getByText('Je bent direct ingelogd en gaat meteen naar je cursus.')).toBeVisible();
+
   await page.getByRole('button', { name: 'Account aanmaken' }).click();
 
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByText('Je wachtwoord is ingesteld. Log in om verder te gaan.')).toBeVisible();
-}
-
-async function signIn(page: import('@playwright/test').Page, address: string): Promise<void> {
-  await page.getByLabel('E-mailadres').fill(address);
-  await page.getByLabel('Wachtwoord', { exact: true }).fill(chosen);
-  await page.getByRole('button', { name: 'Inloggen' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Mijn cursussen' })).toBeVisible();
+  await expect(page).toHaveURL(landsOn);
 }
 
 /**
@@ -126,9 +134,12 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
   await page.getByLabel('Nog een keer').fill(chosen);
   await page.getByRole('button', { name: 'Account aanmaken' }).click();
 
-  await expect(page).toHaveURL(/\/login$/);
+  // Straight into the course the invitation reserved, without a form asking for the
+  // password typed twice a moment ago.
+  await expect(page).toHaveURL(new RegExp(`${ANNAS_COURSE}$`));
+  await expect(page.getByRole('heading', { name: 'EHBO voor de praktijk' })).toBeVisible();
 
-  await signIn(page, ANNA);
+  await page.getByRole('link', { name: 'Mijn cursussen' }).first().click();
   await expect(page.getByText('EHBO voor de praktijk')).toBeVisible();
   await expect(page.getByText('0 van 2 lessen, quiz na elke les')).toBeVisible();
 
@@ -224,19 +235,32 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
     await page.reload();
     await expect(page.getByText(/CERT-\d{4}-\d{6}/)).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
+
+  // A certificate is something she shows to somebody else - an employer, a client - so it
+  // opens in its own tab and her own page stays where it was.
+  const [certificate] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('link', { name: /Openen/ }).first().click(),
+  ]);
+
+  await expect(certificate).toHaveURL(/\/certificates\/CERT-\d{4}-\d{6}$/);
+  await expect(page.getByRole('heading', { name: 'Mijn certificaten' })).toBeVisible();
 });
 
 test("the second trainee reaches her own course and gets 404 on the first one's", async ({ page }) => {
-  await acceptInvitation(page, BRAM);
-  await signIn(page, BRAM);
+  await acceptInvitation(page, BRAM, new RegExp(`${BRAMS_COURSE}$`));
 
   // Her own course is there, with its own lessons, and nothing of Anna's.
-  await expect(page.getByText('Bedrijfshulpverlening op de werkvloer')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Bedrijfshulpverlening op de werkvloer' }).first(),
+  ).toBeVisible();
   await expect(page.getByText('EHBO voor de praktijk')).toHaveCount(0);
 
   const own = await page.goto(BRAMS_COURSE);
   expect(own?.status()).toBe(200);
-  await expect(page.getByRole('heading', { name: 'Bedrijfshulpverlening op de werkvloer' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Bedrijfshulpverlening op de werkvloer' }).first(),
+  ).toBeVisible();
 
   // The course page the first trainee uses answers 404, not 403: a stranger learns
   // nothing about a course that is not hers, not even that it exists.
@@ -245,8 +269,8 @@ test("the second trainee reaches her own course and gets 404 on the first one's"
 });
 
 test('the shell reads like a sentence when there is no course, and the panel says 403', async ({ page }) => {
-  await acceptInvitation(page, CARLIJN);
-  await signIn(page, CARLIJN);
+  // No seat reserved, so the list is the destination and it says what to do.
+  await acceptInvitation(page, CARLIJN, /\/mijn-cursussen$/);
 
   await expect(
     page.getByText('Je hebt nog geen cursus. Zodra je een uitnodiging accepteert, staat je cursus hier.'),
