@@ -1,47 +1,93 @@
 {{--
-    The logo cropper: browser-side cropping, with the renditions and both modes shown
-    before anything is uploaded.
+    The logo cropper: browser-side cropping, with the renditions shown before anything is
+    uploaded.
 
     Why it exists: a logo is the one brand token a visitor sees at four sizes at once -
-    the bar (48px by default), the tab (32px), a phone icon (180px) - and until now the
-    server centre-cropped whatever was uploaded, so a wide logo with the wordmark off to
-    one side lost it without anyone choosing that.
+    the bar, the tab, a mail header - and until now the server centre-cropped whatever was
+    uploaded, so a wide logo with the wordmark off to one side lost it without anyone
+    choosing that.
 
-    How it works, and why it is this small: the panel's upload field already runs
-    FilePond, which processes whatever the browser's file input reports. This script
-    listens in the capture phase on that input, keeps the chosen file from reaching
-    FilePond, and re-dispatches it as the cropped PNG once the admin is happy. No second
-    upload path, no new route, no server-side state: the panel's own upload handles the
-    file, and the server still centre-crops as a no-op for an image that is already 4:1.
+    What it does, and why it is this small: the panel's upload field already runs FilePond,
+    which processes whatever the browser's file input reports. This script listens in the
+    capture phase on that input, keeps the chosen file from reaching FilePond, and
+    re-dispatches it as the cropped PNG once the admin is happy. No second upload path, no
+    new route, no server-side state.
 
-    No colour literal anywhere: the preview panes read the draft tokens from the panel's
-    own custom properties, so what they show is what the stylesheet will render.
+    The rules that make it usable rather than only clever:
+    - zoom 10% to 400%, with the wheel, two fingers, the slider or "fit", so a logo can be
+      made smaller than the frame. Below fit the frame is filled with the *site background
+      token of the mode being previewed*, live, which is what gets saved: a small logo on a
+      coloured field looks like the field it will sit on, not like a grey rectangle.
+    - the frame is always visible: a light line inside a dark one, so it reads on a white
+      logo and on a black one, with the rule of thirds and a live pixel readout.
+    - the four renditions are drawn from the same crop, so the tab icon and the mail header
+      are previews and not promises.
+
+    No colour literal anywhere: the stage and the previews read the draft tokens scoped to
+    this element, so what they show is what the stylesheet will render.
 --}}
+@php
+    $mode = $mode ?? 'light';
+@endphp
 <div
     id="logo-cropper"
     data-crop-ratio="4"
     data-title="{{ __('panel.cropper.title') }}"
     data-help="{{ __('panel.cropper.help') }}"
-    data-zoom="{{ __('panel.cropper.zoom') }}"
+    data-zoom-hint="{{ __('panel.cropper.zoom_hint') }}"
+    data-size="{{ __('panel.cropper.size') }}"
+    data-nudge="{{ __('panel.cropper.nudge') }}"
+    data-out-zoom="{{ __('panel.cropper.out_zoom') }}"
     data-use="{{ __('panel.cropper.use') }}"
     data-cancel="{{ __('panel.cropper.cancel') }}"
     hidden
 >
+    <x-theme-tokens :tokens="$tokens" :media="false" :scope="'#logo-cropper'" />
+
     <div role="dialog" aria-modal="true" aria-label="{{ __('panel.cropper.title') }}" class="cropper-dialog">
         <p class="cropper-help"></p>
-        <div class="cropper-stage"><canvas class="cropper-canvas" width="720" height="240"></canvas></div>
-        <label class="cropper-zoom">
-            <span></span>
-            <input type="range" min="100" max="400" value="100" step="1">
-        </label>
-        <div class="cropper-previews">
-            <div class="cropper-mock" data-theme="light">
-                <img alt="" data-size="32"><img alt="" data-size="64"><img alt="" data-size="128">
+
+        <div class="cropper-layout">
+            <div class="cropper-stage">
+                <canvas class="cropper-canvas" width="960" height="600" tabindex="0" aria-label="{{ __('panel.cropper.size') }}"></canvas>
+                <p class="cropper-size" aria-live="polite"></p>
             </div>
-            <div class="cropper-mock" data-theme="dark">
-                <img alt="" data-size="32"><img alt="" data-size="64"><img alt="" data-size="128">
+
+            <div class="cropper-side">
+                <label class="cropper-zoom">
+                    <span>{{ __('panel.cropper.zoom') }}</span>
+                    <input type="range" min="10" max="400" step="1" value="100">
+                    <output class="cropper-zoom-value">100%</output>
+                </label>
+
+                <button type="button" class="cropper-fit">{{ __('panel.cropper.fit') }}</button>
+
+                <p class="cropper-hint"></p>
+                <p class="cropper-out-zoom"></p>
+
+                <h3>{{ __('panel.cropper.renditions') }}</h3>
+
+                <ul class="cropper-renditions">
+                    <li>
+                        <span>{{ __('panel.cropper.rendition_header') }}</span>
+                        <canvas data-rendition="header" width="480" height="104"></canvas>
+                    </li>
+                    <li>
+                        <span>{{ __('panel.cropper.rendition_panel') }}</span>
+                        <canvas data-rendition="panel" width="480" height="104"></canvas>
+                    </li>
+                    <li>
+                        <span>{{ __('panel.cropper.rendition_favicon') }}</span>
+                        <canvas data-rendition="favicon" width="96" height="96"></canvas>
+                    </li>
+                    <li>
+                        <span>{{ __('panel.cropper.rendition_mail') }}</span>
+                        <canvas data-rendition="mail" width="480" height="120"></canvas>
+                    </li>
+                </ul>
             </div>
         </div>
+
         <div class="cropper-actions">
             <button type="button" class="cropper-cancel"></button>
             <button type="button" class="cropper-use"></button>
@@ -50,63 +96,165 @@
 </div>
 
 <style>
-    #logo-cropper { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--gray-950) 60%, transparent); }
+    #logo-cropper { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; overflow: auto; background: color-mix(in srgb, var(--gray-950) 65%, transparent); }
     #logo-cropper[hidden] { display: none; }
-    #logo-cropper .cropper-dialog { background: var(--gray-50); color: var(--gray-950); border-radius: .75rem; padding: 1.25rem; width: min(48rem, 92vw); box-shadow: 0 1rem 3rem color-mix(in srgb, var(--gray-950) 35%, transparent); }
-    #logo-cropper .cropper-help { margin: 0 0 .75rem; font-size: .85rem; }
-    #logo-cropper .cropper-stage { background: var(--gray-200); border-radius: .5rem; overflow: hidden; cursor: grab; touch-action: none; }
-    #logo-cropper .cropper-canvas { display: block; width: 100%; height: auto; }
-    #logo-cropper .cropper-zoom { display: flex; gap: .5rem; align-items: center; margin: .75rem 0; font-size: .8rem; }
-    #logo-cropper .cropper-zoom input { flex: 1; }
-    #logo-cropper .cropper-previews { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-    #logo-cropper .cropper-mock { display: flex; gap: .75rem; align-items: center; padding: .75rem; border-radius: .5rem; border: 1px solid var(--gray-300); }
-    /* The two panes read the panel's own gray scale: one light, one dark, both from the
-       design system rather than from a hex value typed into this file. */
-    #logo-cropper .cropper-mock[data-theme='light'] { background: var(--gray-100); }
-    #logo-cropper .cropper-mock[data-theme='dark'] { background: var(--gray-900); }
-    #logo-cropper .cropper-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
+    #logo-cropper .cropper-dialog { background: var(--gray-50); color: var(--gray-950); border-radius: .75rem; padding: 1.25rem; width: min(64rem, 96vw); max-height: 94vh; overflow: auto; box-shadow: 0 1rem 3rem color-mix(in srgb, var(--gray-950) 35%, transparent); }
+    #logo-cropper .cropper-help { margin: 0 0 .75rem; font-size: .9rem; }
+    /* Two columns on a wide screen, one on a phone: the cropper is where a settings page
+       usually starts scrolling sideways. */
+    #logo-cropper .cropper-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr); gap: 1rem; align-items: start; }
+    #logo-cropper .cropper-stage { position: relative; }
+    #logo-cropper .cropper-canvas { display: block; width: 100%; height: auto; border-radius: .5rem; touch-action: none; cursor: grab; background: var(--gray-200); }
+    #logo-cropper .cropper-canvas:active { cursor: grabbing; }
+    #logo-cropper .cropper-canvas:focus-visible { outline: 3px solid var(--primary-500); outline-offset: 2px; }
+    /* Over the stage, because the stage is the canvas: a caption in the flow either
+       lands above it or is scrolled out of sight, and the readout is the thing an admin
+       looks at while dragging. */
+    #logo-cropper .cropper-size {
+        position: absolute;
+        top: .6rem;
+        left: .75rem;
+        margin: 0;
+        padding: .2rem .6rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--gray-50) 88%, transparent);
+        color: var(--gray-950);
+        font-size: .8rem;
+        font-variant-numeric: tabular-nums;
+    }
+    #logo-cropper .cropper-side { display: grid; gap: .5rem; font-size: .85rem; }
+    #logo-cropper .cropper-zoom { display: flex; gap: .5rem; align-items: center; }
+    #logo-cropper .cropper-zoom input { flex: 1; min-width: 0; }
+    #logo-cropper .cropper-zoom-value { min-width: 3.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+    #logo-cropper .cropper-fit { justify-self: start; border-radius: .375rem; padding: .35rem .7rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--gray-400); background: transparent; }
+    #logo-cropper .cropper-hint, #logo-cropper .cropper-out-zoom { margin: 0; opacity: .8; }
+    #logo-cropper h3 { margin: .5rem 0 0; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; opacity: .75; }
+    #logo-cropper .cropper-renditions { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+    #logo-cropper .cropper-renditions li { display: grid; gap: .2rem; }
+    #logo-cropper .cropper-renditions span { font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
+    #logo-cropper .cropper-renditions canvas { max-width: 100%; height: auto; border: 1px solid var(--gray-300); border-radius: .35rem; }
+    #logo-cropper .cropper-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
     #logo-cropper .cropper-actions button { border-radius: .375rem; padding: .5rem .9rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--gray-400); background: transparent; }
-    #logo-cropper .cropper-use { background: var(--primary-600); border-color: var(--primary-600); color: var(--gray-50); font-weight: 600; }
+    /* The actions rule carries an element in its selector, so this one repeats it: the
+       primary button was white text on a transparent background until it did. */
+    #logo-cropper .cropper-actions .cropper-use { background: var(--primary-600); border-color: var(--primary-600); color: var(--gray-50); font-weight: 600; }
+    @media (max-width: 50rem) {
+        #logo-cropper .cropper-layout { grid-template-columns: 1fr; }
+        #logo-cropper .cropper-renditions { grid-template-columns: 1fr 1fr; }
+    }
 </style>
 
 <script>
     (() => {
-        const root = document.getElementById('logo-cropper');
+        // Bound more than once on purpose: a Livewire render can swap this subtree for a
+        // fresh copy, and the marker on the root element is what keeps a second pass from
+        // binding the same element twice. A stale pass cannot act either - every document
+        // handler below checks that its root is still in the document.
+        const boot = () => {
+            const root = document.getElementById('logo-cropper');
 
-        if (!root || root.dataset.bound === 'yes') {
-            return;
-        }
+            if (!root || root.dataset.bound === 'yes') {
+                return;
+            }
 
-        root.dataset.bound = 'yes';
+            root.dataset.bound = 'yes';
 
         const ratio = Number(root.dataset.cropRatio) || 4;
         const dialog = root.querySelector('.cropper-dialog');
         const canvas = root.querySelector('.cropper-canvas');
         const context = canvas.getContext('2d');
-        const zoom = root.querySelector('input[type=range]');
         const stage = root.querySelector('.cropper-stage');
-        const mocks = [...root.querySelectorAll('.cropper-mock img')];
+        const zoomInput = root.querySelector('input[type=range]');
+        const zoomValue = root.querySelector('.cropper-zoom-value');
+        const sizeOut = root.querySelector('.cropper-size');
+        const renditions = [...root.querySelectorAll('canvas[data-rendition]')];
         const out = document.createElement('canvas');
 
+        // The frame the renditions are stored at, with room around it to show what an
+        // out-zoomed logo will actually sit on.
+        const margin = 40;
+
         let image = null;
-        let scale = 1;
+        let baseScale = 1;      // the scale at which the image exactly fills the frame
+        let zoom = 100;         // percent of that scale, 10 to 400
         let offsetX = 0;
         let offsetY = 0;
         let target = null;
-        let dragging = null;
         let bypass = false;
+        let dragging = null;
+        let pointers = new Map();
+        let pinch = null;
 
         root.querySelector('.cropper-help').textContent = root.dataset.help;
+        root.querySelector('.cropper-hint').textContent = root.dataset.nudge;
+        root.querySelector('.cropper-out-zoom').textContent = root.dataset.outZoom;
         root.querySelector('.cropper-use').textContent = root.dataset.use;
         root.querySelector('.cropper-cancel').textContent = root.dataset.cancel;
-        root.querySelector('.cropper-zoom span').textContent = root.dataset.zoom;
 
-        const cropBox = () => {
-            // The visible crop window: the canvas, at the ratio the renditions are
-            // stored at, so what is inside it is exactly what will be kept.
-            const height = Math.round(canvas.width / ratio);
+        // Every colour in the stage and the previews is a draft token, read from this
+        // element: a colour the admin changed but has not saved is the colour shown.
+        const token = (name, fallback) => {
+            const value = getComputedStyle(root).getPropertyValue(name).trim();
 
-            return { x: 0, y: Math.round((canvas.height - height) / 2), width: canvas.width, height };
+            return value === '' ? fallback : value;
+        };
+
+        const frame = () => {
+            const width = canvas.width - margin * 2;
+            const height = Math.round(width / ratio);
+
+            return { x: margin, y: Math.round((canvas.height - height) / 2), width, height };
+        };
+
+        const scale = () => baseScale * (zoom / 100);
+
+        const setZoom = (value, atX, atY) => {
+            if (!image) {
+                return;
+            }
+
+            const box = frame();
+            const ax = atX ?? box.x + box.width / 2;
+            const ay = atY ?? box.y + box.height / 2;
+            // The point under the cursor stays under the cursor: zooming that jumps is a
+            // cropper an admin fights instead of uses.
+            const fixedX = (ax - offsetX) / scale();
+            const fixedY = (ay - offsetY) / scale();
+
+            zoom = Math.min(400, Math.max(10, value));
+            zoomInput.value = String(Math.round(zoom));
+            zoomValue.textContent = Math.round(zoom) + '%';
+            offsetX = ax - fixedX * scale();
+            offsetY = ay - fixedY * scale();
+
+            render();
+        };
+
+        // "Fit": 100% is the scale at which the image covers the frame, which is where a
+        // logo starts and where "passend maken" returns it to.
+        const fit = () => {
+            if (!image) {
+                return;
+            }
+
+            const box = frame();
+            baseScale = Math.max(box.width / image.width, box.height / image.height);
+            zoom = 100;
+            zoomInput.value = '100';
+            zoomValue.textContent = '100%';
+            offsetX = box.x + (box.width - image.width * scale()) / 2;
+            offsetY = box.y + (box.height - image.height * scale()) / 2;
+            render();
+        };
+
+        const readout = () => {
+            const box = frame();
+            const imageWidth = image.width * scale();
+            const imageHeight = image.height * scale();
+            const width = Math.max(0, Math.round((Math.min(box.x + box.width, offsetX + imageWidth) - Math.max(box.x, offsetX)) / scale()));
+            const height = Math.max(0, Math.round((Math.min(box.y + box.height, offsetY + imageHeight) - Math.max(box.y, offsetY)) / scale()));
+
+            sizeOut.textContent = `${root.dataset.size}: ${width} × ${height} px (${ratio}:1)`;
         };
 
         const render = () => {
@@ -114,79 +262,198 @@
                 return;
             }
 
-            context.clearRect(0, 0, canvas.width, canvas.height);
-            const width = image.width * scale;
-            const height = image.height * scale;
-            context.drawImage(image, offsetX, offsetY, width, height);
+            const box = frame();
+            const background = token('--vakproef-bg', 'transparent');
+            const chrome = token('--gray-200', 'transparent');
+            const dark = token('--gray-950', 'transparent');
+            const light = token('--gray-50', 'transparent');
 
-            // Everything outside the crop window is dimmed rather than hidden: an admin
-            // pulling a wordmark into frame needs to see what they are cutting off.
-            const box = cropBox();
-            const dim = getComputedStyle(document.documentElement).getPropertyValue('--gray-50') || 'transparent';
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.fillStyle = chrome;
+            context.fillRect(0, 0, canvas.width, canvas.height);
+
+            // The frame, and what the crop keeps: out-zoomed, the space around a smaller
+            // logo is the site background, which is exactly what gets saved.
             context.save();
-            context.globalAlpha = 0.65;
-            context.fillStyle = dim;
+            context.beginPath();
+            context.rect(box.x, box.y, box.width, box.height);
+            context.clip();
+            context.fillStyle = background;
+            context.fillRect(box.x, box.y, box.width, box.height);
+            context.drawImage(image, offsetX, offsetY, image.width * scale(), image.height * scale());
+            context.restore();
+
+            // Everything outside the frame is dimmed in the panel's own grey: a colour
+            // that collides with the image is a colour that hides its edge.
+            context.save();
+            context.globalAlpha = 0.55;
+            context.fillStyle = dark;
             context.fillRect(0, 0, canvas.width, box.y);
             context.fillRect(0, box.y + box.height, canvas.width, canvas.height - box.y - box.height);
+            context.fillRect(0, box.y, box.x, box.height);
+            context.fillRect(box.x + box.width, box.y, canvas.width - box.x - box.width, box.height);
             context.restore();
-            context.strokeStyle = dim;
-            context.lineWidth = 2;
-            context.strokeRect(box.x + 1, box.y + 1, box.width - 2, box.height - 2);
 
+            // Rule of thirds, drawn twice so it reads on a white logo and on a black one.
+            context.save();
+            for (let step = 1; step <= 2; step += 1) {
+                const x = box.x + (box.width * step) / 3;
+                const y = box.y + (box.height * step) / 3;
+
+                context.globalAlpha = 0.35;
+                context.strokeStyle = dark;
+                context.lineWidth = 3;
+                context.beginPath();
+                context.moveTo(x, box.y);
+                context.lineTo(x, box.y + box.height);
+                context.moveTo(box.x, y);
+                context.lineTo(box.x + box.width, y);
+                context.stroke();
+
+                context.globalAlpha = 0.85;
+                context.strokeStyle = light;
+                context.lineWidth = 1;
+                context.stroke();
+            }
+            context.restore();
+
+            // The frame itself: a light line inside a dark one, in both light and dark
+            // chrome, so it is never a grey line on a grey stage.
+            context.save();
+            context.strokeStyle = dark;
+            context.lineWidth = 3;
+            context.strokeRect(box.x + 1.5, box.y + 1.5, box.width - 3, box.height - 3);
+            context.strokeStyle = light;
+            context.lineWidth = 1;
+            context.strokeRect(box.x + 3.5, box.y + 3.5, box.width - 7, box.height - 7);
+            context.restore();
+
+            readout();
             preview();
         };
 
-        const croppedCanvas = () => {
-            const box = cropBox();
-            const sourceX = Math.max(0, (box.x - offsetX) / scale);
-            const sourceY = Math.max(0, (box.y - offsetY) / scale);
-            const sourceWidth = Math.min(image.width - sourceX, box.width / scale);
-            const sourceHeight = Math.min(image.height - sourceY, box.height / scale);
+        /**
+         * The crop, drawn at the size and place a rendition will use. The source rectangle
+         * is the frame in canvas pixels; a frame that reaches past the image draws the
+         * background behind it, which is the out-zoom case.
+         */
+        const drawCrop = (ctx, x, y, width, height, background) => {
+            const box = frame();
 
+            if (background !== null) {
+                ctx.fillStyle = background;
+                ctx.fillRect(x, y, width, height);
+            }
+
+            if (!image) {
+                return;
+            }
+
+            ctx.drawImage(
+                image,
+                box.x - offsetX,
+                box.y - offsetY,
+                box.width,
+                box.height,
+                x,
+                y,
+                width,
+                height,
+            );
+        };
+
+        const preview = () => {
+            const surface = token('--vakproef-surface', 'transparent');
+            const border = token('--vakproef-border', 'transparent');
+            const primary = token('--vakproef-primary', 'transparent');
+            const chrome = token('--gray-100', 'transparent');
+            const logoHeight = Number.parseFloat(token('--vakproef-logo-height', '48')) || 48;
+
+            renditions.forEach((element) => {
+                const kind = element.dataset.rendition;
+                const width = element.width;
+                const height = element.height;
+                const ctx = element.getContext('2d');
+
+                ctx.clearRect(0, 0, width, height);
+
+                if (kind === 'favicon') {
+                    // A square of the brand colour with the logo contained in it: the
+                    // server writes exactly this, so the preview is the rendition.
+                    ctx.fillStyle = primary;
+                    ctx.fillRect(0, 0, width, height);
+                    const innerWidth = width;
+                    const innerHeight = Math.round(width / ratio);
+                    drawCrop(ctx, 0, Math.round((height - innerHeight) / 2), innerWidth, innerHeight, primary);
+
+                    return;
+                }
+
+                ctx.fillStyle = kind === 'panel' ? chrome : surface;
+                ctx.fillRect(0, 0, width, height);
+
+                if (kind !== 'panel') {
+                    ctx.fillStyle = border;
+                    ctx.fillRect(0, height - 2, width, 2);
+                }
+
+                const logoPixelHeight = Math.min(logoHeight * 1.4, height - 24);
+                const logoPixelWidth = logoPixelHeight * ratio;
+
+                drawCrop(
+                    ctx,
+                    16,
+                    Math.round((height - logoPixelHeight) / 2),
+                    logoPixelWidth,
+                    logoPixelHeight,
+                    null,
+                );
+            });
+        };
+
+        const cropped = () => {
             // The largest rendition is 180px high; four times that is plenty for a retina
             // bar and keeps the upload small.
             out.width = 720;
             out.height = Math.round(720 / ratio);
-            const target = out.getContext('2d');
-            target.clearRect(0, 0, out.width, out.height);
-            target.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, out.width, out.height);
+            drawCrop(out.getContext('2d'), 0, 0, out.width, out.height, token('--vakproef-bg', 'transparent'));
 
             return out;
         };
 
-        const preview = () => {
-            const cropped = croppedCanvas();
+        const pointInCanvas = (event) => {
+            const rectangle = canvas.getBoundingClientRect();
 
-            mocks.forEach((mock) => {
-                const height = Number(mock.dataset.size);
-                const small = document.createElement('canvas');
-                small.width = Math.round(height * ratio);
-                small.height = height;
-                small.getContext('2d').drawImage(cropped, 0, 0, small.width, small.height);
-                mock.src = small.toDataURL('image/png');
-                mock.style.height = height + 'px';
-            });
+            return {
+                x: (event.clientX - rectangle.left) * (canvas.width / rectangle.width),
+                y: (event.clientY - rectangle.top) * (canvas.height / rectangle.height),
+            };
         };
 
         const open = (file) => {
             const reader = new FileReader();
+
+            // Shown before the image decodes: a dialog that appears only once a decode
+            // finished is a dialog the admin waits for after picking a file.
+            root.hidden = false;
+            canvas.focus();
 
             reader.onload = () => {
                 const loaded = new Image();
 
                 loaded.onload = () => {
                     image = loaded;
-                    scale = Math.max(canvas.width / loaded.width, cropBox().height / loaded.height);
-                    offsetX = (canvas.width - loaded.width * scale) / 2;
-                    offsetY = cropBox().y + (cropBox().height - loaded.height * scale) / 2;
-                    zoom.value = '100';
-                    render();
-                    root.hidden = false;
-                    root.querySelector('.cropper-use').focus();
+                    fit();
                 };
+
+                // A file the browser cannot decode (a renamed PDF, a broken download) goes
+                // back to the field untouched rather than leaving an empty frame.
+                loaded.onerror = close;
 
                 loaded.src = String(reader.result);
             };
+
+            reader.onerror = close;
 
             reader.readAsDataURL(file);
         };
@@ -194,6 +461,9 @@
         const close = () => {
             root.hidden = true;
             image = null;
+            pointers = new Map();
+            dragging = null;
+            pinch = null;
 
             if (target) {
                 target.value = '';
@@ -219,7 +489,7 @@
         document.addEventListener('change', (event) => {
             const input = event.target;
 
-            if (bypass || !(input instanceof HTMLInputElement) || input.type !== 'file' || !input.closest('.fi-fo-file-upload')) {
+            if (!root.isConnected || bypass || !(input instanceof HTMLInputElement) || input.type !== 'file' || !input.closest('.fi-fo-file-upload')) {
                 return;
             }
 
@@ -237,7 +507,7 @@
 
         root.querySelector('.cropper-cancel').addEventListener('click', close);
         root.querySelector('.cropper-use').addEventListener('click', () => {
-            croppedCanvas().toBlob((blob) => {
+            cropped().toBlob((blob) => {
                 if (blob) {
                     upload(new File([blob], 'logo.png', { type: 'image/png' }));
                 }
@@ -246,27 +516,62 @@
             }, 'image/png');
         });
 
-        zoom.addEventListener('input', () => {
+        root.querySelector('.cropper-fit').addEventListener('click', fit);
+        zoomInput.addEventListener('input', () => setZoom(Number(zoomInput.value)));
+
+        // The wheel zooms instead of scrolling the dialog: a cropper that scrolls away
+        // under the pointer is the one thing a zooming admin will not forgive.
+        stage.addEventListener('wheel', (event) => {
             if (!image) {
                 return;
             }
 
-            const box = cropBox();
-            const centreX = (box.x + box.width / 2 - offsetX) / scale;
-            const centreY = (box.y + box.height / 2 - offsetY) / scale;
-            const base = Math.max(canvas.width / image.width, box.height / image.height);
-            scale = base * (Number(zoom.value) / 100);
-            offsetX = box.x + box.width / 2 - centreX * scale;
-            offsetY = box.y + box.height / 2 - centreY * scale;
-            render();
-        });
+            event.preventDefault();
+            const point = pointInCanvas(event);
+
+            setZoom(zoom * (event.deltaY < 0 ? 1.12 : 1 / 1.12), point.x, point.y);
+        }, { passive: false });
 
         stage.addEventListener('pointerdown', (event) => {
-            dragging = { x: event.clientX, y: event.clientY, offsetX, offsetY };
+            if (!image) {
+                return;
+            }
+
+            pointers.set(event.pointerId, pointInCanvas(event));
             stage.setPointerCapture(event.pointerId);
+
+            if (pointers.size === 2) {
+                const [first, second] = [...pointers.values()];
+                pinch = {
+                    distance: Math.hypot(first.x - second.x, first.y - second.y),
+                    zoom,
+                };
+                dragging = null;
+
+                return;
+            }
+
+            dragging = { x: event.clientX, y: event.clientY, offsetX, offsetY };
         });
 
         stage.addEventListener('pointermove', (event) => {
+            if (!image || !pointers.has(event.pointerId)) {
+                return;
+            }
+
+            pointers.set(event.pointerId, pointInCanvas(event));
+
+            if (pointers.size === 2 && pinch !== null) {
+                const [first, second] = [...pointers.values()];
+                const distance = Math.hypot(first.x - second.x, first.y - second.y);
+
+                if (pinch.distance > 0) {
+                    setZoom((pinch.zoom * distance) / pinch.distance, (first.x + second.x) / 2, (first.y + second.y) / 2);
+                }
+
+                return;
+            }
+
             if (!dragging) {
                 return;
             }
@@ -277,8 +582,43 @@
             render();
         });
 
-        stage.addEventListener('pointerup', () => { dragging = null; });
-        stage.addEventListener('pointercancel', () => { dragging = null; });
+        const release = (event) => {
+            pointers.delete(event.pointerId);
+            dragging = null;
+
+            if (pointers.size < 2) {
+                pinch = null;
+            }
+        };
+
+        stage.addEventListener('pointerup', release);
+        stage.addEventListener('pointercancel', release);
+
+        // Arrow keys nudge by one pixel, with shift for ten: a wordmark that has to sit
+        // exactly on the grid is a job for the keyboard, not for a steady hand.
+        root.addEventListener('keydown', (event) => {
+            if (root.hidden || event.target === zoomInput || !image) {
+                return;
+            }
+
+            const step = event.shiftKey ? 10 : 1;
+            const moves = {
+                ArrowLeft: [-step, 0],
+                ArrowRight: [step, 0],
+                ArrowUp: [0, -step],
+                ArrowDown: [0, step],
+            };
+            const move = moves[event.key];
+
+            if (!move) {
+                return;
+            }
+
+            event.preventDefault();
+            offsetX += move[0];
+            offsetY += move[1];
+            render();
+        });
 
         // "Crop the current logo": the stored logo comes through the same route the pages
         // use, same origin, so the canvas is not tainted and nothing has to be re-uploaded
@@ -286,7 +626,7 @@
         document.addEventListener('click', async (event) => {
             const button = event.target instanceof Element ? event.target.closest('[data-logo-cropper-current]') : null;
 
-            if (!button) {
+            if (!button || !root.isConnected) {
                 return;
             }
 
@@ -303,9 +643,14 @@
         });
 
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && !root.hidden) {
+            if (root.isConnected && event.key === 'Escape' && !root.hidden) {
                 close();
             }
         });
+        };
+
+        boot();
+        document.addEventListener('DOMContentLoaded', boot);
+        document.addEventListener('livewire:navigated', boot);
     })();
 </script>

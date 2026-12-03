@@ -96,8 +96,8 @@
         border: 1px solid var(--vakproef-border);
         background: var(--vakproef-surface);
         border-radius: var(--vakproef-radius);
-        padding: 1.25rem 1.5rem;
-        margin-bottom: 1rem;
+        padding: var(--vakproef-density-row) 1.5rem;
+        margin-bottom: var(--vakproef-density-section);
     }
 
     .vp .card h2 a { text-decoration: none; }
@@ -106,7 +106,9 @@
     .vp .empty { padding: 2rem 1.5rem; border: 1px dashed var(--vakproef-border); border-radius: var(--vakproef-radius); color: var(--vakproef-muted); }
 
     .vp ol.lessons { list-style: none; margin: 0; padding: 0; }
-    .vp ol.lessons li { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem 0; border-top: 1px solid var(--vakproef-border); }
+    /* The density token, spent: a row's padding and the gap between two sections. Three
+       densities are three pages, not three stored strings. */
+    .vp ol.lessons li { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: var(--vakproef-density-row) 0; border-top: 1px solid var(--vakproef-border); }
     .vp ol.lessons li:first-child { border-top: 0; }
     .vp .lesson-title { font-weight: 600; }
 
@@ -155,6 +157,11 @@
     .vp .alert.error, .vp .danger { border-left-color: var(--vakproef-danger); }
     .vp .alert.error { color: var(--vakproef-danger); }
 
+    /* The third tone: a warning is neither a success nor an error, and painting it red
+       teaches an admin to ignore red. */
+    .vp .alert.warning { border-left-color: var(--vakproef-warning); }
+    .vp .alert.warning strong { color: var(--vakproef-warning); }
+
     .vp .label { margin: 1.5rem 0 .25rem; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--vakproef-muted); }
     .vp .number { margin: 1.5rem 0 0; font-family: ui-monospace, "SFMono-Regular", monospace; font-size: 1.1rem; letter-spacing: .08em; }
 
@@ -191,7 +198,8 @@
     margin: 0;
 }
 
-.vp .landing-block { margin-top: 2.25rem; }
+.vp .landing-block { margin-top: var(--vakproef-density-section); }
+.vp .steps li::marker { color: var(--vakproef-secondary); font-weight: 600; }
     .vp .landing-block h2 { margin: 0 0 .5rem; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; color: var(--vakproef-muted); }
     .vp .course-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
     .vp .course-list li { padding: .75rem 1rem; border: 1px solid var(--vakproef-border); border-radius: calc(var(--vakproef-radius) / 2); background: var(--vakproef-surface); }
@@ -302,6 +310,80 @@
         grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
     }
 
+    /* Tokens that had no shape of their own until the specimen needed one to point at:
+       a badge (a state, not a button) and a small table (rows a person reads down). */
+    .vp .badge {
+        display: inline-block;
+        padding: .15rem .55rem;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        font-size: .78rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+
+    .vp .badge--success { color: var(--vakproef-success); background: var(--vakproef-surface); }
+    .vp .badge--warning { color: var(--vakproef-warning); background: var(--vakproef-surface); }
+    .vp .badge--danger { color: var(--vakproef-danger); background: var(--vakproef-surface); }
+    .vp .badge--secondary { color: var(--vakproef-secondary); background: var(--vakproef-surface); }
+
+    .vp table.specimen-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid var(--vakproef-border);
+        border-radius: var(--vakproef-radius);
+        font-size: .95rem;
+    }
+
+    .vp table.specimen-table caption { margin-bottom: .35rem; text-align: left; }
+    .vp table.specimen-table th, .vp table.specimen-table td { padding: var(--vakproef-density-row) .85rem; text-align: left; border-bottom: 1px solid var(--vakproef-border); }
+    .vp table.specimen-table th { font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; color: var(--vakproef-muted); }
+    .vp table.specimen-table tbody tr:nth-child(even) { background: var(--vakproef-bg); }
+    .vp table.specimen-table tbody tr:nth-child(odd) { background: var(--vakproef-surface); }
+    .vp table.specimen-table tbody tr:last-child td { border-bottom: 0; }
+
+    /* The specimen sheet: the page an admin reads to learn which token is which. It uses
+       the shell's own classes and the shell's own tokens; nothing here is a colour. */
+    .vp .specimen { padding-top: 2rem; }
+    .vp .specimen-section { margin-top: var(--vakproef-density-section); }
+    .vp .specimen-section:first-of-type { margin-top: 0; }
+    .vp .specimen-heading { margin: 0 0 .15rem; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; color: var(--vakproef-muted); }
+    .vp .specimen-shows { margin: 0 0 .75rem; font-size: .85rem; color: var(--vakproef-muted); }
+    .vp .specimen-swatches { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+    /* Named areas, not four children in three columns: the "where" sentence belongs
+       under the name and the value, not in the chip's column on the next row. */
+    .vp .specimen-swatch {
+        display: grid;
+        grid-template-columns: 2.25rem minmax(6rem, 9rem) 1fr;
+        grid-template-areas: 'chip name value' 'chip where where';
+        gap: .2rem .75rem;
+        align-items: center;
+        padding: .45rem 0;
+        border-bottom: 1px solid var(--vakproef-border);
+    }
+    .vp .specimen-chip { grid-area: chip; width: 2.25rem; height: 1.5rem; border-radius: calc(var(--vakproef-radius) / 2); border: 1px solid var(--vakproef-border); display: block; }
+    .vp .specimen-chip--primary { background: var(--vakproef-primary); }
+    .vp .specimen-chip--secondary { background: var(--vakproef-secondary); }
+    .vp .specimen-chip--accent { background: var(--vakproef-accent); }
+    .vp .specimen-chip--success { background: var(--vakproef-success); }
+    .vp .specimen-chip--warning { background: var(--vakproef-warning); }
+    .vp .specimen-chip--danger { background: var(--vakproef-danger); }
+    .vp .specimen-chip--on-primary { background: var(--vakproef-primary); color: var(--vakproef-on-primary); font-size: .7rem; font-weight: 700; line-height: 1.5rem; text-align: center; }
+    .vp .specimen-chip--on-primary::after { content: 'Aa'; }
+    .vp .specimen-chip--bg { background: var(--vakproef-bg); }
+    .vp .specimen-chip--surface { background: var(--vakproef-surface); }
+    .vp .specimen-chip--text { background: var(--vakproef-text); }
+    .vp .specimen-chip--muted { background: var(--vakproef-muted); }
+    .vp .specimen-chip--border { background: var(--vakproef-border); }
+    .vp .specimen-name { grid-area: name; font-weight: 600; }
+    .vp .specimen-value { grid-area: value; justify-self: end; font-family: ui-monospace, "SFMono-Regular", monospace; font-size: .85rem; color: var(--vakproef-muted); }
+    .vp .specimen-where { grid-area: where; font-size: .88rem; color: var(--vakproef-muted); }
+    .vp .specimen-badges { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+    .vp .specimen-type-display { margin: 0 0 .5rem; font-size: 1.6rem; letter-spacing: -.01em; }
+    /* The focus ring, shown without asking the admin to tab into it. */
+    .vp .specimen-focus input { outline: 3px solid var(--vakproef-accent); outline-offset: 2px; }
+
     .vp .card.current { border-color: var(--vakproef-primary); }
     .vp .card-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
     .vp .card-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; justify-content: space-between; }
@@ -335,7 +417,13 @@
         .vp main { padding: 1.5rem 1rem 3rem; }
         .vp h1 { font-size: 1.65rem; }
         .vp .lede { font-size: 1rem; }
-        .vp .card { padding: 1rem; }
+        .vp .card { padding: var(--vakproef-density-row) 1rem; }
+        .vp .specimen-swatch {
+            grid-template-columns: 2.25rem 1fr;
+            grid-template-areas: 'chip name' 'chip value' 'where where';
+        }
+
+        .vp .specimen-value { justify-self: start; }
         .vp .grid { grid-template-columns: 1fr; }
         .vp .actions, .vp .card-actions { gap: .5rem; }
         .vp .actions .button, .vp .quiz-submit .button { width: 100%; }
