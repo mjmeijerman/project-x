@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'title' => 'Learners',
+    'title' => 'Enrollments',
     'course_fallback' => 'Course without a title',
     'lesson_fallback' => 'Lesson :position',
     'completed' => [
