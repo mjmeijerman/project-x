@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 use Vakproef\Enrollment\Domain\LearnerName;
+use Vakproef\Shared\Domain\Clock;
 use Vakproef\Shared\Domain\Id;
 
 /*
@@ -76,6 +77,25 @@ function learnerName(string $name = 'Anna de Vries'): LearnerName
 function at(string $moment): DateTimeImmutable
 {
     return new DateTimeImmutable($moment, new DateTimeZone('UTC'));
+}
+
+/**
+ * Stops time for the rest of the test, so a fact written by a command carries the
+ * timestamp the test says and not whatever second the suite happens to run in.
+ */
+function frozenClock(string $moment = '2026-01-01 09:00:00'): void
+{
+    $frozen = at($moment);
+
+    app()->instance(Clock::class, new class($frozen) implements Clock
+    {
+        public function __construct(private readonly DateTimeImmutable $moment) {}
+
+        public function now(): DateTimeImmutable
+        {
+            return $this->moment;
+        }
+    });
 }
 
 /**
@@ -254,7 +274,7 @@ function anInvitedTrainee(
  */
 function emptySharedSchema(): void
 {
-    foreach (['translations', 'admin_users', 'appearance', 'shared_outbox_messages'] as $table) {
+    foreach (['features', 'translations', 'admin_users', 'appearance', 'shared_outbox_messages'] as $table) {
         DB::connection('shared')->table($table)->delete();
     }
 }

@@ -28,7 +28,7 @@ final readonly class OutboxRelay
         $published = 0;
 
         /** @var OutboxMessageRecord $message */
-        foreach (OutboxMessageRecord::query()->where('status', OutboxMessageRecord::PENDING)->orderBy('occurred_at')->limit($limit)->get() as $message) {
+        foreach (OutboxMessageRecord::query()->where('status', OutboxMessageRecord::PENDING)->orderBy('sequence')->limit($limit)->get() as $message) {
             $event = new RehydratedEvent(
                 Id::fromString($message->event_id),
                 new \DateTimeImmutable($message->occurred_at),

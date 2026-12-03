@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property string $event_id
  * @property string $event_name
+ * @property int $sequence
  * @property array<string, mixed> $payload
  * @property string $occurred_at
  * @property string|null $correlation_id

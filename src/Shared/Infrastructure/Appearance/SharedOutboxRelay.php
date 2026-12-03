@@ -29,7 +29,7 @@ final readonly class SharedOutboxRelay
         $published = 0;
 
         /** @var SharedOutboxMessageRecord $message */
-        foreach (SharedOutboxMessageRecord::query()->where('status', SharedOutboxMessageRecord::PENDING)->orderBy('occurred_at')->limit($limit)->get() as $message) {
+        foreach (SharedOutboxMessageRecord::query()->where('status', SharedOutboxMessageRecord::PENDING)->orderBy('sequence')->limit($limit)->get() as $message) {
             $event = new RehydratedEvent(
                 Id::fromString($message->event_id),
                 new \DateTimeImmutable($message->occurred_at),

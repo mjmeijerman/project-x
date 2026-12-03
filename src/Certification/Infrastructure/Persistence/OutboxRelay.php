@@ -30,7 +30,7 @@ final readonly class OutboxRelay
         $published = 0;
 
         /** @var OutboxMessageRecord $message */
-        foreach (OutboxMessageRecord::query()->where('status', OutboxMessageRecord::PENDING)->orderBy('occurred_at')->limit($limit)->get() as $message) {
+        foreach (OutboxMessageRecord::query()->where('status', OutboxMessageRecord::PENDING)->orderBy('sequence')->limit($limit)->get() as $message) {
             $this->publish($message);
 
             $published++;
