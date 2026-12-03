@@ -139,3 +139,50 @@ The order matters for one flow only: the enrollment relay dispatches
 `enrollment.enrollment_completed`, and the Certification listener issues the certificate
 in the same run. The certification relay then publishes `certification.certificate_issued`
 for whoever needs it later.
+
+## Accounts, invitations and password links
+
+An account is not a bounded context: a trainee belongs to the Trainee context, an admin
+is a row on the shared connection, and both sign in through their own guard
+(`config/auth.php`). The two rows below are the only events those paths add, and the
+reason they exist at all is that "when was this account invited" and "when was this
+password last set" are questions an operator asks after a support call.
+
+### Facts (recorded in the transaction that owns the row)
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `trainee.seat_granted` | Trainee | Enrollment — `Application/Listener/EnrollLearnerOnTraineeInvited`: a second course for an account that already exists, with no new invitation | `trainee_id`, `name`, `course_id`, `enrollment_id`, `occurred_at` | 1 |
+| `admin.admin_invited` | Shared (panel) | none yet — it is the audit trail of who invited whom | `admin_id`, `name`, `email`, `expires_at`, `occurred_at` | 1 |
+| `admin.admin_password_set` | Shared (panel and the reset page) | none — the fact that a link was answered | `admin_id`, `occurred_at` | 1 |
+| `trainee.password_reset` | Trainee | none — the fact that a learner chose a new password | `trainee_id`, `occurred_at` | 1 |
+
+### Intents (in-request only)
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `admin.admin_invitation_requested` | The panel's "Nieuwe beheerder" action | `Shared/Application/Listener/InviteAdminOnAdminInvitationRequested` | `admin_id`, `name`, `email`, `occurred_at` | 1 |
+| `admin.admin_password_set_requested` | The set-password page and the reset page | `Shared/Application/Listener/SetAdminPasswordOnAdminPasswordSetRequested` | `admin_id`, `occurred_at` | 1 |
+| `trainee.password_reset_requested` | The reset page | `Trainee/Application/Listener/ResetTraineePasswordOnTraineePasswordResetRequested` | `trainee_id`, `occurred_at` | 1 |
+
+The two `password_set` intents carry the **hash** and never the password: the plaintext
+exists in the form post and in the hasher, and in nothing that is written down. The
+token is not in any event either — the page that follows the link verifies it, consumes
+it, and dispatches the intent for the account it names, so a replayed outbox row cannot
+change a password twice.
+
+## Impersonation
+
+An admin who looks through a learner's eyes leaves three rows, not one: the request, the
+start and the end. The start is written before the redirect into the learner shell, so a
+session that was borrowed is a fact in the outbox and not just a session variable.
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `admin.admin_impersonation_requested` | The panel's "Inloggen als" action, and the logout of a borrowed session | `Shared/Application/Listener/RecordImpersonationOnAdminImpersonationRequested` | `admin_id`, `trainee_id`, `stopping`, `occurred_at` | 1 |
+| `admin.impersonation_started` | `Shared/Application/Command/RecordImpersonationHandler` | none yet | `admin_id`, `trainee_id`, `occurred_at` | 1 |
+| `admin.impersonation_stopped` | `Shared/Application/Command/RecordImpersonationHandler` | none yet | `admin_id`, `trainee_id`, `occurred_at` | 1 |
+
+The ids are strings: a panel account has an auto-increment key and a learner has a UUID,
+so the shared `Id` value object cannot carry both. Neither the session id nor the learner's
+password is in any payload.
