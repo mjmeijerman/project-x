@@ -15,15 +15,19 @@ use Vakproef\Trainee\Application\Command\InviteTrainee;
 use Vakproef\Trainee\Application\Command\InviteTraineeHandler;
 use Vakproef\Trainee\Application\Command\ResendInvitation;
 use Vakproef\Trainee\Application\Command\ResendInvitationHandler;
+use Vakproef\Trainee\Application\Command\ResetTraineePassword;
+use Vakproef\Trainee\Application\Command\ResetTraineePasswordHandler;
 use Vakproef\Trainee\Application\InvitationMailer;
 use Vakproef\Trainee\Application\Listener\AcceptInvitationOnInvitationAcceptanceRequested;
 use Vakproef\Trainee\Application\Listener\InviteTraineeOnTraineeInvitationRequested;
 use Vakproef\Trainee\Application\Listener\ResendInvitationOnInvitationResendRequested;
+use Vakproef\Trainee\Application\Listener\ResetTraineePasswordOnTraineePasswordResetRequested;
 use Vakproef\Trainee\Application\PasswordHasher;
 use Vakproef\Trainee\Application\Query\FindInvitation;
 use Vakproef\Trainee\Domain\Event\InvitationAcceptanceRequested;
 use Vakproef\Trainee\Domain\Event\InvitationResendRequested;
 use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
+use Vakproef\Trainee\Domain\Event\TraineePasswordResetRequested;
 use Vakproef\Trainee\Domain\TraineeRepository;
 use Vakproef\Trainee\Infrastructure\Console\RelayOutboxCommand;
 use Vakproef\Trainee\Infrastructure\Mail\LaravelInvitationMailer;
@@ -49,6 +53,7 @@ final class TraineeServiceProvider extends ServiceProvider
             $registry->register(InviteTrainee::class, InviteTraineeHandler::class);
             $registry->register(AcceptInvitation::class, AcceptInvitationHandler::class);
             $registry->register(ResendInvitation::class, ResendInvitationHandler::class);
+            $registry->register(ResetTraineePassword::class, ResetTraineePasswordHandler::class);
         });
 
         $this->app->when(InviteTraineeHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
@@ -57,6 +62,8 @@ final class TraineeServiceProvider extends ServiceProvider
         $this->app->when(AcceptInvitationHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
         $this->app->when(ResendInvitationHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
         $this->app->when(ResendInvitationHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
+        $this->app->when(ResetTraineePasswordHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
+        $this->app->when(ResetTraineePasswordHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
 
         $this->app->bind(TraineeRepository::class, EloquentTraineeRepository::class);
         $this->app->bind(FindInvitation::class, RepositoryInvitationFinder::class);
@@ -71,6 +78,7 @@ final class TraineeServiceProvider extends ServiceProvider
         $dispatcher->listen(TraineeInvitationRequested::class, InviteTraineeOnTraineeInvitationRequested::class);
         $dispatcher->listen(InvitationAcceptanceRequested::class, AcceptInvitationOnInvitationAcceptanceRequested::class);
         $dispatcher->listen(InvitationResendRequested::class, ResendInvitationOnInvitationResendRequested::class);
+        $dispatcher->listen(TraineePasswordResetRequested::class, ResetTraineePasswordOnTraineePasswordResetRequested::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([RelayOutboxCommand::class]);

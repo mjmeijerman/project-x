@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Learner;
 
+use App\Support\OutboxNow;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ final readonly class LearnerExamController
         private Clock $clock,
         private Redirector $redirects,
         private DomainErrorPresenter $errors,
+        private OutboxNow $outbox,
     ) {}
 
     public function show(Request $request, string $course): View
@@ -84,6 +86,12 @@ final readonly class LearnerExamController
                 ->route('learner.exam.show', ['course' => $course])
                 ->withErrors(['quiz' => $this->errors->refusal($refusal)->message]);
         }
+
+        // The exam is the end of a chain two contexts long: the enrollment completes, the
+        // certificate is issued for it, and both facts are published before the page the
+        // trainee is about to see. A pass that shows no certificate is the bug this
+        // prevents.
+        $this->outbox->certificate();
 
         return $this->redirects->route('learner.exam.show', ['course' => $course]);
     }

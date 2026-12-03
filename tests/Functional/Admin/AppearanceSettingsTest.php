@@ -160,5 +160,5 @@ it('lists translations without a sync step, right after the table is emptied', f
         ->test(ListTranslations::class)
         ->searchTable('enrollment.title')
         ->assertSee('enrollment.title')
-        ->assertSee('Deelnemers');
+        ->assertSee('Inschrijvingen');
 });

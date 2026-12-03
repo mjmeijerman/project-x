@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\GuardedByFeature;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
@@ -21,8 +22,10 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
 use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Application\Feature\EnabledFeatures;
 use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
 use Vakproef\Shared\Domain\Exception\InvalidTheme;
+use Vakproef\Shared\Domain\Feature\Feature;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Shared\Domain\Instance\Instance;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
@@ -48,6 +51,8 @@ use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
  */
 final class AppearanceSettings extends Page
 {
+    use GuardedByFeature;
+
     /** @var array<string, mixed> | null */
     public ?array $data = [];
 
@@ -63,6 +68,11 @@ final class AppearanceSettings extends Page
     public array $origin = [];
 
     protected static ?string $slug = 'appearance';
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return app(EnabledFeatures::class)->isEnabled(Feature::Appearance);
+    }
 
     public function mount(): void
     {
@@ -345,6 +355,11 @@ final class AppearanceSettings extends Page
     public function previewMode(string $mode): string
     {
         return $mode === 'dark' ? 'dark' : 'light';
+    }
+
+    protected static function feature(): Feature
+    {
+        return Feature::Appearance;
     }
 
     /**

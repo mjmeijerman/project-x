@@ -28,6 +28,7 @@ build before a consumer silently misses it.
 | `enrollment.learner_enrolled` | Enrollment | none yet — deliberately unconsumed until Certification (PR 6) needs it | `enrollment_id`, `learner_id`, `course_id`, `lesson_count`, `occurred_at` | 1 |
 | `enrollment.lesson_completed` | Enrollment | none yet — Certification (PR 6) reacts to this one | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
 | `enrollment.enrollment_completed` | Enrollment | Certification — `Application/Listener/IssueCertificateOnEnrollmentCompleted` issues exactly one certificate from this one | `enrollment_id`, `learner_id`, `learner_name`, `course_id`, `occurred_at` | 1 |
+| `enrollment.withdrawn` | Enrollment | none yet — a freed seat is on the panel's outbox page and is there for whoever needs it | `enrollment_id`, `learner_id`, `course_id`, `occurred_at` | 1 |
 | `enrollment.quiz_attempted` | Enrollment | Certification — the existing `IssueCertificateOnEnrollmentCompleted` listener is reached through `enrollment.enrollment_completed`, which a passing exam attempt records; this fact is the audit trail of the attempt itself | `enrollment_id`, `owner_type`, `owner_id`, `score_basis_points`, `passed`, `occurred_at` | 1 |
 | `certification.certificate_issued` | Certification | none yet — the certificate is published by its number on `/certificates/{number}`, so no other context needs it | `certificate_id`, `number`, `learner_id`, `course_id`, `occurred_at` | 1 |
 | `certification.certificate_revoked` | Certification | none yet — a consumer that caches "valid" has to act on this one | `certificate_id`, `number`, `reason`, `occurred_at` | 1 |
@@ -65,10 +66,12 @@ not roll a curriculum back. A re-delivered event id applies once (dedupe on
 | `enrollment.outbox_retry_requested` | Admin panel (outbox retry) | `Application/Listener/RetryOutboxMessageOnOutboxRetryRequested` | `message_event_id`, `occurred_at` | 1 |
 | `certification.certificate_revocation_requested` | Certification HTTP and admin panel | `Application/Listener/RevokeCertificateOnCertificateRevocationRequested` | `certificate_id`, `reason`, `occurred_at` | 1 |
 | `enrollment.enrollment_cancellation_requested` | Enrollment HTTP and admin panel | `Application/Listener/CancelEnrollmentOnEnrollmentCancellationRequested` | `enrollment_id`, `occurred_at` | 1 |
+| `enrollment.withdrawal_requested` | The learner shell: "Verwijderen" on a course | `Application/Listener/WithdrawEnrollmentOnEnrollmentWithdrawalRequested` | `enrollment_id`, `occurred_at` | 1 |
 | `trainee.trainee_invitation_requested` | The panel: an invite action on a course, and on the trainee list | `Application/Listener/InviteTraineeOnTraineeInvitationRequested` | `trainee_id`, `name`, `email`, `course_id`, `enrollment_id`, `occurred_at` | 1 |
 | `trainee.invitation_acceptance_requested` | The page an invitation link opens | `Application/Listener/AcceptInvitationOnInvitationAcceptanceRequested` | `token_hash`, `occurred_at` | 1 |
 | `trainee.invitation_resend_requested` | The panel ("opnieuw uitnodigen") and the expired-link page | `Application/Listener/ResendInvitationOnInvitationResendRequested` | `email`, `occurred_at` | 1 |
 | `appearance.change_requested` | The panel's Appearance page | `Application/Listener/ApplyAppearanceOnAppearanceChangeRequested` | `instance`, `tokens{...}`, `occurred_at` | 1 |
+| `feature.toggle_requested` | The panel's Features page | `Application/Listener/ToggleFeatureOnFeatureToggleRequested` | `feature`, `enabled`, `occurred_at` | 1 |
 
 Two of these intents carry something a log must not keep. A password never travels in an
 event payload - `invitation_acceptance_requested` carries the token's **hash**, and the
@@ -80,6 +83,19 @@ row keeps the sha256.
 "this learner no longer has access": the shell reads the enrollment's status, and the
 next request answers 404 by itself. A fact nobody's behaviour depends on is a row with
 no reader.
+
+`enrollment.withdrawal_requested` is the learner's version of that request and does
+record one: `enrollment.withdrawn`. The difference is not symmetry for its own sake -
+a cancellation is an admin taking access away, a withdrawal is a learner giving a seat
+back, and the two are read back differently ("who stopped this training, and when").
+Both land on `EnrollmentStatus` - `cancelled` and `withdrawn` - and both make the next
+request a 404, because access is read from the same column either way.
+
+`feature.toggle_requested` records one fact as well, `feature.toggled`, and this one is
+the exception that proves the rule above: nothing consumes it, but "when did translations
+go off, and who turned them back on" is a question an operator asks about an instance, and
+the outbox is where the answer already lives. The row in `features` says what is true now;
+the fact says since when.
 
 ## Consumers, in the other direction
 
@@ -106,11 +122,67 @@ php artisan vakproef:outbox:relay    # the shared layer (appearance)
 php artisan trainee:outbox:relay     # the trainee context
 ```
 
-The four relays run from the scheduler, every minute (`routes/console.php`), and the
-test stack runs them in a loop so the browser journey in `make e2e` does not wait for a
-minute between the invitation and the enrollment it reserves.
+The relays run from the scheduler, every minute (`routes/console.php`), in a
+`scheduler` service (`php artisan schedule:work`) that both compose files run. Before
+that service existed the schedule was correct and nothing executed it, which is how a
+development stack ended up with 289 catalog facts and 2 trainee facts pending while the
+screen said "je hebt nog geen cursus".
+
+The relay is also run inside two requests, for the hop the person on the other side of
+the screen is looking at: the panel's invite action relays Trainee before it confirms
+(the reservation becomes an enrollment), and the exam page relays Enrollment and
+Certification before it redirects (a pass shows its certificate). Those are the last
+hop of a chain, not a new synchronous step in it: the relay is a separate command with
+its own transaction, run after the originating command committed.
 
 The order matters for one flow only: the enrollment relay dispatches
 `enrollment.enrollment_completed`, and the Certification listener issues the certificate
 in the same run. The certification relay then publishes `certification.certificate_issued`
 for whoever needs it later.
+
+## Accounts, invitations and password links
+
+An account is not a bounded context: a trainee belongs to the Trainee context, an admin
+is a row on the shared connection, and both sign in through their own guard
+(`config/auth.php`). The two rows below are the only events those paths add, and the
+reason they exist at all is that "when was this account invited" and "when was this
+password last set" are questions an operator asks after a support call.
+
+### Facts (recorded in the transaction that owns the row)
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `trainee.seat_granted` | Trainee | Enrollment — `Application/Listener/EnrollLearnerOnTraineeInvited`: a second course for an account that already exists, with no new invitation | `trainee_id`, `name`, `course_id`, `enrollment_id`, `occurred_at` | 1 |
+| `admin.admin_invited` | Shared (panel) | none yet — it is the audit trail of who invited whom | `admin_id`, `name`, `email`, `expires_at`, `occurred_at` | 1 |
+| `admin.admin_password_set` | Shared (panel and the reset page) | none — the fact that a link was answered | `admin_id`, `occurred_at` | 1 |
+| `trainee.password_reset` | Trainee | none — the fact that a learner chose a new password | `trainee_id`, `occurred_at` | 1 |
+
+### Intents (in-request only)
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `admin.admin_invitation_requested` | The panel's "Nieuwe beheerder" action | `Shared/Application/Listener/InviteAdminOnAdminInvitationRequested` | `admin_id`, `name`, `email`, `occurred_at` | 1 |
+| `admin.admin_password_set_requested` | The set-password page and the reset page | `Shared/Application/Listener/SetAdminPasswordOnAdminPasswordSetRequested` | `admin_id`, `occurred_at` | 1 |
+| `trainee.password_reset_requested` | The reset page | `Trainee/Application/Listener/ResetTraineePasswordOnTraineePasswordResetRequested` | `trainee_id`, `occurred_at` | 1 |
+
+The two `password_set` intents carry the **hash** and never the password: the plaintext
+exists in the form post and in the hasher, and in nothing that is written down. The
+token is not in any event either — the page that follows the link verifies it, consumes
+it, and dispatches the intent for the account it names, so a replayed outbox row cannot
+change a password twice.
+
+## Impersonation
+
+An admin who looks through a learner's eyes leaves three rows, not one: the request, the
+start and the end. The start is written before the redirect into the learner shell, so a
+session that was borrowed is a fact in the outbox and not just a session variable.
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `admin.admin_impersonation_requested` | The panel's "Inloggen als" action, and the logout of a borrowed session | `Shared/Application/Listener/RecordImpersonationOnAdminImpersonationRequested` | `admin_id`, `trainee_id`, `stopping`, `occurred_at` | 1 |
+| `admin.impersonation_started` | `Shared/Application/Command/RecordImpersonationHandler` | none yet | `admin_id`, `trainee_id`, `occurred_at` | 1 |
+| `admin.impersonation_stopped` | `Shared/Application/Command/RecordImpersonationHandler` | none yet | `admin_id`, `trainee_id`, `occurred_at` | 1 |
+
+The ids are strings: a panel account has an auto-increment key and a learner has a UUID,
+so the shared `Id` value object cannot carry both. Neither the session id nor the learner's
+password is in any payload.

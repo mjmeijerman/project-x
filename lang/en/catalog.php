@@ -27,4 +27,10 @@ return [
     'question_needs_options' => 'A question has two to five answers.',
     'question_needs_one_correct' => 'Exactly one answer per question is correct.',
     'minutes' => 'Duration in minutes',
+    'invite' => 'Invite to this course',
+    'invite_submit' => 'Send invitation',
+    'invite_name' => "Participant's name",
+    'invite_email' => "Participant's e-mail address",
+    'invite_sent' => 'Invitation sent to :email.',
+    'invite_already_enrolled' => 'This participant is already in this course.',
 ];

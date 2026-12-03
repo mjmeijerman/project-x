@@ -142,4 +142,16 @@
             @endif
         </section>
     @endif
+
+    {{-- Verwijderen: the learner's own way out of a course. A details element, not a
+         dialog, so it needs no javascript; the confirm names the course and says what
+         survives it, because "delete" is not what happens to a certificate. --}}
+    <details class="withdraw">
+        <summary>{{ __('trainee.courses.withdraw') }}</summary>
+        <p class="meta">{{ __('trainee.courses.withdraw_confirm', ['course' => $course->title]) }}</p>
+        <form method="POST" action="{{ route('learner.courses.withdraw', ['course' => $course->courseId]) }}">
+            @csrf
+            <x-shell.button variant="secondary">{{ __('trainee.courses.withdraw_submit') }}</x-shell.button>
+        </form>
+    </details>
 @endsection

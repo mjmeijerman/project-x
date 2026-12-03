@@ -148,37 +148,26 @@ services:
       start_period: 10s
     restart: "no"
 
-  # The relays, on a loop, because the browser journey is the first thing in this
-  # repository that needs a cross-context step to actually happen. In a request the
-  # chain stops at the outbox (a relay inside the request would deepen the chain and
-  # hold the response), so without a loop here an accepted invitation never becomes an
-  # enrollment and a finished course never becomes a certificate - the e2e test would
-  # wait forever for a message nobody publishes.
+  # The scheduler, which is what the development stack runs too: the browser journey
+  # must exercise the mechanism a customer's instance has, not a loop that exists only
+  # in this file.
   #
-  # One command per context, sequential, because that is the order the loop must not
-  # get wrong: catalog first (the curriculum Enrollment projects), then trainee (an
-  # invitation becomes an enrollment), then enrollment (a finished enrollment is
-  # announced), then certification (it issues). Without the catalog relay the seeded
-  # courses never reach Enrollment, and the shell correctly shows no course at all.
-  relay:
+  # This replaces the hand-written relay loop that used to live here. Two things made
+  # that possible: the panel relays the reservation in the request that sends an
+  # invitation, the exam page relays the certificate in the request that records the
+  # pass, and `make e2e` relays the seeded catalog once before the browser starts. Every
+  # hop the journey looks at is therefore published in-request, and every hop it does not
+  # look at may wait for a tick.
+  #
+  # Only `make e2e` starts this: a publisher ticking during a suite run is noise, and the
+  # tests relay on purpose and count the messages.
+  scheduler:
     <<: *test-app
-    # Only `make e2e` starts this: a loop that publishes events is noise in a suite
-    # run, where the tests relay on purpose and count the messages.
-    profiles: ["relay"]
+    profiles: ["scheduler"]
     depends_on:
       mariadb:
         condition: service_healthy
-    command:
-      - sh
-      - -c
-      - |
-        while true; do
-          php artisan catalog:outbox:relay --limit=100 >> /dev/stdout 2>&1 || true
-          php artisan trainee:outbox:relay --limit=100 >> /dev/stdout 2>&1 || true
-          php artisan outbox:relay --limit=100 >> /dev/stdout 2>&1 || true
-          php artisan certification:outbox:relay --limit=100 >> /dev/stdout 2>&1 || true
-          sleep 1
-        done
+    command: ["php", "artisan", "schedule:work"]
     restart: "no"
 
   # The browser journey. A throwaway container from the Playwright image, which ships

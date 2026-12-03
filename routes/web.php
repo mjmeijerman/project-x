@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AdminLocaleController;
+use App\Http\Controllers\Admin\ImpersonationController;
+use App\Http\Controllers\Auth\AdminInvitationController;
+use App\Http\Controllers\Auth\RequestPasswordResetController;
+use App\Http\Controllers\Auth\RestorePasswordController;
 use App\Http\Controllers\Auth\TraineeLoginController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Learner\LearnerCourseController;
 use App\Http\Controllers\Learner\LearnerExamController;
 use App\Http\Controllers\Learner\MyCertificatesController;
@@ -24,9 +29,7 @@ use Vakproef\Trainee\Infrastructure\Http\InvitationResendController;
  * here, per instance, from configuration and the override table (ADR-0004/0005),
  * and the visitor's own language and mode come from their cookies.
  */
-Route::get('/', function () {
-    return view('app');
-});
+Route::get('/', LandingController::class)->name('home');
 
 /*
  * The logo an instance uploaded, served from the disk it lives on.
@@ -106,6 +109,37 @@ Route::post('/uitnodiging/{token}', [InvitationAcceptanceController::class, 'acc
 
 Route::get('/login', [TraineeLoginController::class, 'show'])->name('login');
 Route::post('/login', [TraineeLoginController::class, 'store'])->name('login.attempt');
+
+/*
+ * A forgotten password, for either door.
+ *
+ * One form, one reply sentence, two guards: which account owns the address is decided
+ * after the form is posted and never shown back to the visitor. The link it mails is
+ * single-use and dies on the page it opens.
+ */
+Route::get('/wachtwoord-vergeten', [RequestPasswordResetController::class, 'show'])->name('password.request.show');
+Route::post('/wachtwoord-vergeten', [RequestPasswordResetController::class, 'send'])->name('password.request.send');
+Route::get('/wachtwoord-herstellen/{token}', [RestorePasswordController::class, 'show'])->name('password.reset.show');
+Route::post('/wachtwoord-herstellen/{token}', [RestorePasswordController::class, 'store'])->name('password.reset.store');
+
+/*
+ * The link a new admin gets. Choosing a password here is the only way that account
+ * becomes usable; the panel's own login page is where it ends.
+ */
+Route::get('/uitnodiging-beheerder/{token}', [AdminInvitationController::class, 'show'])->name('admin.invitation.show');
+Route::post('/uitnodiging-beheerder/{token}', [AdminInvitationController::class, 'store'])->name('admin.invitation.store');
+Route::get('/uitnodiging-beheerder', fn () => to_route('password.request.show'))->name('admin.invitation.problem');
+
+/*
+ * "Inloggen als" and the way back. A panel session starts it; the learner shell shows
+ * the banner that ends it. Both ends regenerate the session, and the panel refuses
+ * while the banner is up, so a borrowed session is a dead end for admin actions.
+ */
+Route::middleware('auth:admin')->group(function (): void {
+    Route::post('/beheerder/inloggen-als/{trainee}', [ImpersonationController::class, 'start'])->name('admin.impersonate.start');
+});
+
+Route::match(['get', 'post'], '/beheerder/terug-naar-beheer', [ImpersonationController::class, 'stop'])->name('admin.impersonate.stop');
 Route::post('/logout', [TraineeLoginController::class, 'destroy'])->middleware('auth:trainee')->name('logout');
 
 /*
@@ -126,6 +160,11 @@ Route::middleware('auth:trainee')->group(function (): void {
         ->whereUuid('course')
         ->whereUuid('lesson')
         ->name('learner.lessons.quiz');
+    // Verwijderen: the learner takes their own seat away. A POST, not a delete verb, so a
+    // link cannot do it and a form always shows the sentence it is about to confirm.
+    Route::post('/mijn-cursussen/{course}/verwijderen', [LearnerCourseController::class, 'withdraw'])
+        ->whereUuid('course')
+        ->name('learner.courses.withdraw');
     Route::get('/mijn-cursussen/{course}/examen', [LearnerExamController::class, 'show'])
         ->whereUuid('course')
         ->name('learner.exam.show');

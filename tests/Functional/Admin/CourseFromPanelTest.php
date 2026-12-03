@@ -152,8 +152,9 @@ it('builds a whole course in the panel and hands a trainee its certificate', fun
         ->callAction(TestAction::make('invite')->table($course), data: ['name' => 'Anna de Vries', 'email' => 'anna@example.com'])
         ->assertHasNoActionErrors();
 
-    Artisan::call('trainee:outbox:relay');
-
+    // No relay command here: the panel publishes the reservation inside the request
+    // that sends the invitation, so the seat exists the moment the confirmation shows.
+    // The assertion that used to need a relay is now the assertion that it does not.
     expect(DB::connection('enrollment')->table('enrollments')->count())->toBe(1);
 
     $url = null;

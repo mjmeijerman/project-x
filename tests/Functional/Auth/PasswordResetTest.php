@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\AdminUser;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Vakproef\Shared\Infrastructure\Mail\PasswordResetMail;
+
+/*
+ * "Wachtwoord vergeten" for both doors: the same sentence for every address, a mail only
+ * to the addresses we know, and a link that changes one password exactly once.
+ */
+
+beforeEach(function (): void {
+    emptyTraineeSchema();
+    emptySharedSchema();
+    Mail::fake();
+});
+
+function resetSecret(): string
+{
+    $secret = '';
+
+    Mail::assertSent(PasswordResetMail::class, function (PasswordResetMail $mail) use (&$secret): bool {
+        $secret = substr($mail->url, strrpos($mail->url, '/') + 1);
+
+        return true;
+    });
+
+    return $secret;
+}
+
+it('answers the same sentence whether or not the address is known', function (): void {
+    aTrainee('known@example.test', 'een-heel-lang-wachtwoord');
+
+    $known = $this->post(route('password.request.send'), ['email' => 'known@example.test']);
+    $unknown = $this->post(route('password.request.send'), ['email' => 'nobody@example.test']);
+
+    $known->assertRedirect(route('password.request.show'));
+    $unknown->assertRedirect(route('password.request.show'));
+
+    expect(session('status'))->toBe(__('admin.reset.sent'));
+
+    Mail::assertSent(PasswordResetMail::class, 1);
+    Mail::assertSent(PasswordResetMail::class, fn (PasswordResetMail $mail): bool => $mail->hasTo('known@example.test'));
+});
+
+it('lets a learner choose a new password and refuses the old one afterwards', function (): void {
+    aTrainee('leren@example.test', 'oud-wachtwoord-lang');
+
+    $this->post(route('password.request.send'), ['email' => 'leren@example.test']);
+    $secret = resetSecret();
+
+    $this->get(route('password.reset.show', ['token' => $secret]))->assertOk();
+
+    $this->post(route('password.reset.store', ['token' => $secret]), [
+        'password' => 'nieuw-wachtwoord-lang',
+        'password_confirmation' => 'nieuw-wachtwoord-lang',
+    ])->assertRedirect(route('login'));
+
+    expect(Hash::check('nieuw-wachtwoord-lang', (string) DB::connection('trainee')->table('trainees')->value('password')))->toBeTrue();
+
+    // The link is spent: the page behind it offers a new one instead of a form.
+    $this->get(route('password.reset.show', ['token' => $secret]))
+        ->assertOk()
+        ->assertSee(__('admin.reset.problem'));
+});
+
+it('sets a panel password for the admin behind the address', function (): void {
+    anAdmin('beheer@example.test');
+
+    $this->post(route('password.request.send'), ['email' => 'beheer@example.test']);
+    $secret = resetSecret();
+
+    $this->post(route('password.reset.store', ['token' => $secret]), [
+        'password' => 'nieuw-beheerders-wachtwoord',
+        'password_confirmation' => 'nieuw-beheerders-wachtwoord',
+    ])->assertRedirect(route('filament.admin.auth.login'));
+
+    $admin = AdminUser::query()->where('email', 'beheer@example.test')->first();
+
+    expect(Hash::check('nieuw-beheerders-wachtwoord', (string) $admin?->password))->toBeTrue();
+});
+
+it('never puts a typed password back in the page', function (): void {
+    aTrainee('leren@example.test', 'oud-wachtwoord-lang');
+
+    $response = $this->from(route('login'))->post(route('login.attempt'), [
+        'email' => 'leren@example.test',
+        'password' => 'dit-is-niet-het-wachtwoord',
+    ]);
+
+    $response->assertRedirect(route('login'));
+    expect($response->getContent())->not->toContain('dit-is-niet-het-wachtwoord');
+});
+
+it('offers the eye on every password field it ships', function (): void {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('data-reveal="password"', false)
+        ->assertSee('aria-pressed="false"', false)
+        ->assertSee(__('app.password_show'));
+
+    $this->get(route('password.request.show'))->assertOk();
+
+    aTrainee('leren@example.test', 'oud-wachtwoord-lang');
+    $this->post(route('password.request.send'), ['email' => 'leren@example.test']);
+    $secret = resetSecret();
+
+    $this->get(route('password.reset.show', ['token' => $secret]))
+        ->assertOk()
+        ->assertSee('data-reveal="password_confirmation"', false)
+        ->assertSee(__('app.password_hide') === '' ? 'x' : __('app.password_show'));
+});

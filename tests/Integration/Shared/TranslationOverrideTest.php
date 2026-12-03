@@ -29,7 +29,7 @@ it('ships a key for every entry in the lang files', function (): void {
     $shipped = app(ShippedTranslations::class)->forLocale(Locale::fromString('nl'));
 
     expect($shipped)->toHaveKey('enrollment.title')
-        ->and($shipped['enrollment.title'])->toBe('Deelnemers')
+        ->and($shipped['enrollment.title'])->toBe('Inschrijvingen')
         ->and(TranslationRecord::query()->where('locale', 'nl')->count())->toBe(count($shipped))
         ->and(TranslationRecord::query()->where('locale', 'en')->count())->toBeGreaterThan(0);
 });

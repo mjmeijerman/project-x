@@ -58,6 +58,7 @@ return [
     'invalid_revocation_reason' => 'Geef een reden op waarom dit certificaat wordt ingetrokken.',
 
     // Trainee
+    'trainee_already_in_course' => 'Deze deelnemer zit al in deze cursus.',
     'email_already_in_use' => 'Er bestaat al een deelnemer met dit e-mailadres. Gebruik "opnieuw uitnodigen" in plaats van een nieuwe uitnodiging.',
     'invalid_email' => 'Dit e-mailadres is ongeldig.',
     'invalid_trainee_name' => 'Een deelnemer heeft een naam van 2 tot 120 tekens nodig.',
@@ -72,4 +73,6 @@ return [
     'invalid_translation_key' => 'Deze vertaalsleutel is ongeldig.',
     'unknown_instance' => 'Deze omgeving is niet bekend.',
     'unsupported_locale' => 'Deze taal wordt niet ondersteund.',
+    'admin_email_already_in_use' => 'Deze beheerder bestaat al.',
+    'account_not_found' => 'Dit account bestaat niet (meer).',
 ];

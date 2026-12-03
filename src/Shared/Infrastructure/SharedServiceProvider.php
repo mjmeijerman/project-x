@@ -10,15 +10,31 @@ use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator as BaseTranslator;
 use InvalidArgumentException;
+use Vakproef\Shared\Application\Account\AccountPasswordHasher;
+use Vakproef\Shared\Application\Account\AdminInvitationMailer;
+use Vakproef\Shared\Application\Account\PasswordResetMailer;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
 use Vakproef\Shared\Application\ChainGuard;
 use Vakproef\Shared\Application\Command\ApplyAppearance;
 use Vakproef\Shared\Application\Command\ApplyAppearanceHandler;
+use Vakproef\Shared\Application\Command\InviteAdmin;
+use Vakproef\Shared\Application\Command\InviteAdminHandler;
+use Vakproef\Shared\Application\Command\RecordImpersonation;
+use Vakproef\Shared\Application\Command\RecordImpersonationHandler;
+use Vakproef\Shared\Application\Command\SetAdminPassword;
+use Vakproef\Shared\Application\Command\SetAdminPasswordHandler;
+use Vakproef\Shared\Application\Command\ToggleFeature;
+use Vakproef\Shared\Application\Command\ToggleFeatureHandler;
 use Vakproef\Shared\Application\CommandBus;
 use Vakproef\Shared\Application\CorrelationContext;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Application\Exception\DomainErrorPresenter;
+use Vakproef\Shared\Application\Feature\EnabledFeatures;
 use Vakproef\Shared\Application\Listener\ApplyAppearanceOnAppearanceChangeRequested;
+use Vakproef\Shared\Application\Listener\InviteAdminOnAdminInvitationRequested;
+use Vakproef\Shared\Application\Listener\RecordImpersonationOnAdminImpersonationRequested;
+use Vakproef\Shared\Application\Listener\SetAdminPasswordOnAdminPasswordSetRequested;
+use Vakproef\Shared\Application\Listener\ToggleFeatureOnFeatureToggleRequested;
 use Vakproef\Shared\Application\Outbox;
 use Vakproef\Shared\Application\TransactionManager;
 use Vakproef\Shared\Application\Translation\KeyFlattener;
@@ -26,11 +42,21 @@ use Vakproef\Shared\Application\Translation\ShippedTranslations;
 use Vakproef\Shared\Application\Translation\TranslatesMessages;
 use Vakproef\Shared\Application\Translation\TranslationOverrides;
 use Vakproef\Shared\Application\Translation\TranslationResolver;
+use Vakproef\Shared\Domain\Account\AccountTokens;
+use Vakproef\Shared\Domain\Account\AdminAccounts;
 use Vakproef\Shared\Domain\Appearance\AppearanceRepository;
 use Vakproef\Shared\Domain\Clock;
+use Vakproef\Shared\Domain\Event\AdminImpersonationRequested;
+use Vakproef\Shared\Domain\Event\AdminInvitationRequested;
+use Vakproef\Shared\Domain\Event\AdminPasswordSetRequested;
 use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
+use Vakproef\Shared\Domain\Event\FeatureToggleRequested;
+use Vakproef\Shared\Domain\Feature\FeatureRepository;
 use Vakproef\Shared\Domain\Instance\Instance;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Infrastructure\Account\EloquentAccountTokens;
+use Vakproef\Shared\Infrastructure\Account\EloquentAdminAccounts;
+use Vakproef\Shared\Infrastructure\Account\LaravelAccountPasswordHasher;
 use Vakproef\Shared\Infrastructure\Appearance\Console\RelaySharedOutboxCommand;
 use Vakproef\Shared\Infrastructure\Appearance\EloquentAppearanceRepository;
 use Vakproef\Shared\Infrastructure\Appearance\SharedOutbox;
@@ -38,6 +64,9 @@ use Vakproef\Shared\Infrastructure\Appearance\SharedTransactionManager;
 use Vakproef\Shared\Infrastructure\Console\CreateAdminCommand;
 use Vakproef\Shared\Infrastructure\Console\CreateDevAdminCommand;
 use Vakproef\Shared\Infrastructure\Console\SyncTranslationsCommand;
+use Vakproef\Shared\Infrastructure\Feature\EloquentFeatureRepository;
+use Vakproef\Shared\Infrastructure\Mail\LaravelAdminInvitationMailer;
+use Vakproef\Shared\Infrastructure\Mail\LaravelPasswordResetMailer;
 use Vakproef\Shared\Infrastructure\Theme\LogoRenditions;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 use Vakproef\Shared\Infrastructure\Translation\DatabaseTranslationOverrides;
@@ -85,11 +114,36 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->bind(AppearanceRepository::class, EloquentAppearanceRepository::class);
         $this->app->singleton(CurrentAppearance::class);
 
+        // The switches: the row is the decision, the enum is the default, and one read
+        // per request answers every nav item and every page guard.
+        $this->app->bind(FeatureRepository::class, EloquentFeatureRepository::class);
+        // Transient, not a singleton: a switch that was read before an admin turned it
+        // would answer the old value for the rest of the process, which is a tests-only
+        // surprise today and an Octane surprise later. One small read per resolve.
+        $this->app->bind(EnabledFeatures::class);
+
         // The appearance command owns a transaction and an outbox on the shared
         // connection, not on a context's: bound contextually for the same reason the
         // catalog and enrollment handlers are.
         $this->app->when(ApplyAppearanceHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
         $this->app->when(ApplyAppearanceHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+        $this->app->when(ToggleFeatureHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(ToggleFeatureHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+
+        // Accounts: two doors, one token store, one mail per link. An admin invitation
+        // and a forgotten password are the same kind of row, so they share the table.
+        $this->app->bind(AccountTokens::class, EloquentAccountTokens::class);
+        $this->app->bind(AdminAccounts::class, EloquentAdminAccounts::class);
+        $this->app->bind(AccountPasswordHasher::class, LaravelAccountPasswordHasher::class);
+        $this->app->bind(AdminInvitationMailer::class, LaravelAdminInvitationMailer::class);
+        $this->app->bind(PasswordResetMailer::class, LaravelPasswordResetMailer::class);
+
+        $this->app->when(InviteAdminHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(InviteAdminHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+        $this->app->when(SetAdminPasswordHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(SetAdminPasswordHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+        $this->app->when(RecordImpersonationHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(RecordImpersonationHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
 
         $this->app->bind(ShippedTranslations::class, fn (): LangFileTranslations => new LangFileTranslations(new KeyFlattener, lang_path()));
         $this->app->bind(TranslationOverrides::class, DatabaseTranslationOverrides::class);
@@ -125,9 +179,17 @@ final class SharedServiceProvider extends ServiceProvider
         // read at boot would be the first skin the process ever saw.
         $this->app->afterResolving(CommandHandlerRegistry::class, function (CommandHandlerRegistry $registry): void {
             $registry->register(ApplyAppearance::class, ApplyAppearanceHandler::class);
+            $registry->register(ToggleFeature::class, ToggleFeatureHandler::class);
+            $registry->register(InviteAdmin::class, InviteAdminHandler::class);
+            $registry->register(SetAdminPassword::class, SetAdminPasswordHandler::class);
+            $registry->register(RecordImpersonation::class, RecordImpersonationHandler::class);
         });
 
         $this->app->make(Dispatcher::class)->listen(AppearanceChangeRequested::class, ApplyAppearanceOnAppearanceChangeRequested::class);
+        $this->app->make(Dispatcher::class)->listen(FeatureToggleRequested::class, ToggleFeatureOnFeatureToggleRequested::class);
+        $this->app->make(Dispatcher::class)->listen(AdminInvitationRequested::class, InviteAdminOnAdminInvitationRequested::class);
+        $this->app->make(Dispatcher::class)->listen(AdminPasswordSetRequested::class, SetAdminPasswordOnAdminPasswordSetRequested::class);
+        $this->app->make(Dispatcher::class)->listen(AdminImpersonationRequested::class, RecordImpersonationOnAdminImpersonationRequested::class);
 
         // Saving or clearing an override bumps one version counter, which is the
         // whole cache bust: the next request reads the new values (ADR-0005).

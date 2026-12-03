@@ -93,6 +93,36 @@ services:
       retries: 5
       start_period: 30s
 
+  # Nothing ran the schedule, so nothing published the outboxes.
+  #
+  # routes/console.php has scheduled the four relays since they existed, and this stack
+  # never had a process to run the scheduler: 289 catalog rows and 2 trainee rows sat
+  # pending on a dev stack, the curriculum of a published course never reached
+  # Enrollment, and a trainee who accepted an invitation saw "je hebt nog geen cursus".
+  # The queue had horizon from the start; the schedule now has the same.
+  #
+  # schedule:work is the right command here and not horizon: it wakes every minute,
+  # runs what is due, and holds the withoutOverlapping mutexes across ticks.
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      # schedule:work has no status command, so the check is that the process is alive:
+      # a scheduler that died is exactly the state nobody notices until a customer asks
+      # why their certificate is missing.
+      #
+      # PID 1's own command line, not pgrep: this image carries no procps, and a check
+      # that needs a tool the image does not ship can never pass - which turns a running
+      # scheduler into a stack that refuses to come up.
+      test: ["CMD-SHELL", "tr '\\0' ' ' < /proc/1/cmdline | grep -q 'artisan schedule:work'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
   nginx:
     image: nginx:alpine
     # Host ports are overridable so a second checkout can run next to this one:

@@ -16,5 +16,17 @@ use Vakproef\Trainee\Domain\Trainee;
  */
 interface InvitationMailer
 {
+    /**
+     * A first invitation: a link that makes the account usable.
+     */
     public function send(Trainee $trainee, InvitationToken $token): void;
+
+    /**
+     * A course for somebody who can already sign in.
+     *
+     * No link and no token, because there is nothing to set up: a mail with a password
+     * link for an account that already has a password teaches a stranger to expect
+     * password links. It says what changed and where to find it.
+     */
+    public function sendSeatNotice(Trainee $trainee): void;
 }

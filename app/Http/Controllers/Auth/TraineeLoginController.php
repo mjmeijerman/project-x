@@ -66,6 +66,12 @@ final readonly class TraineeLoginController
 
     public function destroy(Request $request): RedirectResponse
     {
+        // Logging out of a borrowed session is the way back to the panel, and it is
+        // recorded like every other end of an impersonation: one path, one audit row.
+        if ($request->session()->has('impersonator_id')) {
+            return $this->redirects->to(route('admin.impersonate.stop'));
+        }
+
         Auth::guard('trainee')->logout();
 
         $request->session()->invalidate();

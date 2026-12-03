@@ -14,7 +14,10 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Vakproef\Shared\Application\Feature\EnabledFeatures;
 use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Application\Translation\TranslationGroup;
+use Vakproef\Shared\Domain\Feature\Feature;
 use Vakproef\Shared\Domain\Translation\Locale;
 use Vakproef\Shared\Domain\Translation\TranslationKey;
 use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
@@ -54,6 +57,11 @@ final class TranslationResource extends Resource
         return false;
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return app(EnabledFeatures::class)->isEnabled(Feature::Translations);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -79,6 +87,22 @@ final class TranslationResource extends Resource
                     ->wrap(),
             ])
             ->filters([
+                // Grouped by what the key talks about, next to the two existing filters
+                // and combinable with them. The keys of a group come from the same
+                // pure function the grouping test uses, so filter and label agree.
+                SelectFilter::make('group')
+                    ->label(__('panel.translations.group'))
+                    ->options(TranslationGroup::options())
+                    ->query(function (Builder $query, array $data): Builder {
+                        /** @var Builder<TranslationRecord> $query */
+                        $group = is_string($data['value'] ?? null) ? TranslationGroup::tryFrom($data['value']) : null;
+
+                        if ($group === null) {
+                            return $query;
+                        }
+
+                        return $query->whereIn('key', $group->keysIn(self::shippedKeys()));
+                    }),
                 SelectFilter::make('locale')
                     ->label('Locale')
                     ->options(array_combine(Locale::SHIPPED, Locale::SHIPPED)),
@@ -116,6 +140,26 @@ final class TranslationResource extends Resource
         return [
             'index' => ListTranslations::route('/'),
         ];
+    }
+
+    /**
+     * Every key this instance ships, in every locale, which is the pool a group is
+     * drawn from: an override of a key that no longer exists is not a translation.
+     *
+     * @return list<string>
+     */
+    private static function shippedKeys(): array
+    {
+        $keys = [];
+        $shipped = app(ShippedTranslations::class);
+
+        foreach (Locale::SHIPPED as $locale) {
+            foreach (array_keys($shipped->forLocale(Locale::fromString($locale))) as $key) {
+                $keys[] = (string) $key;
+            }
+        }
+
+        return array_values(array_unique($keys));
     }
 
     /**

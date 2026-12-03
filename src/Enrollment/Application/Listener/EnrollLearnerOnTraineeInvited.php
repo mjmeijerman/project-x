@@ -28,7 +28,10 @@ final readonly class EnrollLearnerOnTraineeInvited
 
     public function handle(RehydratedEvent $event): void
     {
-        if ($event->eventName() !== 'trainee.trainee_invited') {
+        // Two facts, one meaning for this context: somebody gets a seat. A first
+        // invitation and a course handed to an existing account differ on the trainee
+        // side only, and carrying both here is what keeps the seat in one place.
+        if (! in_array($event->eventName(), ['trainee.trainee_invited', 'trainee.seat_granted'], true)) {
             return;
         }
 

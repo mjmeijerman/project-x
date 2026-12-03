@@ -17,7 +17,7 @@ beforeEach(function (): void {
 });
 
 it('resolves through the lang file when there is no override', function (): void {
-    expect(__('enrollment.title'))->toBe('Deelnemers');
+    expect(__('enrollment.title'))->toBe('Inschrijvingen');
 });
 
 it('resolves the override instead of the file value', function (): void {
@@ -39,7 +39,7 @@ it('falls back to the file value again when the override is removed', function (
     expect(__('enrollment.title'))->toBe('Cursisten');
 
     $writer->set($locale, $key, null);
-    expect(__('enrollment.title'))->toBe('Deelnemers');
+    expect(__('enrollment.title'))->toBe('Inschrijvingen');
 });
 
 it('returns the raw key when the files have nothing either', function (): void {
@@ -61,5 +61,5 @@ it('does not look for overrides in a locale the instance does not ship', functio
     // and the Dutch override is not borrowed for it.
     app()->setLocale('de');
 
-    expect(__('enrollment.title'))->toBe('Learners');
+    expect(__('enrollment.title'))->toBe('Enrollments');
 });

@@ -12,8 +12,9 @@
  * three invitations) is seeded before this runs, by `make e2e`, through the same intent
  * events the panel dispatches, and with the fixed ids `E2eSeeder` names.
  *
- * The certificate appears only after an outbox relay round, which the test stack runs
- * every second - so the last assertion waits for it instead of assuming it.
+ * The certificate is published inside the request that records the pass, so it is on the
+ * page the trainee lands on. The last assertion still waits for it: a certificate that
+ * only appears after a scheduler tick is the defect this journey exists to catch.
  */
 
 import { expect, test } from '@playwright/test';

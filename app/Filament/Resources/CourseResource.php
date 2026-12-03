@@ -8,11 +8,13 @@ use App\Filament\Resources\CourseResource\Pages\ListCourses;
 use App\Filament\Resources\CourseResource\Pages\ViewCourse;
 use App\Filament\Support\CourseRules;
 use App\Filament\Support\DomainRefusal;
+use App\Support\OutboxNow;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -132,24 +134,40 @@ final class CourseResource extends Resource
                         (string) $data['title'],
                     )))),
                 Action::make('invite')
-                    ->label(__('trainee.invitation.cta'))
+                    // Its own key, never the mail's CTA: a button that invites somebody is
+                    // not a button that chooses a password, and a test keeps them apart.
+                    ->label(__('catalog.invite'))
+                    ->modalHeading(__('catalog.invite'))
+                    ->modalSubmitActionLabel(__('catalog.invite_submit'))
                     ->schema([
-                        TextInput::make('name')->label(__('trainee.shell.greeting'))->required()->maxLength(120),
-                        TextInput::make('email')->label(__('trainee.login.email'))->email()->required()->maxLength(255),
+                        TextInput::make('name')->label(__('catalog.invite_name'))->required()->maxLength(120),
+                        TextInput::make('email')->label(__('catalog.invite_email'))->email()->required()->maxLength(255),
                     ])
                     // The seat is reserved here and filled when the invitation is
                     // accepted: the envelope carries the enrollment id, so Enrollment
                     // can create the row from the fact event without a call back.
                     ->visible(fn (CourseRecord $record): bool => app(CourseRules::class)->canBeEdited($record))
-                    ->action(fn (CourseRecord $record, array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new TraineeInvitationRequested(
-                        Id::generate(),
-                        new \DateTimeImmutable('now'),
-                        Id::generate(),
-                        (string) $data['name'],
-                        (string) $data['email'],
-                        Id::fromString($record->id),
-                        Id::generate(),
-                    )))),
+                    ->action(function (CourseRecord $record, array $data): void {
+                        DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new TraineeInvitationRequested(
+                            Id::generate(),
+                            new \DateTimeImmutable('now'),
+                            Id::generate(),
+                            (string) $data['name'],
+                            (string) $data['email'],
+                            Id::fromString($record->id),
+                            Id::generate(),
+                        )));
+
+                        // The confirmation is a promise about a seat, so the seat exists
+                        // before it is shown: the enrollment is created from the relayed
+                        // fact in this request, not by a scheduler a minute later.
+                        app(OutboxNow::class)->reservation();
+
+                        Notification::make()
+                            ->title(__('catalog.invite_sent', ['email' => (string) $data['email']]))
+                            ->success()
+                            ->send();
+                    }),
             ]);
     }
 

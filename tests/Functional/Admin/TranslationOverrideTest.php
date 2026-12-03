@@ -35,7 +35,7 @@ it('lists the keys the lang files ship, with their Dutch value', function (): vo
         ->test(ListTranslations::class)
         ->searchTable('enrollment.title')
         ->assertSee('enrollment.title')
-        ->assertSee('Deelnemers');
+        ->assertSee('Inschrijvingen');
 });
 
 it('overrides one label and the page uses it', function (): void {
@@ -64,7 +64,7 @@ it('brings the shipped value back when the override is cleared', function (): vo
         ->callAction(TestAction::make('override')->table($record), data: ['value' => ''])
         ->assertHasNoActionErrors();
 
-    expect(__('enrollment.title'))->toBe('Deelnemers');
+    expect(__('enrollment.title'))->toBe('Inschrijvingen');
 });
 
 it('cannot create a translation key from the panel', function (): void {

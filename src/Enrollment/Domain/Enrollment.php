@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vakproef\Enrollment\Domain;
 
 use Vakproef\Enrollment\Domain\Event\EnrollmentCompleted;
+use Vakproef\Enrollment\Domain\Event\EnrollmentWithdrawn;
 use Vakproef\Enrollment\Domain\Event\LearnerEnrolled;
 use Vakproef\Enrollment\Domain\Event\LessonCompleted;
 use Vakproef\Enrollment\Domain\Event\QuizAttempted;
@@ -270,6 +271,31 @@ final class Enrollment
         }
 
         $this->status = EnrollmentStatus::Cancelled;
+    }
+
+    /**
+     * The learner gives the seat back.
+     *
+     * The same effect as a cancellation - no lesson, no exam, a 404 on the next request -
+     * recorded as its own fact, because "the trainee withdrew" and "an admin revoked" are
+     * different things to look back on. The certificate that may already exist is not
+     * touched: it was issued for work that was really done.
+     */
+    public function withdraw(\DateTimeImmutable $at): void
+    {
+        if (! $this->status->isActive()) {
+            throw EnrollmentNotActive::for($this->id, $this->status);
+        }
+
+        $this->status = EnrollmentStatus::Withdrawn;
+
+        $this->record(new EnrollmentWithdrawn(
+            Id::generate(),
+            $at,
+            $this->id,
+            $this->learnerId,
+            $this->courseId,
+        ));
     }
 
     public function id(): Id

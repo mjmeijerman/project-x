@@ -49,7 +49,7 @@ it('never lets the trainee context import another context', function (): void {
 it('keeps the password and the plaintext token out of every event payload', function (): void {
     $events = glob(base_path('src/Trainee/Domain/Event/*.php')) ?: [];
 
-    expect($events)->toHaveCount(6);
+    expect($events)->toHaveCount(9);
 
     foreach ($events as $path) {
         $source = (string) file_get_contents($path);
@@ -129,9 +129,9 @@ it('puts every learner route behind the trainee guard', function (): void {
         expect($guarded)->toContain($path);
     }
 
-    // And nothing outside the group serves course content: the six course routes - the
-    // list, the course, a lesson done, a lesson quiz, the exam page and the exam attempt -
-    // and the certificate page appear once each, inside it.
-    expect(substr_count($routes, "'/mijn-cursussen"))->toBe(6)
+    // And nothing outside the group serves course content: the seven course routes - the
+    // list, the course, a lesson done, a lesson quiz, the exam page, the exam attempt and
+    // "Verwijderen" - and the certificate page appear once each, inside it.
+    expect(substr_count($routes, "'/mijn-cursussen"))->toBe(7)
         ->and(substr_count($routes, "'/mijn-certificaten"))->toBe(1);
 });

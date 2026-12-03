@@ -173,6 +173,30 @@
 
     .vp .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.5rem; }
 
+    /* The landing blocks: one heading per question, and no box that says nothing. */
+    .vp .impersonation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    padding: .75rem clamp(1rem, 4vw, 2.5rem);
+    background: color-mix(in srgb, var(--vp-brand) 12%, var(--vp-surface));
+    border-bottom: 1px solid var(--vp-line);
+    font-size: .95rem;
+}
+
+.vp .impersonation p {
+    margin: 0;
+}
+
+.vp .landing-block { margin-top: 2.25rem; }
+    .vp .landing-block h2 { margin: 0 0 .5rem; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; color: var(--vakproef-muted); }
+    .vp .course-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+    .vp .course-list li { padding: .75rem 1rem; border: 1px solid var(--vakproef-border); border-radius: calc(var(--vakproef-radius) / 2); background: var(--vakproef-surface); }
+    .vp .steps { margin: 0; padding-left: 1.25rem; display: grid; gap: .35rem; }
+
     .vp dl { margin: 2rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; font-size: .95rem; color: var(--vakproef-muted); }
     .vp dt { color: var(--vakproef-muted); }
 

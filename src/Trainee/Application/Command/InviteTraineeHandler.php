@@ -13,18 +13,25 @@ use Vakproef\Shared\Domain\Command\Command;
 use Vakproef\Shared\Domain\Event\DomainEvent;
 use Vakproef\Trainee\Application\InvitationMailer;
 use Vakproef\Trainee\Domain\Exception\EmailAlreadyInUse;
+use Vakproef\Trainee\Domain\Exception\TraineeAlreadyInCourse;
 use Vakproef\Trainee\Domain\InvitationToken;
 use Vakproef\Trainee\Domain\Trainee;
 use Vakproef\Trainee\Domain\TraineeRepository;
 
 /**
- * All-or-nothing: the account row and the fact event that Enrollment listens for share
- * one transaction. The mail goes out after the commit, so a rolled-back invitation
- * never reaches an inbox - the one failure mode a person would not understand.
+ * All-or-nothing: the row and the fact event that Enrollment listens for share one
+ * transaction. The mail goes out after the commit, so a rolled-back invitation never
+ * reaches an inbox - the one failure mode a person would not understand.
  *
- * The account is created "invited": an address, a reserved seat and a token hash, and
- * no password. There is nothing to sign in with until the person holding the link has
- * chosen one.
+ * Three answers, because an admin typing an address is asking one of three questions:
+ *
+ * - the address is new: create the account "invited" (address, reserved seat, token
+ *   hash, no password) and mail a set-password link;
+ * - the address has an account that already works: hand it the seat and mail a notice
+ *   with no link, because there is nothing to set up;
+ * - the address has an account and already holds a seat in this course: refuse, in a
+ *   sentence, and mail nothing. A second enrollment for the same person in the same
+ *   course is the one thing a double click must not produce.
  */
 final readonly class InviteTraineeHandler implements CommandHandler
 {
@@ -42,16 +49,18 @@ final readonly class InviteTraineeHandler implements CommandHandler
             throw UnexpectedCommand::for(InviteTrainee::class, $command::class);
         }
 
-        /** @var array{0: InvitationToken|null, 1: Trainee|null, 2: list<DomainEvent>} $result */
+        /** @var array{0: InvitationToken|null, 1: Trainee|null, 2: list<DomainEvent>, 3: Trainee|null} $result */
         $result = $this->transactions->transactional(function () use ($command): array {
             // A re-dispatched intent (a double click, a retried command) finds the
             // account it already made and does nothing else.
             if ($this->trainees->get($command->traineeId) !== null) {
-                return [null, null, []];
+                return [null, null, [], null];
             }
 
-            if ($this->trainees->byEmail($command->email) !== null) {
-                throw EmailAlreadyInUse::for($command->email);
+            $existing = $this->trainees->byEmail($command->email);
+
+            if ($existing !== null) {
+                return $this->forExistingAccount($existing, $command);
             }
 
             $token = InvitationToken::mint();
@@ -74,10 +83,10 @@ final readonly class InviteTraineeHandler implements CommandHandler
                 $this->outbox->record($event);
             }
 
-            return [$token, $trainee, $events];
+            return [$token, $trainee, $events, null];
         });
 
-        [$token, $trainee, $events] = $result;
+        [$token, $trainee, $events, $noticed] = $result;
 
         foreach ($events as $event) {
             $this->events->dispatch($event);
@@ -86,5 +95,45 @@ final readonly class InviteTraineeHandler implements CommandHandler
         if ($token !== null && $trainee !== null) {
             $this->mailer->send($trainee, $token);
         }
+
+        if ($noticed !== null) {
+            $this->mailer->sendSeatNotice($noticed);
+        }
+    }
+
+    /**
+     * @return array{0: InvitationToken|null, 1: Trainee|null, 2: list<DomainEvent>, 3: Trainee|null}
+     */
+    private function forExistingAccount(Trainee $existing, InviteTrainee $command): array
+    {
+        $courseId = $command->courseId;
+        $enrollmentId = $command->enrollmentId;
+
+        if ($courseId !== null && $existing->courseId() !== null && $existing->courseId()->equals($courseId)) {
+            throw TraineeAlreadyInCourse::for($courseId);
+        }
+
+        // An account whose link was never used is still one account: inviting the same
+        // address again is a refusal, not a second invitation. The panel's resend
+        // action is the way to mail that link once more.
+        if (! $existing->status()->isActive()) {
+            throw EmailAlreadyInUse::for($existing->email());
+        }
+
+        if ($courseId === null || $enrollmentId === null) {
+            // An account and no course to hand over: nothing to do, and nothing to say.
+            return [null, null, [], null];
+        }
+
+        $existing->handSeat($courseId, $enrollmentId, $command->requestedAt);
+        $this->trainees->save($existing);
+
+        $events = $existing->pullEvents();
+
+        foreach ($events as $event) {
+            $this->outbox->record($event);
+        }
+
+        return [null, $existing, $events, $existing];
     }
 }

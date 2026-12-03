@@ -11,6 +11,21 @@ declare(strict_types=1);
  * is never a literal in a PHP or Blade file.
  */
 return [
+    // One row per feature on /admin/features: what it is called, what it does, what a
+    // fresh instance does with it, and the two states. Nothing an admin has to infer.
+    'features.name' => 'Naam',
+    'features.description' => 'Omschrijving',
+    'features.state' => 'Aan/Uit',
+    'features.default' => 'Standaard',
+    'features.default_on' => 'Staat standaard aan',
+    'features.default_off' => 'Staat standaard uit',
+    'features.on' => 'Aan',
+    'features.off' => 'Uit',
+    'features.toggle' => 'Wijzigen',
+    'features.appearance.label' => 'Weergave',
+    'features.appearance.description' => 'Het uiterlijk van deze installatie: merkkleuren, logo en donkere modus.',
+    'features.translations.label' => 'Vertalingen',
+    'features.translations.description' => 'De teksten van deze installatie aanpassen zonder code te wijzigen.',
     'appearance.title' => 'Weergave',
     'appearance.navigation' => 'Weergave',
     'appearance.save' => 'Opslaan',
@@ -69,4 +84,14 @@ return [
     'language.label' => 'Taal',
     'language.nl' => 'Nederlands',
     'language.en' => 'English',
+    // The translations page: one filter per group of keys, and the group names.
+    'translations.group' => 'Groep',
+    'translations.group.appearance' => 'Weergave',
+    'translations.group.login' => 'Inloggen',
+    'translations.group.invitations' => 'Uitnodigingen',
+    'translations.group.emails' => 'E-mails',
+    'translations.group.courses' => 'Cursussen',
+    'translations.group.certificates' => 'Certificaten',
+    'translations.group.errors' => 'Fouten',
+    'translations.group.other' => 'Overig',
 ];

@@ -38,10 +38,10 @@ it('fills the table from the lang files with no sync step', function (): void {
 });
 
 it('searches the shipped text, not only the key', function (): void {
-    // "Deelnemers" is the value in lang/nl/enrollment.php; the key says nothing.
+    // "Inschrijvingen" is the value in lang/nl/enrollment.php; the key says nothing.
     Livewire::actingAs(anAdmin(), 'admin')
         ->test(ListTranslations::class)
-        ->searchTable('Deelnemers')
+        ->searchTable('Inschrijvingen')
         ->assertSee('enrollment.title')
         ->assertDontSee('app.tagline');
 });
@@ -53,7 +53,7 @@ it('filters by locale', function (): void {
         ->searchTable('enrollment.title')
         ->assertSee('enrollment.title')
         // The Dutch value is not on an English row.
-        ->assertDontSee('Deelnemers');
+        ->assertDontSee('Inschrijvingen');
 });
 
 it('shows only the overrides when the toggle is on', function (): void {

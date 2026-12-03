@@ -32,6 +32,18 @@
         @endauth
     </x-shell.header>
 
+    {{-- While an admin borrows this session the page says so, on every screen, and the
+         way out is one form: nothing here hides whose eyes you are looking through. --}}
+    @if (session()->has('impersonator_id'))
+        <div class="impersonation" role="status">
+            <p>{{ __('trainee.shell.impersonating', ['name' => auth('trainee')->user()?->name ?? '']) }}</p>
+            <form method="POST" action="{{ route('admin.impersonate.stop') }}">
+                @csrf
+                <button type="submit" class="linkish">{{ __('trainee.shell.back_to_admin') }}</button>
+            </form>
+        </div>
+    @endif
+
     <main id="main" tabindex="-1">
         @if (session('status'))
             <x-shell.alert>{{ session('status') }}</x-shell.alert>
@@ -43,5 +55,7 @@
             {{ __('trainee.shell.footer', ['brand' => $theme->brand]) }}
         </footer>
     </main>
+
+    @stack('scripts')
 </body>
 </html>

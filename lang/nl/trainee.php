@@ -36,6 +36,18 @@ return [
         ],
     ],
 
+    // The second mail: a course for an account that already works. No link, no token.
+    'mail' => [
+        'notice' => [
+            'subject' => 'Er staat een cursus voor je klaar bij :brand',
+            'salutation' => 'Hallo :name,',
+            'intro' => 'Er is een cursus voor je klaargezet. Je kunt met je bestaande wachtwoord inloggen; er verandert niets aan je account.',
+            'cta' => 'Naar mijn cursussen',
+            'signature' => 'Tot ziens,
+:brand',
+            'footer' => 'Deze mail is verstuurd door :brand (:host).',
+        ],
+    ],
     'login' => [
         'title' => 'Inloggen',
         'explain' => 'Log in met het e-mailadres waarop je de uitnodiging hebt ontvangen.',
@@ -58,6 +70,8 @@ return [
         'skip' => 'Naar de inhoud',
         'footer' => 'Een leeromgeving van :brand',
         'greeting' => 'Hallo :name',
+        'impersonating' => 'Je bent ingelogd als :name',
+        'back_to_admin' => 'Terug naar beheer',
     ],
 
     'courses' => [
@@ -76,6 +90,12 @@ return [
         'done' => 'Gedaan',
         'completed' => 'Deze cursus is afgerond.',
         'cancelled' => 'Deze cursus is niet meer beschikbaar.',
+        // Verwijderen: the learner's own way out. The confirm names the course and says
+        // what survives, because "delete" is not what happens to a certificate.
+        'withdraw' => 'Verwijderen',
+        'withdraw_confirm' => 'Weet je het zeker? Je verliest je toegang tot :course. Een certificaat dat je al hebt gehaald blijft geldig en blijft te openen.',
+        'withdraw_submit' => 'Ja, verwijderen',
+        'withdrawn' => 'Deze cursus staat niet meer in je lijst. Je certificaat blijft geldig.',
     ],
 
     'quiz' => [
