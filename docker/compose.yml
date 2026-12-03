@@ -113,7 +113,11 @@ services:
       # schedule:work has no status command, so the check is that the process is alive:
       # a scheduler that died is exactly the state nobody notices until a customer asks
       # why their certificate is missing.
-      test: ["CMD-SHELL", "pgrep -f 'artisan schedule:work' > /dev/null"]
+      #
+      # PID 1's own command line, not pgrep: this image carries no procps, and a check
+      # that needs a tool the image does not ship can never pass - which turns a running
+      # scheduler into a stack that refuses to come up.
+      test: ["CMD-SHELL", "tr '\\0' ' ' < /proc/1/cmdline | grep -q 'artisan schedule:work'"]
       interval: 15s
       timeout: 5s
       retries: 5

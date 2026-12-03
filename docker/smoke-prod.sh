@@ -11,18 +11,20 @@
 # network. That keeps the check working on a docker-in-docker runner, where
 # published ports live in another namespace.
 #
-# Both "/up" and "/" are checked: a stale nginx upstream (a dead app address,
+# Both "/up" and "/login" are checked: a stale nginx upstream (a dead app address,
 # which answers 502) shows on both, while a missing asset or a broken view only
-# shows on "/".
+# shows on the page.
 #
 # Before either, the image itself is grepped for the product's previous name: the
 # rename is only finished when the thing that ships is clean too.
 #
-# /up and / only need the application, so MariaDB and Redis are skipped through
-# WAIT_FOR_SERVICES=false and RUN_MIGRATIONS=false. "/" also runs the web
-# middleware (session, cookies), so the session and cache stores are switched to
-# the in-memory ones; with the default database driver "/" is a 500 without a
-# database, which is exactly the trap this smoke test is here to catch.
+# /up and /login only need the application, so MariaDB and Redis are skipped
+# through WAIT_FOR_SERVICES=false and RUN_MIGRATIONS=false. /login also runs the web
+# middleware (session, cookies) without a single query, so the session and cache
+# stores are switched to the in-memory ones; with the default database driver
+# /login is a 500 without a database, which is exactly the trap this is here to
+# catch. The landing page is not the check any more: it reads the catalogue, and a
+# public page that needs a database is a page this smoke test cannot boot.
 
 set -eu
 
@@ -108,7 +110,7 @@ wait_for_nginx() {
     while [ "${attempt}" -lt 60 ]; do
         attempt=$((attempt + 1))
         if docker run --rm --network "${NETWORK}" alpine sh -c \
-            'wget -q -O /dev/null -T 2 http://web/up && wget -q -O /dev/null -T 2 http://web/' >/dev/null 2>&1; then
+            'wget -q -O /dev/null -T 2 http://web/up && wget -q -O /dev/null -T 2 http://web/login' >/dev/null 2>&1; then
             return 0
         fi
         sleep 2
@@ -117,13 +119,13 @@ wait_for_nginx() {
 }
 
 if ! wait_for_nginx; then
-    echo "smoke: ${IMAGE} did not answer GET /up and GET / with 200" >&2
+    echo "smoke: ${IMAGE} did not answer GET /up and GET /login with 200" >&2
     docker logs "${APP}" 2>&1 | tail -20 >&2
     docker exec "${APP}" sh -c 'tail -20 storage/logs/laravel.log 2>/dev/null' >&2 || true
     docker logs "${WEB}" 2>&1 | tail -5 >&2
     exit 1
 fi
-echo "smoke: ${IMAGE} answered GET /up with 200 and GET / with 200"
+echo "smoke: ${IMAGE} answered GET /up with 200 and GET /login with 200"
 
 # The app now comes back on a different address, the way it does after
 # "make up" recreates it because the image changed. nginx must follow the name,
