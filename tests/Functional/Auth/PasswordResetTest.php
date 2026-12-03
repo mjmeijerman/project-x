@@ -129,6 +129,16 @@ it('offers the eye on every password field it ships', function (): void {
         ->assertSee('data-reveal="password_confirmation"', false)
         ->assertSee(__('app.password_hide') === '' ? 'x' : __('app.password_show'));
 
+    // The page behind an invitation link: the first secret anybody types here, typed
+    // twice, with nobody to ask whether it is right. Both fields carry the eye.
+    anInvitedTrainee(uuid(1), 'anna@example.test', 'een-uitnodiging', now()->addDay()->toDateTimeString());
+
+    $this->get('/uitnodiging/een-uitnodiging')
+        ->assertOk()
+        ->assertSee('data-reveal="password"', false)
+        ->assertSee('data-reveal="password_confirmation"', false)
+        ->assertSee(__('trainee.invitation.signed_in'));
+
     // The panel's own login: same promise, its own mechanism. Two buttons, one that shows
     // and one that hides, both buttons (not links) so the keyboard reaches them.
     $this->get('/admin/login')

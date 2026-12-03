@@ -40,20 +40,55 @@ it('asks for a password behind a working link', function (): void {
         ->assertSee('name="password_confirmation"', false);
 });
 
-it('creates the account and sends the person to the login page', function (): void {
+it('creates the account, signs the person in and lands them on their courses', function (): void {
     anInvitedTrainee(uuid(1), 'anna@example.com', 'een-uitnodiging', now()->addDay()->toDateTimeString());
 
     $this->post(invitationLink('een-uitnodiging'), [
         'password' => 'een-heel-lang-wachtwoord',
         'password_confirmation' => 'een-heel-lang-wachtwoord',
     ])
-        ->assertRedirect('/login')
-        ->assertSessionHas('status', __('trainee.invitation.chosen'));
+        ->assertRedirect('/mijn-cursussen');
 
     $row = DB::connection('trainee')->table('trainees')->firstOrFail();
 
     expect($row->status)->toBe('active')
         ->and(Hash::check('een-heel-lang-wachtwoord', (string) $row->password))->toBeTrue();
+
+    // The same request that set the password signed them in: the next page is theirs,
+    // without a detour past a form that would ask for the secret they just typed twice.
+    expect(auth('trainee')->id())->toBe(uuid(1)->toString());
+
+    $this->get('/mijn-cursussen')->assertOk();
+});
+
+it('goes straight to the course the invitation reserved, not to the list', function (): void {
+    anInvitedTrainee(uuid(1), 'anna@example.com', 'een-uitnodiging', now()->addDay()->toDateTimeString(), uuid(2));
+
+    $this->post(invitationLink('een-uitnodiging'), [
+        'password' => 'een-heel-lang-wachtwoord',
+        'password_confirmation' => 'een-heel-lang-wachtwoord',
+    ])
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString());
+
+    expect(auth('trainee')->id())->toBe(uuid(1)->toString());
+});
+
+it('refuses a link that was already answered, and does not sign anybody in', function (): void {
+    anInvitedTrainee(uuid(1), 'anna@example.com', 'een-uitnodiging', now()->addDay()->toDateTimeString());
+
+    $password = ['password' => 'een-heel-lang-wachtwoord', 'password_confirmation' => 'een-heel-lang-wachtwoord'];
+
+    $this->post(invitationLink('een-uitnodiging'), $password)->assertRedirect('/mijn-cursussen');
+
+    // The link is spent in the request that spent it, so replaying the same POST can
+    // neither set another password nor start another session.
+    auth('trainee')->logout();
+
+    $this->post(invitationLink('een-uitnodiging'), $password)
+        ->assertOk()
+        ->assertSee('Deze link werkt niet meer');
+
+    expect(auth('trainee')->check())->toBeFalse();
 });
 
 it('refuses a password that is too short without touching the account', function (): void {

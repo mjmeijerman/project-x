@@ -22,6 +22,7 @@ final readonly class InvitationView
         public string $email,
         public string $state,
         public ?string $expiresAt,
+        public ?string $courseId = null,
     ) {}
 
     public function isReady(): bool

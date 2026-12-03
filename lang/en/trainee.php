@@ -25,6 +25,7 @@ return [
         'password' => 'Password',
         'confirmation' => 'Once more',
         'submit' => 'Create account',
+        'signed_in' => 'You are signed in right away and go straight to your course.',
         'resend' => 'Send me a new link',
         'email' => 'Your email address',
         'problem' => [
@@ -140,5 +141,6 @@ return [
         'issued' => 'Issued',
         'revoked' => 'Revoked',
         'check' => 'Open',
+        'new_tab' => 'Opens in a new tab',
     ],
 ];

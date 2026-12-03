@@ -168,16 +168,12 @@ it('builds a whole course in the panel and hands a trainee its certificate', fun
     $path = parse_url((string) $url, PHP_URL_PATH);
     $token = basename((string) $path);
 
-    // 6. The trainee chooses a password and signs in.
+    // 6. The trainee chooses a password and is signed in by it, on the course the
+    // invitation reserved. No second form asking for the secret typed twice a moment ago.
     $this->post('/uitnodiging/'.$token, [
         'password' => 'een-heel-lang-wachtwoord',
         'password_confirmation' => 'een-heel-lang-wachtwoord',
-    ])->assertRedirect('/login');
-
-    $this->post('/login', [
-        'email' => 'anna@example.com',
-        'password' => 'een-heel-lang-wachtwoord',
-    ])->assertRedirect('/mijn-cursussen');
+    ])->assertRedirect('/mijn-cursussen/'.$course->id);
 
     // 7. The learner reads the course as a list, opens lesson one, answers its quiz and
     // marks the second lesson done - each on its own page.

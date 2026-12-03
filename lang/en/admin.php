@@ -31,6 +31,7 @@ return [
         'password' => 'Password',
         'confirmation' => 'Once more',
         'submit' => 'Save password',
+        'signed_in' => 'You are signed in to the panel right away.',
         'done' => 'Your password has been saved. You can sign in now.',
         'used' => 'This link has already been used or has expired. Ask for a new one.',
     ],

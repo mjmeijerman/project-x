@@ -37,6 +37,9 @@ final readonly class RepositoryInvitationFinder implements FindInvitation
             $trainee->email()->toString(),
             $state,
             $trainee->invitationExpiresAt()?->format(\DATE_ATOM),
+            // The seat the invitation reserved, so the page can hand the person to the
+            // course they just joined instead of a list to find their way out of.
+            $trainee->courseId()?->toString(),
         );
     }
 }

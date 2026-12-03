@@ -8,6 +8,7 @@ use App\Support\Accounts;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Account\AccountToken;
@@ -71,8 +72,15 @@ final readonly class AdminInvitationController
 
         $this->tokens->consume(AccountToken::hashOf($token), $now);
 
+        // The link proved the address and the person chose the password in this request,
+        // so the panel opens instead of asking for it again. The admin guard, never the
+        // trainee's, and a fresh session id: the token that was fixed before this call is
+        // not the one the panel runs on.
+        Auth::guard('admin')->loginUsingId($admin->id);
+        $request->session()->regenerate();
+
         return redirect()
-            ->route('filament.admin.auth.login')
+            ->route('filament.admin.pages.dashboard')
             ->with('status', __('admin.set.done'));
     }
 
