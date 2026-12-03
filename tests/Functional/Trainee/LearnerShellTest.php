@@ -76,7 +76,7 @@ it('says so when there is nothing to show yet', function (): void {
         ->assertSee(__('trainee.certificates.empty'));
 });
 
-it('shows the lessons of one course, in order, with a button per lesson', function (): void {
+it('shows the course as a list of lessons, in order, with only the open one pressable', function (): void {
     $trainee = aTrainee();
     enrolTrainee(Id::fromString((string) $trainee->getKey()));
 
@@ -85,16 +85,28 @@ it('shows the lessons of one course, in order, with a button per lesson', functi
         ->assertOk()
         ->assertSee('EHBO voor de praktijk')
         ->assertSeeInOrder(['Lesson 1', 'Lesson 2'])
-        ->assertSee('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString(), false);
+        // The lesson somebody is on is a link to its own page; the one after it is text
+        // with the sentence naming what it waits for, not a link that would answer 403.
+        ->assertSee('/mijn-cursussen/'.uuid(2)->toString().'/les/1', false)
+        ->assertDontSee('/mijn-cursussen/'.uuid(2)->toString().'/les/2', false)
+        ->assertSee(__('trainee.quiz.locked_lesson', ['lesson' => '1. Lesson 1']));
 });
 
 it('marks a lesson done and shows the result in the same answer', function (): void {
     $trainee = aTrainee();
     enrolTrainee(Id::fromString((string) $trainee->getKey()));
 
+    // The answer to the tick is the lesson's own page, and it already says the lesson is
+    // done and points at the next one: no reload needed to see the way on.
     $this->actingAs($trainee, 'trainee')
         ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString())
-        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString());
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1');
+
+    $this->actingAs($trainee, 'trainee')
+        ->get('/mijn-cursussen/'.uuid(2)->toString().'/les/1')
+        ->assertOk()
+        ->assertSee(__('trainee.courses.lesson_completed'))
+        ->assertSee(__('trainee.courses.next_lesson'));
 
     $this->actingAs($trainee, 'trainee')
         ->get('/mijn-cursussen/'.uuid(2)->toString())

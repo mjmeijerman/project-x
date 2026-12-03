@@ -165,39 +165,52 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
   await page.getByRole('link', { name: 'EHBO voor de praktijk', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'EHBO voor de praktijk' })).toBeVisible();
 
-  // The course is walked in order. Lesson two is readable and closed: it says which
-  // lesson it waits for and offers no way past it, and the exam is not open either.
-  await expect(page.locator('section.lesson').nth(1)).toContainText('Wacht op les 1. De hulpverleningsketen');
-  await expect(page.locator('section.lesson').nth(1).getByRole('button', { name: /Wacht op les/ })).toBeDisabled();
-  await expect(page.getByRole('link', { name: 'Eindtoets maken' })).toHaveCount(0);
+  // The course is a list of lessons, and only the open one is a door. Lesson two is text
+  // that says which lesson it waits for - no link to press, no disabled button - and the
+  // exam is the last row of the same list, closed until the course is done.
+  const index = page.locator('nav.lesson-index');
+  await expect(index.getByRole('link', { name: /De hulpverleningsketen/ })).toHaveCount(1);
+  await expect(index.getByRole('link', { name: /Reanimatie bij een volwassene/ })).toHaveCount(0);
+  await expect(index.getByText('Wacht op les 1. De hulpverleningsketen')).toBeVisible();
+  await expect(index.getByRole('link', { name: 'Eindtoets', exact: true })).toHaveCount(0);
 
-  // A submit that skips a question gets the server's own sentence, in the browser: one
+  await index.getByRole('link', { name: /De hulpverleningsketen/ }).click();
+  await expect(page).toHaveURL(/\/les\/1$/);
+  await expect(page.getByRole('heading', { name: 'De hulpverleningsketen' })).toBeVisible();
+
+  // One lesson on this page, and no way on until it is done.
+  await expect(page.getByRole('link', { name: /Volgende les/ })).toHaveCount(0);
+
+  const lesson = page.locator('section.lesson');
+
+  // A submit that skips a question gets the sentence it deserves, in the browser: one
   // copy of the copy, with the question that is still open named.
-  await page.locator('section.lesson').first().evaluate((section) => {
+  await lesson.evaluate((section) => {
     const form = section.querySelector('form[data-quiz]');
     form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   });
 
-  const refusal = page.locator('section.lesson').first().locator('[data-quiz-error]');
+  const refusal = lesson.locator('[data-quiz-error]');
   await expect(refusal).toBeVisible();
   await expect(refusal).toHaveText('Vraag 1 is nog niet beantwoord.');
 
   // A lesson ends in its own quiz, and answering it is what completes the lesson: there is
   // no "mark as done" to click past the questions. The right answer is the first option.
-  for (const lesson of ['De hulpverleningsketen', 'Reanimatie bij een volwassene']) {
-    const row = page.locator('section.lesson', { hasText: lesson });
+  await answerQuiz(lesson, 'De plek veilig maken.');
+  await expect(lesson).toContainText('goed');
+  await expect(index.getByText('Gedaan')).toBeVisible();
 
-    await answerQuiz(row, 'De plek veilig maken.');
+  // The lesson that was behind the lock is the way on, and it is a link only now.
+  await page.getByRole('link', { name: /Volgende les/ }).click();
+  await expect(page).toHaveURL(/\/les\/2$/);
+  await expect(page.getByRole('heading', { name: 'Reanimatie bij een volwassene' })).toBeVisible();
 
-    const answered = page.locator('section.lesson', { hasText: lesson });
-
-    await expect(answered).toContainText('goed');
-    await expect(answered).toContainText('Gedaan');
-  }
+  await answerQuiz(page.locator('section.lesson'), 'De plek veilig maken.');
+  await expect(page.locator('section.lesson')).toContainText('goed');
 
   // The certificate waits for the final exam, so the journey has to pass it: the exam asks
   // the same question twice, and a pass is a score at or above the course's pass mark.
-  await page.getByRole('link', { name: 'Eindtoets maken' }).click();
+  await index.getByRole('link', { name: 'Eindtoets', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Eindtoets$/ })).toBeVisible();
 
   await answerQuiz(page.locator('form[data-quiz]'), 'De plek veilig maken.');

@@ -179,13 +179,18 @@ it('builds a whole course in the panel and hands a trainee its certificate', fun
         'password' => 'een-heel-lang-wachtwoord',
     ])->assertRedirect('/mijn-cursussen');
 
-    // 7. The learner reads the course, answers the quiz, marks the second lesson done.
+    // 7. The learner reads the course as a list, opens lesson one, answers its quiz and
+    // marks the second lesson done - each on its own page.
     $this->get('/mijn-cursussen/'.$course->id)
         ->assertOk()
         ->assertSee('Reanimatie')
+        ->assertSee('De hulpverleningsketen')
+        ->assertSee('/mijn-cursussen/'.$course->id.'/les/1', false);
+
+    $this->get('/mijn-cursussen/'.$course->id.'/les/1')
+        ->assertOk()
         ->assertSee('De inhoud van Reanimatie.')
-        ->assertSee('Wat doe je eerst bij een slachtoffer?')
-        ->assertSee('De hulpverleningsketen');
+        ->assertSee('Wat doe je eerst bij een slachtoffer?');
 
     $questions = DB::connection('enrollment')->table('enrollment_question_sets')
         ->where('owner_type', 'lesson')
@@ -202,10 +207,10 @@ it('builds a whole course in the panel and hands a trainee its certificate', fun
     }
 
     $this->post('/mijn-cursussen/'.$course->id.'/lessen/'.$first->toString().'/quiz', ['answers' => $answers])
-        ->assertRedirect('/mijn-cursussen/'.$course->id);
+        ->assertRedirect('/mijn-cursussen/'.$course->id.'/les/1');
 
     $this->post('/mijn-cursussen/'.$course->id.'/lessen/'.$second->toString())
-        ->assertRedirect('/mijn-cursussen/'.$course->id);
+        ->assertRedirect('/mijn-cursussen/'.$course->id.'/les/2');
 
     expect(DB::connection('enrollment')->table('enrollment_progress')->count())->toBe(2);
 
@@ -244,7 +249,7 @@ it('builds a whole course in the panel and hands a trainee its certificate', fun
 
     $number = (string) $certificate->number;
 
-    $this->get('/mijn-cursussen/'.$course->id)
+    $this->get('/mijn-cursussen/'.$course->id.'/examen')
         ->assertOk()
         ->assertSee(__('trainee.quiz.passed'));
 

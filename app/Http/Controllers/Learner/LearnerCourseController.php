@@ -63,33 +63,29 @@ final readonly class LearnerCourseController
 
         $material = $this->material->course($courseId, $view->title, $lessonTitles, $locale);
 
-        $quizzes = [];
-
-        // Feedback is read from the attempt that was recorded, never from the session: the
-        // verdict on the page is the stored one, and a reload shows the same record instead
-        // of hiding it.
-        $feedback = [];
+        // One name per lesson, in the reader's language where the content has arrived and
+        // the curriculum's own title where it has not. The index renders this list; it
+        // does not work out which lesson it is pointing at.
+        $titles = [];
 
         foreach ($view->lessons as $lesson) {
-            $lessonId = Id::fromString($lesson->lessonId);
-
-            $quizzes[$lesson->lessonId] = $this->quizzes->lessonQuiz($enrollment, $courseId, $lessonId, $locale);
-            $feedback[$lesson->lessonId] = $this->quizzes->lessonFeedback($enrollment, $courseId, $lessonId, $locale);
+            $titles[$lesson->lessonId] = $material->lesson($lesson->lessonId)->title ?? $lesson->title;
         }
 
         return view('learner.course', [
             'course' => $view,
-            'material' => $material,
-            'quizzes' => $quizzes,
+            'summary' => $material->summary,
+            'titles' => $titles,
             'exam' => $this->quizzes->finalExam($enrollment, $courseId, $locale),
-            'feedback' => $feedback,
+            'scores' => $this->quizzes->lessonScores($enrollment),
         ]);
     }
 
     public function completeLesson(Request $request, string $course, string $lesson): RedirectResponse
     {
         $courseId = Id::fromString($course);
-        $enrollment = $this->enrollment($this->learner($request), $courseId);
+        $learner = $this->learner($request);
+        $enrollment = $this->enrollment($learner, $courseId);
 
         try {
             $this->events->dispatch(new LessonCompletionRequested(
@@ -99,21 +95,26 @@ final readonly class LearnerCourseController
                 Id::fromString($lesson),
             ));
         } catch (DomainRuleViolation $refusal) {
-            // A lesson that is already done, one whose prerequisites are open, or one that
-            // has questions of its own: a sentence on the page, not a 409 in a browser.
+            // A lesson that is already done, one whose prerequisites are open, or one
+            // that has questions of its own: a sentence on the course page, not a 409 in a
+            // browser, and never the lesson page of a lesson that is not open.
             return $this->redirects
                 ->route('learner.courses.show', ['course' => $course])
                 ->withErrors(['lesson' => $this->errors->refusal($refusal)->message]);
         }
 
-        return $this->redirects->route('learner.courses.show', ['course' => $course]);
+        // Back to the lesson that was just finished: the next door is rendered by the
+        // answer to this redirect, because the completion is already recorded when it
+        // renders. A learner never has to reload to see the way on.
+        return $this->redirects->to($this->lessonPage($learner, $courseId, $course, $lesson));
     }
 
     public function attemptLessonQuiz(Request $request, string $course, string $lesson): RedirectResponse
     {
         $courseId = Id::fromString($course);
         $lessonId = Id::fromString($lesson);
-        $enrollment = $this->enrollment($this->learner($request), $courseId);
+        $learner = $this->learner($request);
+        $enrollment = $this->enrollment($learner, $courseId);
 
         try {
             $this->events->dispatch(new QuizAttemptRequested(
@@ -130,7 +131,9 @@ final readonly class LearnerCourseController
                 ->withErrors(['quiz' => $this->errors->refusal($refusal)->message]);
         }
 
-        return $this->redirects->route('learner.courses.show', ['course' => $course]);
+        // The verdict, the score and the next door are on the lesson the attempt was
+        // about: the attempt is recorded by now, so this page already shows all three.
+        return $this->redirects->to($this->lessonPage($learner, $courseId, $course, $lesson));
     }
 
     /**
@@ -160,6 +163,22 @@ final readonly class LearnerCourseController
         return $this->redirects
             ->route('learner.courses.index')
             ->with('status', __('trainee.courses.withdrawn'));
+    }
+
+    /**
+     * The url of the lesson a write was about.
+     *
+     * A write names a lesson id and the page names a position, so the projection answers
+     * where that lesson sits in the curriculum. A lesson the course does not contain has
+     * no page of its own; the course is the honest place to land then.
+     */
+    private function lessonPage(Id $learner, Id $courseId, string $course, string $lesson): string
+    {
+        $position = $this->courses->course($learner, $courseId)?->positionOf($lesson);
+
+        return $position === null
+            ? route('learner.courses.show', ['course' => $course])
+            : route('learner.lessons.show', ['course' => $course, 'lesson' => $position]);
     }
 
     /**

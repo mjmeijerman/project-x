@@ -24,4 +24,15 @@ interface ReadQuiz
      * @return list<QuizFeedback>
      */
     public function lessonFeedback(Id $enrollmentId, Id $courseId, Id $lessonId, string $locale): array;
+
+    /**
+     * The score of every lesson quiz this enrollment has answered, in basis points.
+     *
+     * The lesson index shows a finished lesson with the score it earned, and a course is
+     * up to twenty lessons long: asking per lesson would be twenty queries for one list.
+     * One read, keyed by lesson id, and the page formats what came back.
+     *
+     * @return array<string, int> lesson id => basis points of the last attempt
+     */
+    public function lessonScores(Id $enrollmentId): array;
 }

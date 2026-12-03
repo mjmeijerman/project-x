@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\TraineeLoginController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Learner\LearnerCourseController;
 use App\Http\Controllers\Learner\LearnerExamController;
+use App\Http\Controllers\Learner\LearnerLessonController;
 use App\Http\Controllers\Learner\MyCertificatesController;
 use App\Http\Controllers\Learner\MyCoursesController;
 use Illuminate\Http\RedirectResponse;
@@ -152,6 +153,13 @@ Route::middleware('auth:trainee')->group(function (): void {
     Route::get('/mijn-cursussen/{course}', [LearnerCourseController::class, 'show'])
         ->whereUuid('course')
         ->name('learner.courses.show');
+    // One lesson on its own page. The number is a position in the curriculum, because that
+    // is how a trainee talks about a course; the page refuses a position that is not open
+    // yet with the order rule's own sentence, never with a redirect.
+    Route::get('/mijn-cursussen/{course}/les/{lesson}', [LearnerLessonController::class, 'show'])
+        ->whereUuid('course')
+        ->whereNumber('lesson')
+        ->name('learner.lessons.show');
     Route::post('/mijn-cursussen/{course}/lessen/{lesson}', [LearnerCourseController::class, 'completeLesson'])
         ->whereUuid('course')
         ->whereUuid('lesson')

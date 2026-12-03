@@ -201,7 +201,18 @@ it('opens on the first lesson, loads the lesson that is picked, and the learner 
     expect(DB::connection('enrollment')->table('enrollment_lesson_content')->get()->all())->toHaveCount(2);
 
     $this->actingAs($trainee, 'trainee')
-        ->get('/mijn-cursussen/'.uuid(1)->toString())
+        // The body of a lesson is on that lesson's page since PR 19d, not on the course.
+        ->get('/mijn-cursussen/'.uuid(1)->toString().'/les/1')
+        ->assertOk()
+        ->assertSee('Dertig keer drukken, twee keer beademen.');
+
+    // The second lesson is closed until the first one is done, so the walk goes through it.
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(1)->toString().'/lessen/'.uuid(10)->toString())
+        ->assertRedirect();
+
+    $this->actingAs($trainee, 'trainee')
+        ->get('/mijn-cursussen/'.uuid(1)->toString().'/les/2')
         ->assertOk()
         ->assertSee('Vijf stappen, in deze volgorde.')
         ->assertDontSee('Vijf stappen achter elkaar.');
