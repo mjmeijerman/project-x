@@ -84,4 +84,14 @@ return [
     'language.label' => 'Taal',
     'language.nl' => 'Nederlands',
     'language.en' => 'English',
+    // The translations page: one filter per group of keys, and the group names.
+    'translations.group' => 'Groep',
+    'translations.group.appearance' => 'Weergave',
+    'translations.group.login' => 'Inloggen',
+    'translations.group.invitations' => 'Uitnodigingen',
+    'translations.group.emails' => 'E-mails',
+    'translations.group.courses' => 'Cursussen',
+    'translations.group.certificates' => 'Certificaten',
+    'translations.group.errors' => 'Fouten',
+    'translations.group.other' => 'Overig',
 ];

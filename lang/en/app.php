@@ -9,6 +9,16 @@ declare(strict_types=1);
 return [
     'tagline' => 'Training and certification platform for healthcare.',
     'intro' => 'The three bounded contexts (Catalog, Enrollment, Certification) are in place and the quality gate is green.',
+    // The front door: two doors, the courses on offer, and how it works.
+    'door_courses' => 'Go to my courses',
+    'door_login' => 'Sign in',
+    'courses_title' => 'Courses on this instance',
+    'courses_empty' => 'No course is open yet. An invitation by mail is how you start.',
+    'steps_title' => 'How it works',
+    'steps.invitation' => 'You receive an invitation by mail and choose a password.',
+    'steps.learn' => 'You work through the lessons at your own pace; your progress is kept.',
+    'steps.certificate' => 'You finish the course and your certificate is ready - with a number, and valid until a date.',
+    'staff' => 'Admin',
     'admin' => 'Admin',
     'health' => 'health check',
     // The two switches in the shell: a visitor's language and light/dark choice.
@@ -18,4 +28,7 @@ return [
     'dark' => 'dark',
     // The third state of the switch: the visitor's own operating system decides.
     'system' => 'system',
+
+    'password_show' => 'Show password',
+    'password_hide' => 'Hide password',
 ];
