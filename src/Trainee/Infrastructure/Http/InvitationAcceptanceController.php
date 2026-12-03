@@ -6,7 +6,9 @@ namespace Vakproef\Trainee\Infrastructure\Http;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Redirector;
+use Illuminate\Support\Facades\Auth;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Application\Exception\DomainErrorPresenter;
 use Vakproef\Shared\Domain\Clock;
@@ -70,9 +72,17 @@ final readonly class InvitationAcceptanceController
             );
         }
 
-        return $this->redirects->route('login')->with(
-            'status',
-            __('trainee.invitation.chosen'),
+        // Choosing the password signs the person in: they proved they hold the link and
+        // they chose the secret in the same request, so asking for it again is a step with
+        // nothing in it. The guard is the trainee's own - never the panel's - and the
+        // session id changes with the login, so a token fixed before it is not the one in
+        // use after it. The link is spent by the command above, so this cannot be replayed.
+        Auth::guard('trainee')->loginUsingId($known->traineeId);
+        $request->session()->regenerate();
+
+        return $this->redirects->route(
+            $known->courseId === null ? 'learner.courses.index' : 'learner.courses.show',
+            $known->courseId === null ? [] : ['course' => $known->courseId],
         );
     }
 

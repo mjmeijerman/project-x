@@ -215,7 +215,13 @@ it('lists the certificates of the trainee, with a link to the public check', fun
         ->assertSee('CERT-2026-000123')
         ->assertSee('EHBO voor de praktijk')
         ->assertSee('/certificates/CERT-2026-000123', false)
-        ->assertDontSee(__('trainee.certificates.revoked'));
+        ->assertDontSee(__('trainee.certificates.revoked'))
+        // Its own tab, so the list the trainee came from is still there when they close
+        // it: the page is something they hand to somebody, not a page they read and leave.
+        ->assertSee('target="_blank"', false)
+        ->assertSee('rel="noopener noreferrer"', false)
+        ->assertSee(__('trainee.certificates.new_tab'))
+        ->assertSee('<span class="external" aria-hidden="true">↗</span>', false);
 });
 
 it('keeps a revoked certificate in the list and says it was revoked', function (): void {

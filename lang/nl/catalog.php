@@ -31,6 +31,8 @@ return [
     // says what the trainee does ("Wachtwoord kiezen"), this one says what the admin does.
     'invite' => 'Uitnodigen voor deze cursus',
     'invite_submit' => 'Uitnodiging versturen',
+    // Said on the disabled action: why there is nobody to invite yet.
+    'invite_needs_published' => 'Publiceer de cursus om deelnemers uit te nodigen',
     'invite_name' => 'Naam van de deelnemer',
     'invite_email' => 'E-mailadres van de deelnemer',
     // The two-mode long-text editor. The mode is an author's preference, the source is

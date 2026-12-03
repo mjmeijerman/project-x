@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Vakproef\Catalog\Domain\Course;
 use Vakproef\Catalog\Domain\CourseCode;
+use Vakproef\Catalog\Domain\Exception\CourseNotOpenForEnrollment;
 
 /*
  * The predicates the panel asks. Hiding an action is proven here, at the source, and
@@ -57,6 +58,22 @@ it('allows removing a lesson only while the course is a draft', function (): voi
     expect($draft->canRemoveLesson())->toBeTrue()
         ->and(publishedCourse()->canRemoveLesson())->toBeFalse()
         ->and($archived->canRemoveLesson())->toBeFalse();
+});
+
+it('lets a learner into a course only once it is published', function (): void {
+    expect(predicateCourse()->acceptsLearners())->toBeFalse()
+        ->and(publishedCourse()->acceptsLearners())->toBeTrue();
+});
+
+/*
+ * The refusal an invitation to a draft ends in. Enrollment shows the same sentence for the
+ * same rule, which is why the code, not the class, is the contract: one product message.
+ */
+it('refuses a seat in a course nobody can enrol in yet', function (): void {
+    $exception = CourseNotOpenForEnrollment::for(uuid(11)->toString());
+
+    expect($exception->errorCode())->toBe('course_not_published')
+        ->and($exception->getMessage())->toContain(uuid(11)->toString());
 });
 
 it('allows archiving anything that is not archived yet', function (): void {

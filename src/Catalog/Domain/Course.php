@@ -209,6 +209,16 @@ final class Course
         return ! $this->status->isArchived();
     }
 
+    /**
+     * Whether a learner can be given a seat in this course. Only a published course can,
+     * which is the same answer Enrollment's own curriculum projection gives - asked here
+     * so the panel can refuse before an invitation is mailed, not after.
+     */
+    public function acceptsLearners(): bool
+    {
+        return $this->status->isPublished();
+    }
+
     public function code(): CourseCode
     {
         return $this->code;

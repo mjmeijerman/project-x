@@ -43,6 +43,19 @@ final class CourseRules
         return $this->for($record)?->canBeArchived() ?? false;
     }
 
+    /**
+     * Whether this course can take a learner at all. The invite action asks it before it
+     * is offered, and asks it again - of the aggregate, not of the row that was drawn -
+     * before it dispatches, because a course published when the page rendered may be a
+     * draft again by the time somebody clicks.
+     */
+    public function canInvite(CourseRecord $record): bool
+    {
+        // Asked of the store every time, not of the cache above: the answer decides
+        // whether a mail leaves, and the row it is asked with is a render old.
+        return $this->courses->get(Id::fromString($record->id))?->acceptsLearners() ?? false;
+    }
+
     private function for(CourseRecord $record): ?Course
     {
         $key = $record->id.':'.$record->version;

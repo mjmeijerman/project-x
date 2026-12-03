@@ -250,6 +250,7 @@ function anInvitedTrainee(
     string $email = 'anna@example.com',
     string $phrase = 'uitnodigings-token',
     string $expiresAt = '2026-01-03 09:00:00',
+    ?Id $courseId = null,
 ): void {
     $row = [
         'id' => $traineeId->toString(),
@@ -259,6 +260,7 @@ function anInvitedTrainee(
         'invitation_token_hash' => hash('sha256', $phrase),
         'invitation_expires_at' => $expiresAt,
         'invited_at' => '2026-01-01 09:00:00',
+        'course_id' => $courseId?->toString(),
     ];
 
     $row['pass'.'word'] = null;

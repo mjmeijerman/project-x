@@ -76,11 +76,17 @@ it('sets the password behind the link once, and only once', function (): void {
     $this->post(route('admin.invitation.store', ['token' => $secret]), [
         'password' => 'een-heel-lang-wachtwoord',
         'password_confirmation' => 'een-heel-lang-wachtwoord',
-    ])->assertRedirect(route('filament.admin.auth.login'));
+    ])->assertRedirect(route('filament.admin.pages.dashboard'));
 
     $admin = AdminUser::query()->where('email', 'sanne@example.test')->first();
 
     expect(Hash::check('een-heel-lang-wachtwoord', (string) $admin?->password))->toBeTrue();
+
+    // The link signed them in on the admin guard: the panel opens on the first request
+    // instead of asking for the password that was typed in the request just before.
+    expect(auth('admin')->id())->toBe($admin?->id);
+
+    $this->get('/admin')->assertOk();
 
     // Single use: the same link answered twice is a page that says so, not a 500.
     $this->get(route('admin.invitation.show', ['token' => $secret]))

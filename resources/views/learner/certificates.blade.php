@@ -22,11 +22,17 @@
                     <p class="meta">{{ __('trainee.certificates.number') }}: {{ $certificate->number }}</p>
                     <p class="meta">{{ __('trainee.certificates.issued') }}: {{ \Illuminate\Support\Carbon::parse($certificate->issuedAt)->locale(app()->getLocale())->translatedFormat('j F Y') }}</p>
 
+                    {{-- A new tab on purpose: the certificate is what the trainee shows to
+                         somebody else, and the list behind it is where they came from. The
+                         arrow says so before the click, and the title says it in words. --}}
                     <div class="card-actions">
                         <x-shell.button
                             :href="route('certificates.show', ['number' => $certificate->number])"
                             :variant="$loop->first ? 'primary' : 'secondary'"
-                        >{{ __('trainee.certificates.check') }}</x-shell.button>
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            :title="__('trainee.certificates.new_tab')"
+                        >{{ __('trainee.certificates.check') }} <span class="external" aria-hidden="true">↗</span></x-shell.button>
                     </div>
                 </section>
             @endforeach

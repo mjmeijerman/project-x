@@ -27,6 +27,7 @@ return [
         'password' => 'Wachtwoord',
         'confirmation' => 'Nog een keer',
         'submit' => 'Account aanmaken',
+        'signed_in' => 'Je bent direct ingelogd en gaat meteen naar je cursus.',
         'resend' => 'Stuur mij een nieuwe link',
         'email' => 'Je e-mailadres',
         'problem' => [
@@ -153,5 +154,6 @@ return [
         'issued' => 'Afgegeven',
         'revoked' => 'Ingetrokken',
         'check' => 'Openen',
+        'new_tab' => 'Opent in een nieuw tabblad',
     ],
 ];
