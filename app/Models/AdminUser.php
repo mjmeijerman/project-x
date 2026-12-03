@@ -17,13 +17,21 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * learner session is not an admin session. Framework plumbing, so it lives in App\
  * and not in a bounded context: no domain rule is stored here.
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'locale'])]
 #[Hidden(['password', 'remember_token'])]
 final class AdminUser extends Authenticatable implements FilamentUser
 {
     protected $connection = 'shared';
 
     protected $table = 'admin_users';
+
+    /**
+     * The admin's chosen panel language, or null when they never chose one.
+     */
+    public function language(): ?string
+    {
+        return is_string($this->locale) && $this->locale !== '' ? $this->locale : null;
+    }
 
     public function canAccessPanel(Panel $panel): bool
     {
