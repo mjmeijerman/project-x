@@ -33,13 +33,13 @@ final readonly class ShareAppearance
         View::share('theme', $tokens);
         View::share('logoUrl', $this->logo->url($tokens->logo));
 
-        // The tab icon is its own rendition: a 128px logo scaled down by the browser is
-        // a blurry favicon, and an uploaded logo that never reaches the tab is the
-        // defect this shares the right files for.
+        // The tab icon and the touch icon are their own renditions: a square of the brand
+        // colour with the logo contained at its own ratio. A browser handed a 4:1 wordmark
+        // for `rel="icon"` squeezes it into a smear, which is the defect this replaces.
         View::share('logoIcons', [
-            32 => $this->logo->rendition($tokens->logo, 32),
-            96 => $this->logo->rendition($tokens->logo, 96),
-            180 => $this->logo->rendition($tokens->logo, 180),
+            32 => $this->logo->icon($tokens->logo, 32),
+            96 => $this->logo->icon($tokens->logo, 96),
+            180 => $this->logo->icon($tokens->logo, 180),
         ]);
 
         return $next($request);

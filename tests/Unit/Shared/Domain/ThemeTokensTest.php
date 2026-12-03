@@ -46,6 +46,8 @@ it('renders the closed token set as custom properties', function (): void {
         '--vakproef-density' => 'normal',
         '--vakproef-mode' => 'light',
         '--vakproef-logo-height' => '48px',
+        '--vakproef-density-row' => '.75rem',
+        '--vakproef-density-section' => '2rem',
         '--vakproef-primary' => '#0a7c4a',
         '--vakproef-secondary' => '#0f172a',
         '--vakproef-accent' => '#38bdf8',
@@ -59,6 +61,33 @@ it('renders the closed token set as custom properties', function (): void {
         '--vakproef-muted' => '#475569',
         '--vakproef-border' => '#64748b',
     ]);
+});
+
+it('spends a density on two spacings, and three densities give three spacings', function (): void {
+    // "Dichtheid" was stored, validated and rendered and then used by nothing: a setting
+    // that changes nothing is worse than no setting, because it reads as a promise.
+    $spacings = [];
+
+    foreach (ThemeTokens::DENSITIES as $density) {
+        $tokens = ThemeTokens::fromArray(themeValues(['density' => $density]));
+
+        $variables = $tokens->densityVariables();
+
+        expect($variables)->toHaveCount(2)
+            ->and(array_keys($variables))->toBe(['--vakproef-density-row', '--vakproef-density-section'])
+            // The chosen density is the one that renders, not the shipped default.
+            ->and($tokens->sharedVariables())->toContain($variables['--vakproef-density-row'])
+            ->and($tokens->cssVariables()['--vakproef-density'])->toBe($density);
+
+        $spacings[$density] = implode('/', $variables);
+    }
+
+    expect(array_unique($spacings))->toHaveCount(3);
+
+    // Denser is not one number scaled: a table row tightens, a section keeps breathing.
+    expect(ThemeTokens::DENSITY_SPACING['compact']['row'])->toBe('.4rem')
+        ->and(ThemeTokens::DENSITY_SPACING['compact']['section'])->toBe('1.25rem')
+        ->and(ThemeTokens::DENSITY_SPACING['roomy']['section'])->toBe('3rem');
 });
 
 it('keeps the surfaces out of the shared block, so a mode can differ', function (): void {

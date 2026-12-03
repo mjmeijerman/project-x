@@ -22,7 +22,7 @@ final readonly class PublicLogo
     private const MAX_BYTES = 524288;
 
     /** A rendition name, and the only file names the serving route accepts. */
-    private const RENDITION = '/^logo-(?<height>32|64|96|128|180)\.(?<extension>png|jpg|webp)$/';
+    private const RENDITION = '/^(?<kind>logo|icon)-(?<height>32|64|96|128|180)\.(?<extension>png|jpg|webp)$/';
 
     public function __construct(private FilesystemManager $filesystems) {}
 
@@ -56,6 +56,28 @@ final readonly class PublicLogo
         }
 
         return route('brand.logo', ['instance' => $parts[0], 'file' => $file]);
+    }
+
+    /**
+     * The URL of one square rendition - a tab icon, a touch icon, a mail header.
+     *
+     * A logo saved before square renditions existed has none, so this falls back to the
+     * wide rendition of the same height: a tab icon is never a 404 and never blank, and
+     * the next upload writes the square files.
+     */
+    public function icon(?string $path, int $size): ?string
+    {
+        $parts = $this->parts($path);
+
+        if ($parts === null) {
+            return null;
+        }
+
+        $file = sprintf('icon-%d.png', $size);
+
+        return $this->exists(self::DIRECTORY.$parts[0].'/'.$file)
+            ? route('brand.logo', ['instance' => $parts[0], 'file' => $file])
+            : $this->rendition($path, $size);
     }
 
     /**

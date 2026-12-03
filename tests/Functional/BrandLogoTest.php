@@ -72,7 +72,7 @@ it('answers 404 for a file that is not a rendition, and for one that does not ex
     $this->get('/brand/demo/logo-64.png')->assertNotFound();
 });
 
-it('puts the logo in the tab at three sizes, and the shipped icon when there is no logo', function (): void {
+it('puts the square icon in the tab at three sizes, and the shipped icon when there is no logo', function (): void {
     $this->get('/')->assertOk()->assertSee('favicon.ico', false);
 
     Livewire::actingAs(anAdmin(), 'admin')
@@ -83,9 +83,13 @@ it('puts the logo in the tab at three sizes, and the shipped icon when there is 
 
     $html = (string) $this->get('/')->assertOk()->getContent();
 
-    expect($html)->toContain('/brand/demo/logo-32.png')
-        ->and($html)->toContain('/brand/demo/logo-96.png')
-        ->and($html)->toContain('/brand/demo/logo-180.png')
+    // The tab and the home screen get the *square* renditions: a 4:1 wordmark squeezed
+    // into a 4:1 slot next to the address bar is the defect this pins. The wide
+    // rendition still serves the header, where the logo keeps its own shape.
+    expect($html)->toContain('/brand/demo/icon-32.png')
+        ->and($html)->toContain('/brand/demo/icon-96.png')
+        ->and($html)->toContain('/brand/demo/icon-180.png')
+        ->and($html)->toContain('/brand/demo/logo-128.png')
         ->and($html)->toContain('rel="apple-touch-icon"')
         ->and($html)->not->toContain('favicon.ico');
 });

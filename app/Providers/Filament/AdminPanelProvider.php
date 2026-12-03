@@ -61,7 +61,7 @@ final class AdminPanelProvider extends PanelProvider
             ->brandName(fn (): string => app(CurrentAppearance::class)->tokens()->brand)
             ->brandLogo(fn (): ?string => app(PublicLogo::class)->url(app(CurrentAppearance::class)->tokens()->logo))
             ->brandLogoHeight(fn (): string => app(CurrentAppearance::class)->tokens()->logoHeight.'px')
-            ->favicon(fn (): ?string => app(PublicLogo::class)->rendition(app(CurrentAppearance::class)->tokens()->logo, 32))
+            ->favicon(fn (): ?string => app(PublicLogo::class)->icon(app(CurrentAppearance::class)->tokens()->logo, 32))
             ->colors(fn (): array => [
                 'primary' => Color::hex(app(CurrentAppearance::class)->tokens()->primary),
                 'success' => Color::hex(app(CurrentAppearance::class)->tokens()->success),
@@ -90,6 +90,13 @@ final class AdminPanelProvider extends PanelProvider
                     'tokens' => app(CurrentAppearance::class)->tokens(),
                     'media' => false,
                 ])->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                // The density token's one rule in the panel: a stored-but-unread setting is
+                // a control that lies. It names no value itself, only the elements that
+                // spend the token the head already renders.
+                static fn (): string => view('filament.density')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,

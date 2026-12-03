@@ -41,6 +41,21 @@ final readonly class ThemeTokens
     public const DENSITIES = ['compact', 'normal', 'roomy'];
 
     /**
+     * What each density actually does, as CSS lengths: the vertical padding of a row and
+     * the space between two sections.
+     *
+     * A stored value nothing renders is a control that does nothing (the defect this
+     * replaces: `density` was saved, validated and drawn, and no stylesheet read it). The
+     * numbers live here, next to the allow-list they belong to, so "three settings" is
+     * three renderings and a test can hold the two together.
+     */
+    public const DENSITY_SPACING = [
+        'compact' => ['row' => '.4rem', 'section' => '1.25rem'],
+        'normal' => ['row' => '.75rem', 'section' => '2rem'],
+        'roomy' => ['row' => '1.15rem', 'section' => '3rem'],
+    ];
+
+    /**
      * The palettes that exist. Two, and no more: every screen is painted from one of
      * these, which is what makes "works in dark mode" a property of the skin.
      */
@@ -264,6 +279,32 @@ final readonly class ThemeTokens
             '--vakproef-density' => $this->density,
             '--vakproef-mode' => $this->mode,
             '--vakproef-logo-height' => $this->logoHeight.'px',
+            ...$this->densityVariables(),
+        ];
+    }
+
+    /**
+     * The spacing one density renders: a row's vertical padding and the gap between two
+     * sections.
+     *
+     * Two properties rather than one, because "denser" is not a scale factor on this
+     * design: a table row tightens by a few pixels while a section keeps breathing.
+     *
+     * @return array<string, string>
+     */
+    public function densityVariables(): array
+    {
+        $spacing = self::DENSITY_SPACING['normal'];
+
+        foreach (self::DENSITY_SPACING as $density => $candidate) {
+            if ($density === $this->density) {
+                $spacing = $candidate;
+            }
+        }
+
+        return [
+            '--vakproef-density-row' => $spacing['row'],
+            '--vakproef-density-section' => $spacing['section'],
         ];
     }
 
