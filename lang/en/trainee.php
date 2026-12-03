@@ -118,10 +118,9 @@ return [
         'objectives' => 'What you learn here',
         'done_when' => 'Done when',
         'summary_empty' => 'This course has no summary yet.',
-        'step' => 'Question :current of :total',
-        'next' => 'Next question',
-        'previous' => 'Previous question',
-        'single_page' => 'All questions on one page',
+        'answered' => ':answered of :total answered',
+        'remaining' => ':count questions to go',
+        'locked_lesson' => 'Waiting for lesson :lesson',
     ],
 
     'certificates' => [

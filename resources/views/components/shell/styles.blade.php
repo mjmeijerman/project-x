@@ -406,12 +406,27 @@
     .vp .lesson h2 { font-size: 1.2rem; }
     .vp .lesson .meta { margin: 0; }
 
-    .vp .quiz-progress { margin-bottom: 1.25rem; }
+    /* The count stays in view while the learner scrolls twenty questions: it is the
+       only thing that says how much is left. It sits above the questions on the page's
+       own surface, not on a colour of its own. */
+    .vp .quiz-progress {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        margin: 0 0 1.25rem;
+        padding: .6rem 0;
+        background: var(--vakproef-bg);
+        border-bottom: 1px solid var(--vakproef-border);
+    }
     .vp .quiz-progress .meta { margin-bottom: .35rem; }
-    .vp .quiz-actions { margin-top: 1.25rem; }
-    .vp .quiz-submit { margin-top: 1.25rem; }
+    .vp .quiz-submit { margin-top: 1.5rem; }
+    .vp .quiz-submit .meta { margin-bottom: .5rem; }
     .vp .quiz-submit .button { min-width: 12rem; }
-    .vp .question[hidden] { display: none; }
+    .vp .question { scroll-margin-top: 5rem; }
+
+    /* A lesson that is not open yet: readable, but the button is not the way in. */
+    .vp .card.locked { border-style: dashed; }
+    .vp .card.locked .meta { margin: 0; }
     .vp .option input { accent-color: var(--vakproef-primary); margin: 0; }
     .vp .option:has(input:checked) { border-color: var(--vakproef-primary); }
 

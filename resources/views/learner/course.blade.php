@@ -5,7 +5,12 @@
 @section('content')
     @php($total = $course->lessonCount())
     @php($done = $course->completedCount)
-    @php($currentIndex = collect($lessonOrder)->keys()->first(fn (int $index): bool => ! $course->lessons[$index]->completed))
+    {{-- Every lesson is on this page, and the ones after the lesson somebody is on are
+         closed: the title and the length stay readable, the button that would take them
+         further does not appear. Which lesson that is comes from the course's own order
+         rule (`LessonSequence`, reached through the projection), not from a comparison in
+         this file - the aggregate refuses the same move, so hiding the button is the
+         courtesy, not the rule. --}}
 
     <x-shell.head
         :title="$material->title !== '' ? $material->title : $course->title"
@@ -29,16 +34,23 @@
     @endif
 
     <div class="stack">
-        @foreach ($lessonOrder as $index => $lessonId)
+        @foreach ($course->lessons as $entry)
+            @php($lessonId = $entry->lessonId)
             @php($lesson = $material->lesson($lessonId))
             @php($quiz = $quizzes[$lessonId] ?? null)
-            @php($completed = $course->lessons[$index]->completed)
-            @php($isCurrent = $index === $currentIndex)
+            @php($completed = $entry->completed)
+            @php($isCurrent = $entry->isCurrent())
+            @php($locked = $entry->isLocked())
+            {{-- The lesson that holds this one up, under the same title the card above
+                 shows it with: the material has the translated name, the projection has
+                 the one the curriculum shipped, and they are not always the same string. --}}
+            @php($blockerTitle = $entry->waitingForLessonId === null ? $entry->waitingFor : ($material->lesson($entry->waitingForLessonId)?->title ?? $entry->waitingFor))
+            @php($blocker = $entry->waitingFor === null ? null : $entry->waitingForPosition.'. '.$blockerTitle)
 
-            <section class="card lesson{{ $isCurrent ? ' current' : '' }}" id="les-{{ $lessonId }}">
+            <section class="card lesson{{ $isCurrent ? ' current' : '' }}{{ $locked ? ' locked' : '' }}" id="les-{{ $lessonId }}">
                 <div class="card-head">
                     <h2>
-                        {{ $index + 1 }}. {{ $lesson?->title ?? $course->lessons[$index]->title }}
+                        {{ $entry->position }}. {{ $lesson?->title ?? $entry->title }}
                         @if ($lesson?->minutes !== null)
                             <small class="meta">{{ __('trainee.quiz.minutes', ['minutes' => $lesson->minutes]) }}</small>
                         @endif
@@ -46,6 +58,8 @@
 
                     @if ($completed)
                         <span class="done">{{ __('trainee.courses.done') }}</span>
+                    @elseif ($locked)
+                        <span class="meta">{{ __('trainee.quiz.locked_lesson', ['lesson' => $blocker]) }}</span>
                     @endif
                 </div>
 
@@ -95,7 +109,11 @@
                     </ol>
                 @endif
 
-                @if ($quiz !== null && ! $quiz->isEmpty())
+                @if ($locked)
+                    <div class="card-actions">
+                        <x-shell.button variant="secondary" type="button" disabled aria-disabled="true">{{ __('trainee.quiz.locked_lesson', ['lesson' => $blocker]) }}</x-shell.button>
+                    </div>
+                @elseif ($quiz !== null && ! $quiz->isEmpty())
                     @unless ($completed)
                         {{-- The lesson ends in its quiz: this is the primary action of the
                              screen while this is the lesson somebody is on. --}}
@@ -139,6 +157,10 @@
 
                 <div class="card-actions">
                     <x-shell.button :href="route('learner.certificates.index')">{{ __('trainee.quiz.certificate') }}</x-shell.button>
+                </div>
+            @elseif (! $course->isCompleted())
+                <div class="card-actions">
+                    <x-shell.button variant="secondary" type="button" disabled aria-disabled="true">{{ __('trainee.quiz.exam_locked') }}</x-shell.button>
                 </div>
             @else
                 <div class="card-actions">

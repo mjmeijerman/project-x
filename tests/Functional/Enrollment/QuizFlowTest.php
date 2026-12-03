@@ -210,7 +210,7 @@ it('refuses a quiz submission that leaves a question blank', function (): void {
         ->assertSessionHasErrors('quiz');
 });
 
-it('keeps the exam closed until every lesson is done', function (): void {
+it('keeps the exam closed until every lesson is done, and says where to go instead', function (): void {
     $trainee = aTrainee();
     enrolForQuiz(Id::fromString((string) $trainee->getKey()));
 
@@ -218,7 +218,38 @@ it('keeps the exam closed until every lesson is done', function (): void {
         ->get('/mijn-cursussen/'.uuid(2)->toString().'/examen')
         ->assertOk()
         ->assertSee(__('trainee.quiz.exam_locked'))
-        ->assertDontSee('name="answers[');
+        ->assertDontSee('name="answers[')
+        // Closed is not a dead end: the sentence comes with the way back to the lessons.
+        ->assertSee(__('trainee.courses.lessons'))
+        ->assertSee('href="'.route('learner.courses.show', ['course' => uuid(2)->toString()]).'"', false);
+});
+
+it('refuses an exam attempt by name, and the page it lands on offers the way back', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/examen', [
+            'answers' => [quizId(11) => quizOptionId(11, 0), quizId(12) => quizOptionId(12, 2)],
+        ])
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/examen')
+        ->assertSessionHasErrors(['quiz' => __('errors.exam_not_available')]);
+});
+
+it('shows a refused exam attempt as a sentence, next to the way back to the lessons', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/examen', [
+            'answers' => [quizId(11) => quizOptionId(11, 0), quizId(12) => quizOptionId(12, 2)],
+        ]);
+
+    $this->actingAs($trainee, 'trainee')
+        ->get('/mijn-cursussen/'.uuid(2)->toString().'/examen')
+        ->assertOk()
+        ->assertSee(__('errors.exam_not_available'))
+        ->assertSee('href="'.route('learner.courses.show', ['course' => uuid(2)->toString()]).'"', false);
 });
 
 it('fails an exam below the pass mark and opens a retry later', function (): void {
@@ -281,5 +312,153 @@ it('renders the lesson and its questions in English when the visitor chose Engli
         ->assertSee('First aid in practice')
         ->assertSee('Content of lesson 1.')
         ->assertSee('EN: Wat is de eerste stap?')
-        ->assertSee('Mark as done', false);
+        // Lesson two is closed until lesson one is done, so the button it used to
+        // show is the sentence that names lesson one.
+        ->assertSee(__('trainee.quiz.locked_lesson', ['lesson' => '1. Lesson 1']));
+});
+
+it('refuses the quiz of a lesson that is not open yet, and names the lesson to finish', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+    seedLessonQuiz(uuid(11));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(11)->toString().'/quiz', [
+            'answers' => [quizId(1) => quizOptionId(1, 0), quizId(2) => quizOptionId(2, 1)],
+        ])
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString())
+        ->assertSessionHasErrors(['quiz' => __('errors.lesson_out_of_order', ['lesson' => 'Lesson 1'])]);
+
+    // Nothing was written: a refused attempt is not a completed lesson and not a score.
+    expect(DB::connection('enrollment')->table('enrollment_progress')->count())->toBe(0)
+        ->and(DB::connection('enrollment')->table('enrollment_attempts')->count())->toBe(0);
+});
+
+it('lands a refused quiz on the course page, with the sentence and the way back', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+    seedLessonQuiz(uuid(11));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(11)->toString().'/quiz', [
+            'answers' => [quizId(1) => quizOptionId(1, 0), quizId(2) => quizOptionId(2, 1)],
+        ]);
+
+    // A redirect with nothing on the page it lands on is a shrug: the sentence names the
+    // lesson to finish first, and the head of the page offers the way back out.
+    $this->actingAs($trainee, 'trainee')
+        ->get('/mijn-cursussen/'.uuid(2)->toString())
+        ->assertOk()
+        ->assertSee(__('errors.lesson_out_of_order', ['lesson' => 'Lesson 1']))
+        ->assertSee('href="'.route('learner.courses.index').'"', false);
+});
+
+it('refuses a lesson completion out of order, and lands it on the same page', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(11)->toString())
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString())
+        ->assertSessionHasErrors(['lesson' => __('errors.lesson_out_of_order', ['lesson' => 'Lesson 1'])]);
+
+    expect(DB::connection('enrollment')->table('enrollment_progress')->count())->toBe(0);
+});
+
+it('opens the next lesson as soon as the one before it is done', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString().'/quiz', [
+            'answers' => [quizId(1) => quizOptionId(1, 0), quizId(2) => quizOptionId(2, 1)],
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($trainee, 'trainee')
+        ->get('/mijn-cursussen/'.uuid(2)->toString())
+        ->assertOk()
+        ->assertSee(__('trainee.courses.mark_done'))
+        ->assertDontSee(__('trainee.quiz.locked_lesson', ['lesson' => '1. Les 1']));
+});
+
+it('names the question that was left unanswered when the server refuses it', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString().'/quiz', [
+            'answers' => [quizId(1) => quizOptionId(1, 0)],
+        ])
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString())
+        ->assertSessionHasErrors(['quiz' => __('errors.answer_incomplete', ['question' => 2])]);
+
+    expect(DB::connection('enrollment')->table('enrollment_progress')->count())->toBe(0);
+});
+
+/** A lesson quiz with four questions, so "all four" and "three of four" are different answers. */
+function seedFourQuestionQuiz(Id $lessonId): void
+{
+    $questions = [];
+
+    foreach (range(1, 4) as $number) {
+        $questions[] = [
+            'question' => $number,
+            'prompt' => 'Vraag '.$number.'?',
+            'options' => ['Goed', 'Fout', 'Ook fout'],
+            'correct' => 0,
+            'explanation' => 'Uitleg bij vraag '.$number.'.',
+        ];
+    }
+
+    DB::connection('enrollment')->table('enrollment_question_sets')->updateOrInsert(
+        ['owner_type' => 'lesson', 'owner_id' => $lessonId->toString()],
+        [
+            'course_id' => uuid(2)->toString(),
+            'pass_mark' => null,
+            'questions' => json_encode(questionSetJson($questions)),
+            'version' => 1,
+            'source_event_id' => uuid(972)->toString(),
+            'updated_at' => '2026-01-01 09:00:00',
+        ],
+    );
+}
+
+it('scores a quiz where every question is answered', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+    seedFourQuestionQuiz(uuid(10));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString().'/quiz', [
+            'answers' => [
+                quizId(1) => quizOptionId(1, 0),
+                quizId(2) => quizOptionId(2, 0),
+                quizId(3) => quizOptionId(3, 0),
+                quizId(4) => quizOptionId(4, 0),
+            ],
+        ])
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString());
+
+    expect(DB::connection('enrollment')->table('enrollment_attempts')->value('score_basis_points'))->toBe(10000)
+        ->and(DB::connection('enrollment')->table('enrollment_attempts')->count())->toBe(1);
+});
+
+it('scores three of four and still records the attempt', function (): void {
+    $trainee = aTrainee();
+    enrolForQuiz(Id::fromString((string) $trainee->getKey()));
+    seedFourQuestionQuiz(uuid(10));
+
+    $this->actingAs($trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString().'/quiz', [
+            'answers' => [
+                quizId(1) => quizOptionId(1, 0),
+                quizId(2) => quizOptionId(2, 0),
+                quizId(3) => quizOptionId(3, 0),
+                quizId(4) => quizOptionId(4, 1),
+            ],
+        ])
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString());
+
+    expect(DB::connection('enrollment')->table('enrollment_attempts')->value('score_basis_points'))->toBe(7500);
 });

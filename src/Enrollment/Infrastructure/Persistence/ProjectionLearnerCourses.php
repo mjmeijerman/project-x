@@ -11,6 +11,7 @@ use Vakproef\Enrollment\Application\Query\LearnerCourses;
 use Vakproef\Enrollment\Application\Query\LearnerCourseSummary;
 use Vakproef\Enrollment\Application\Query\LearnerLesson;
 use Vakproef\Enrollment\Domain\EnrollmentStatus;
+use Vakproef\Enrollment\Domain\LessonSequence;
 use Vakproef\Shared\Domain\Id;
 
 /**
@@ -81,14 +82,26 @@ final readonly class ProjectionLearnerCourses implements LearnerCourses
         /** @var list<array{lesson_id?: string, title?: string, position?: int}> $projected */
         $projected = self::decode($row->lessons);
 
-        $lessons = [];
+        $titles = [];
 
         foreach ($curriculum as $position => $lessonId) {
+            $titles[$lessonId] = self::lessonTitle($projected, $lessonId, $position);
+        }
+
+        $lessons = [];
+
+        // The order rule is the domain's, asked once for the whole course: the page renders
+        // what the aggregate would refuse, instead of working it out a second time.
+        foreach (LessonSequence::access($curriculum, $completed, $titles) as $position => $access) {
             $lessons[] = new LearnerLesson(
-                $lessonId,
-                self::lessonTitle($projected, $lessonId, $position),
+                $access->lessonId,
+                $titles[$access->lessonId],
                 $position + 1,
-                in_array($lessonId, $completed, true),
+                $access->completed,
+                $access->open,
+                $access->waitingFor,
+                $access->waitingForPosition,
+                $access->waitingForLessonId,
             );
         }
 

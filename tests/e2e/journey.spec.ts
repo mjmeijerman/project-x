@@ -79,27 +79,40 @@ async function signIn(page: import('@playwright/test').Page, address: string): P
 }
 
 /**
- * Answers every question in a quiz, the way the page asks for them.
+ * Answers every question in a quiz, and on the way checks the promise the page makes.
  *
- * The quiz asks one question at a time: only the question on screen can be answered, and
- * "Volgende vraag" is the way on until the last one, where the submit button appears.
- * Without javascript all questions are visible and there is no "next" - so the loop also
- * works on a page that never ran the stepper.
+ * The quiz is one page: every question visible, every radio a real one. The button is
+ * hidden - not disabled, hidden - until the last question has an answer, and the line
+ * above it counts down while you work. A stepper is gone: a question that is off screen
+ * cannot be answered, and a required radio inside a hidden step blocks the form without
+ * saying why.
  */
 async function answerQuiz(scope: import('@playwright/test').Locator, option: string): Promise<void> {
-  const next = scope.getByRole('button', { name: 'Volgende vraag' });
+  const questions = scope.locator('fieldset.question');
+  const check = scope.locator('[data-quiz-submit] button');
+  const total = await questions.count();
 
-  for (let step = 0; step < 20; step++) {
-    await scope.locator('fieldset.question:visible').first().getByLabel(option).check();
+  expect(total).toBeGreaterThan(0);
 
-    if (!(await next.isVisible().catch(() => false))) {
-      break;
+  // Nothing answered yet: there is nothing to press.
+  await expect(check).toBeHidden();
+  await expect(scope.locator('[data-quiz-remaining]')).toContainText(`Nog ${total} vragen te gaan`);
+
+  for (let index = 0; index < total; index++) {
+    await questions.nth(index).getByLabel(option).check();
+
+    if (index < total - 1) {
+      await expect(check).toBeHidden();
     }
-
-    await next.click();
   }
 
-  await scope.getByRole('button', { name: 'Antwoorden controleren' }).click();
+  // Every question answered: the button appears, the count says so, and the countdown is
+  // gone from the slot it occupied.
+  await expect(check).toBeVisible();
+  await expect(scope.getByText(`${total} van ${total} beantwoord`)).toBeVisible();
+  await expect(scope.locator('[data-quiz-remaining]')).toBeHidden();
+
+  await check.click();
 }
 
 test('a trainee is invited, chooses a password, learns, and holds a certificate', async ({ page }, testInfo) => {
@@ -151,6 +164,23 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
 
   await page.getByRole('link', { name: 'EHBO voor de praktijk', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'EHBO voor de praktijk' })).toBeVisible();
+
+  // The course is walked in order. Lesson two is readable and closed: it says which
+  // lesson it waits for and offers no way past it, and the exam is not open either.
+  await expect(page.locator('section.lesson').nth(1)).toContainText('Wacht op les 1. De hulpverleningsketen');
+  await expect(page.locator('section.lesson').nth(1).getByRole('button', { name: /Wacht op les/ })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Eindtoets maken' })).toHaveCount(0);
+
+  // A submit that skips a question gets the server's own sentence, in the browser: one
+  // copy of the copy, with the question that is still open named.
+  await page.locator('section.lesson').first().evaluate((section) => {
+    const form = section.querySelector('form[data-quiz]');
+    form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+
+  const refusal = page.locator('section.lesson').first().locator('[data-quiz-error]');
+  await expect(refusal).toBeVisible();
+  await expect(refusal).toHaveText('Vraag 1 is nog niet beantwoord.');
 
   // A lesson ends in its own quiz, and answering it is what completes the lesson: there is
   // no "mark as done" to click past the questions. The right answer is the first option.

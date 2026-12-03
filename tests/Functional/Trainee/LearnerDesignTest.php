@@ -229,7 +229,7 @@ it('shows a course as a card with its progress line and a bar that carries the n
         ->assertSee(__('trainee.courses.continue'));
 });
 
-it('asks one question at a time and says which question you are on', function (): void {
+it('puts every question on one page, with the count and one button at the end', function (): void {
     $trainee = aTrainee();
     designEnrolment(Id::fromString((string) $trainee->getKey()));
 
@@ -237,13 +237,19 @@ it('asks one question at a time and says which question you are on', function ()
         ->get('/mijn-cursussen/'.uuid(2)->toString())
         ->assertOk()
         ->assertSee('data-quiz', false)
-        ->assertSee('data-quiz-step="1"', false)
-        ->assertSee('data-quiz-step="2"', false)
-        ->assertSee(__('trainee.quiz.step', ['current' => 1, 'total' => 2]))
-        ->assertSee(__('trainee.quiz.next'))
-        ->assertSee('data-quiz-nav hidden', false)
-        // The stepper is javascript, so the form is answerable without it: every
-        // question is on the page and the submit button is there from the start.
+        // Both questions are rendered, each in its own fieldset, and nothing is hidden
+        // behind a step: a question nobody can see cannot be answered.
+        ->assertSee('data-quiz-question="1"', false)
+        ->assertSee('data-quiz-question="2"', false)
+        ->assertDontSee('data-quiz-step', false)
+        ->assertDontSee(__('trainee.quiz.next'))
+        // The live line says how much is left, and the button is in the markup so the
+        // form is answerable without javascript; javascript keeps it out of sight until
+        // the last answer is given.
+        ->assertSee(__('trainee.quiz.answered', ['answered' => 0, 'total' => 2]))
+        ->assertSee(__('trainee.quiz.remaining', ['count' => 2]))
+        ->assertSee('aria-live="polite"', false)
+        ->assertSee('data-quiz-submit', false)
         ->assertSee(__('trainee.quiz.submit'));
 });
 
