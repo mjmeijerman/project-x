@@ -5,9 +5,13 @@
 # the application a developer has open, may not migrate its schema and may not
 # write into its vendor/, storage/ or public/build.
 #
-# No service publishes a host port. The test stack therefore starts next to a
-# running development stack (8080, 3307, 6380, 5173) without a collision, and the
-# suite is reached from inside the network only.
+# No service publishes a host port, with one exception: the mail catcher's web UI,
+# which a person opens in a browser to read an invitation. It is bound to
+# 127.0.0.1 and to its own port, so it cannot collide with the development
+# stack's catcher (8025) or with a second checkout (MAILPIT_TEST_PORT).
+# The test stack therefore starts next to a running development stack (8080, 3307,
+# 6380, 5173, 8025) without a collision, and the suite is reached from inside the
+# network only.
 #
 # MariaDB is the only dependency: phpunit.xml forces CACHE_STORE=array,
 # SESSION_DRIVER=array and QUEUE_CONNECTION=sync, so Redis and Horizon are not
@@ -37,6 +41,10 @@ x-test-app: &test-app
   environment:
     APP_ENV: testing
     APP_DEBUG: "true"
+    # The link in an invitation points at the web server of this stack, which is also
+    # the address the browser journey types: clicking the link in Mailpit and typing it
+    # lead to the same place.
+    APP_URL: http://nginx
     DB_CONNECTION: mysql
     DB_HOST: mariadb
     DB_PORT: "3306"
@@ -53,8 +61,25 @@ x-test-app: &test-app
     DB_USERNAME: vakproef
     DB_PASSWORD: vakproef
     CACHE_STORE: array
-    SESSION_DRIVER: array
+    # phpunit.xml forces the suite onto the array driver (a test never needs a session
+    # across requests). The browser journey does: it signs in through the real
+    # application, so the container gets a store that outlives one request. The suite
+    # keeps the array driver because phpunit.xml wins over this file.
+    SESSION_DRIVER: file
     QUEUE_CONNECTION: sync
+    # The same catcher the development stack runs. phpunit.xml forces MAIL_MAILER=array
+    # for the suites (Mail::fake(), never a real send), so this is what a shell started
+    # by hand in this container - and the invitation the browser journey reads - uses.
+    MAIL_MAILER: smtp
+    MAIL_SCHEME: "null"
+    MAIL_HOST: mailpit
+    MAIL_PORT: "1025"
+    MAIL_FROM_ADDRESS: noreply@vakproef.markmeijerman.nl
+    # The suites force this key in phpunit.xml; the browser journey boots the real
+    # application, and an encrypted cookie without a key is a 500 page. The value is
+    # the throw-away key phpunit.xml carries too: it belongs to no deployment, and a
+    # test stack is not a customer.
+    APP_KEY: base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
     XDEBUG_MODE: "off"
   volumes:
     - ..:/var/www/html
@@ -81,13 +106,19 @@ services:
 
   # The same catcher the development stack runs, in the test stack too: the suite
   # fakes the mailer, but the browser journey reads a real invitation out of here.
+  #
+  # The web UI is published on the loopback interface and on its own port, one above
+  # the development catcher's default, so `make e2e` can run while the development
+  # stack is open. Nothing else in this file publishes a port.
   mailpit:
     image: axllent/mailpit:v1.34.1
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
-      # The browser journey reads /api/v1/messages from inside the network; no
-      # host port is published, like every other service in this file.
+      # The browser journey reads /api/v1/messages from inside the network; the host
+      # port below is for the person running the gate.
+    ports:
+      - "127.0.0.1:${MAILPIT_TEST_PORT:-8026}:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 5s
@@ -125,8 +156,10 @@ services:
   # wait forever for a message nobody publishes.
   #
   # One command per context, sequential, because that is the order the loop must not
-  # get wrong: trainee first (an invitation becomes an enrollment), then enrollment
-  # (a finished enrollment is announced), then certification (it issues).
+  # get wrong: catalog first (the curriculum Enrollment projects), then trainee (an
+  # invitation becomes an enrollment), then enrollment (a finished enrollment is
+  # announced), then certification (it issues). Without the catalog relay the seeded
+  # courses never reach Enrollment, and the shell correctly shows no course at all.
   relay:
     <<: *test-app
     # Only `make e2e` starts this: a loop that publishes events is noise in a suite
@@ -140,6 +173,7 @@ services:
       - -c
       - |
         while true; do
+          php artisan catalog:outbox:relay --limit=100 >> /dev/stdout 2>&1 || true
           php artisan trainee:outbox:relay --limit=100 >> /dev/stdout 2>&1 || true
           php artisan outbox:relay --limit=100 >> /dev/stdout 2>&1 || true
           php artisan certification:outbox:relay --limit=100 >> /dev/stdout 2>&1 || true
@@ -155,6 +189,10 @@ services:
     image: mcr.microsoft.com/playwright:v1.56.0-noble
     working_dir: /e2e
     profiles: ["e2e"]
+    # The same uid as the checkout: Playwright writes test-results/ and traces next
+    # to the spec, and an artefact this run leaves behind has to be removable by the
+    # person who ran it - a root-owned trace is a directory `git clean` cannot touch.
+    user: "${UID:-1000}:${GID:-1000}"
     depends_on:
       nginx:
         condition: service_started

@@ -157,7 +157,10 @@ it('accepts the invitation once, storing a hash a login can verify', function ()
         ->and(Hash::check($chosen, (string) $row->password))->toBeTrue()
         ->and((string) $row->password)->not->toContain($chosen)
         ->and($row->invitation_token_hash)->toMatch('/^[0-9a-f]{64}$/')
-        ->and(DB::connection('trainee')->table('trainee_outbox_messages')->pluck('event_name')->all())
+        // Ordered by when the fact happened, never by the order a storage engine
+        // happens to return: the invitation is the earlier fact and the outbox is
+        // written in the order the aggregates recorded them.
+        ->and(DB::connection('trainee')->table('trainee_outbox_messages')->orderBy('occurred_at')->pluck('event_name')->all())
         ->toBe(['trainee.trainee_invited', 'trainee.invitation_accepted']);
 });
 

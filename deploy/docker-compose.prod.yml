@@ -30,6 +30,12 @@ x-prod: &prod
     CACHE_STORE: redis
     SESSION_DRIVER: redis
     QUEUE_CONNECTION: redis
+    # The one instance that sends mail for real: through the host's own sendmail, so
+    # there is no relay host and no login anywhere (ADR-0004: per customer, on
+    # their own server). The catcher in docker/compose.yml is a development tool and
+    # has no counterpart here.
+    MAIL_MAILER: sendmail
+    MAIL_FROM_ADDRESS: noreply@vakproef.markmeijerman.nl
     RUN_MIGRATIONS: "false"
   restart: unless-stopped
 

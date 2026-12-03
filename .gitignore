@@ -31,5 +31,8 @@ Thumbs.db
 /.worktrees
 /coverage
 /e2e/node_modules
-/playwright-report
-/test-results
+# Playwright writes its traces, screenshots and its last-run summary on every run,
+# including a failing one. They are artefacts of one run on one machine, never
+# something a diff should carry: unanchored, so tests/e2e is covered too.
+playwright-report/
+test-results/

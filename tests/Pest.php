@@ -13,6 +13,21 @@ use Vakproef\Shared\Domain\Id;
 
 /*
 |--------------------------------------------------------------------------
+| Two stacks, one checkout
+|--------------------------------------------------------------------------
+|
+| The test stack's container points the application's mailer at Mailpit, because the
+| browser journey in tests/e2e has to receive a real invitation. A suite must not
+| inherit that: Mail::fake() is how a test sees a mail, and a suite that posted to the
+| catcher would need it up. phpunit.xml forces MAIL_MAILER=array, but PHPUnit can only
+| force a value into $_ENV and putenv, and Laravel reads $_SERVER first - so this is
+| the one place the two can be put back in order, before any test boots an app.
+|
+*/
+$_SERVER['MAIL_MAILER'] = 'array';
+
+/*
+|--------------------------------------------------------------------------
 | Test suites
 |--------------------------------------------------------------------------
 |
