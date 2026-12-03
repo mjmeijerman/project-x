@@ -60,6 +60,26 @@ it('revokes through the panel and hides the action afterwards', function (): voi
         ->and($row?->revoked_at)->not->toBeNull();
 });
 
+it('opens the certificate page a trainee can hand to somebody, in its own tab', function (): void {
+    $admin = anAdmin();
+    $record = CertificateRecord::query()->findOrFail(uuid(500)->toString());
+
+    // The same url the trainee's own card links to, from the list the admin works in, so
+    // a screenshot of the page and the list stay two screens.
+    Livewire::actingAs($admin, 'admin')
+        ->test(ListCertificates::class)
+        ->assertActionVisible(TestAction::make('open')->table($record))
+        ->assertActionHasUrl(TestAction::make('open')->table($record), route('certificates.show', ['number' => 'CERT-2026-000123']));
+
+    $action = Livewire::actingAs($admin, 'admin')
+        ->test(ListCertificates::class)
+        ->instance()
+        ->getTable()
+        ->getFlatActions()['open'];
+
+    expect($action->shouldOpenUrlInNewTab())->toBeTrue();
+});
+
 it('has no page to create a certificate by hand', function (): void {
     $this->actingAs(anAdmin(), 'admin')
         ->get('/admin/certificates/create')

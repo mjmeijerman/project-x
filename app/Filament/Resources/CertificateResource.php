@@ -58,6 +58,13 @@ final class CertificateResource extends Resource
                 TextColumn::make('revoked_at')->label(__('certification.revoked'))->dateTime()->placeholder('-'),
             ])
             ->recordActions([
+                // The page an employer is handed, in its own tab: the admin keeps the list
+                // they were working in. Same url the trainee's own card links to.
+                Action::make('open')
+                    ->label(__('trainee.certificates.check'))
+                    ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->url(fn (CertificateRecord $record): string => route('certificates.show', ['number' => $record->number]))
+                    ->openUrlInNewTab(),
                 ViewAction::make(),
                 Action::make('revoke')
                     ->label(__('certification.revoke'))
