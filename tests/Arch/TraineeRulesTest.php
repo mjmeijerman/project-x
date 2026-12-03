@@ -49,7 +49,7 @@ it('never lets the trainee context import another context', function (): void {
 it('keeps the password and the plaintext token out of every event payload', function (): void {
     $events = glob(base_path('src/Trainee/Domain/Event/*.php')) ?: [];
 
-    expect($events)->toHaveCount(6);
+    expect($events)->toHaveCount(9);
 
     foreach ($events as $path) {
         $source = (string) file_get_contents($path);
