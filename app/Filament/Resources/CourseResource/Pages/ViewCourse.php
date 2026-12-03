@@ -7,6 +7,7 @@ namespace App\Filament\Resources\CourseResource\Pages;
 use App\Filament\Resources\CourseResource;
 use App\Filament\Support\CourseContent;
 use App\Filament\Support\DomainRefusal;
+use App\Filament\Support\LongTextEditor;
 use App\Filament\Support\QuestionSheet;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
@@ -33,6 +34,23 @@ use Vakproef\Shared\Domain\Id;
  */
 final class ViewCourse extends ViewRecord
 {
+    /**
+     * The long texts the lesson form always shows, in every locale: listed here so an
+     * empty translation still gets a mode switch instead of a silently missing one.
+     *
+     * @var list<string>
+     */
+    private const LESSON_TEXT_FIELDS = [
+        'body_nl', 'body_en',
+        'objectives_nl', 'objectives_en',
+        'done_when_nl', 'done_when_en',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    private const QUESTION_TEXT_FIELDS = ['explanation_nl', 'explanation_en'];
+
     protected static string $resource = CourseResource::class;
 
     /**
@@ -48,14 +66,14 @@ final class ViewCourse extends ViewRecord
                         ->label(__('catalog.lesson_title'))
                         ->required()
                         ->maxLength(255),
-                    Textarea::make('summary_'.$locale)
-                        ->label(__('catalog.summary'))
-                        ->required()
-                        ->rows(3),
+                    ...LongTextEditor::fields('summary_'.$locale, __('catalog.summary'), required: true, rows: 3),
                 ]))
-                ->fillForm(fn (CourseRecord $record): array => app(CourseContent::class)->courseDefaults(Id::fromString($record->id)))
+                ->fillForm(fn (CourseRecord $record): array => LongTextEditor::expand(
+                    app(CourseContent::class)->courseDefaults(Id::fromString($record->id)),
+                    ['summary_nl', 'summary_en'],
+                ))
                 ->action(fn (CourseRecord $record, array $data) => DomainRefusal::guard(
-                    fn () => app(CourseContent::class)->saveCourse(Id::fromString($record->id), $data),
+                    fn () => app(CourseContent::class)->saveCourse(Id::fromString($record->id), LongTextEditor::collapse($data)),
                 )),
             Action::make('lessonContent')
                 ->label(__('catalog.lesson_content'))
@@ -81,18 +99,9 @@ final class ViewCourse extends ViewRecord
                             ->label(__('catalog.lesson_title'))
                             ->required()
                             ->maxLength(255),
-                        Textarea::make('body_'.$locale)
-                            ->label(__('catalog.lesson_body'))
-                            ->required()
-                            ->rows(10),
-                        Textarea::make('objectives_'.$locale)
-                            ->label(__('catalog.objectives'))
-                            ->rows(3)
-                            ->helperText(__('catalog.one_per_line')),
-                        Textarea::make('done_when_'.$locale)
-                            ->label(__('catalog.done_when'))
-                            ->rows(3)
-                            ->helperText(__('catalog.one_per_line')),
+                        ...LongTextEditor::fields('body_'.$locale, __('catalog.lesson_body'), required: true, rows: 10, history: true),
+                        ...LongTextEditor::fields('objectives_'.$locale, __('catalog.objectives'), rows: 3),
+                        ...LongTextEditor::fields('done_when_'.$locale, __('catalog.done_when'), rows: 3),
                     ]),
                     TextInput::make('minutes')
                         ->label(__('catalog.minutes'))
@@ -111,11 +120,18 @@ final class ViewCourse extends ViewRecord
 
                     return [
                         'lesson_id' => $lessonId,
-                        ...app(CourseContent::class)->lessonDefaults(Id::fromString($record->id), Id::fromString($lessonId)),
+                        ...LongTextEditor::expand(
+                            app(CourseContent::class)->lessonDefaults(Id::fromString($record->id), Id::fromString($lessonId)),
+                            self::LESSON_TEXT_FIELDS,
+                        ),
                     ];
                 })
                 ->action(fn (CourseRecord $record, array $data) => DomainRefusal::guard(
-                    fn () => app(CourseContent::class)->saveLesson(Id::fromString($record->id), Id::fromString((string) $data['lesson_id']), $data),
+                    fn () => app(CourseContent::class)->saveLesson(
+                        Id::fromString($record->id),
+                        Id::fromString((string) $data['lesson_id']),
+                        LongTextEditor::collapse($data),
+                    ),
                 )),
             Action::make('questions')
                 ->label(__('catalog.questions'))
@@ -136,7 +152,7 @@ final class ViewCourse extends ViewRecord
                             $defaults = app(QuestionSheet::class)->defaults(Id::fromString($record->id), $state);
 
                             $set('pass_mark', $defaults['pass_mark']);
-                            $set('questions', $defaults['questions']);
+                            $set('questions', LongTextEditor::expandRows($defaults['questions'], self::QUESTION_TEXT_FIELDS));
                         }),
                     TextInput::make('pass_mark')
                         ->label(__('catalog.pass_mark'))
@@ -149,13 +165,19 @@ final class ViewCourse extends ViewRecord
                 ->fillForm(function (CourseRecord $record): array {
                     $defaults = app(QuestionSheet::class)->defaults(Id::fromString($record->id), 'exam');
 
-                    return ['owner' => 'exam', 'pass_mark' => $defaults['pass_mark'], 'questions' => $defaults['questions']];
+                    return [
+                        'owner' => 'exam',
+                        'pass_mark' => $defaults['pass_mark'],
+                        'questions' => LongTextEditor::expandRows($defaults['questions'], self::QUESTION_TEXT_FIELDS),
+                    ];
                 })
                 ->action(fn (CourseRecord $record, array $data) => DomainRefusal::guard(
                     fn () => app(QuestionSheet::class)->write(
                         Id::fromString($record->id),
                         (string) $data['owner'],
-                        is_array($data['questions'] ?? null) ? array_values($data['questions']) : [],
+                        is_array($data['questions'] ?? null)
+                            ? array_values(LongTextEditor::collapseRows($data['questions']))
+                            : [],
                         isset($data['pass_mark']) && is_numeric($data['pass_mark']) ? (int) $data['pass_mark'] : null,
                     ),
                 )),
@@ -186,14 +208,8 @@ final class ViewCourse extends ViewRecord
                     ->label('Question (English)')
                     ->required()
                     ->rows(2),
-                Textarea::make('explanation_nl')
-                    ->label('Uitleg bij de foute antwoorden (Nederlands)')
-                    ->required()
-                    ->rows(2),
-                Textarea::make('explanation_en')
-                    ->label('Explanation of the wrong answers (English)')
-                    ->required()
-                    ->rows(2),
+                ...LongTextEditor::fields('explanation_nl', 'Uitleg bij de foute antwoorden (Nederlands)', required: true, rows: 2),
+                ...LongTextEditor::fields('explanation_en', 'Explanation of the wrong answers (English)', required: true, rows: 2),
                 Repeater::make('options')
                     ->label(__('catalog.options'))
                     ->columnSpanFull()
@@ -243,7 +259,7 @@ final class ViewCourse extends ViewRecord
     {
         $defaults = app(CourseContent::class)->lessonDefaults(Id::fromString($record->id), Id::fromString($lessonId));
 
-        foreach ($defaults as $field => $value) {
+        foreach (LongTextEditor::expand($defaults, self::LESSON_TEXT_FIELDS) as $field => $value) {
             $set($field, $value);
         }
     }
