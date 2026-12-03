@@ -7,6 +7,7 @@ namespace Vakproef\Trainee\Infrastructure\Mail;
 use Illuminate\Contracts\Mail\Mailer;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
+use Vakproef\Shared\Domain\Id;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 use Vakproef\Trainee\Application\InvitationMailer;
 use Vakproef\Trainee\Domain\InvitationToken;
@@ -28,16 +29,22 @@ final readonly class LaravelInvitationMailer implements InvitationMailer
         private PublicLogo $logos,
     ) {}
 
-    public function sendSeatNotice(Trainee $trainee): void
+    public function sendSeatNotice(Trainee $trainee, Id $courseId): void
     {
         $tokens = $this->appearance->tokens();
+
+        // The notice is about one course, so the link goes into that course and lands on
+        // the lesson that is open - the first one, for a seat that was just handed over.
+        // The reader has never seen this environment; sending them to a list of one course
+        // to find the way in again is two presses that teach nothing.
+        $url = $this->urls->route('learner.lessons.show', ['course' => $courseId->toString(), 'lesson' => 1]);
 
         $this->mailer
             ->to($trainee->email()->toString())
             ->send(new SeatNoticeMail(
                 $trainee->name(),
                 $tokens->brand,
-                $this->urls->route('learner.courses.index'),
+                $url,
                 $tokens,
                 $this->logos->url($tokens->logo),
                 (string) parse_url($this->urls->to('/'), PHP_URL_HOST),

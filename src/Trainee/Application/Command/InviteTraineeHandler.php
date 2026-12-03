@@ -11,6 +11,7 @@ use Vakproef\Shared\Application\Outbox;
 use Vakproef\Shared\Application\TransactionManager;
 use Vakproef\Shared\Domain\Command\Command;
 use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
 use Vakproef\Trainee\Application\InvitationMailer;
 use Vakproef\Trainee\Domain\Exception\EmailAlreadyInUse;
 use Vakproef\Trainee\Domain\Exception\TraineeAlreadyInCourse;
@@ -49,7 +50,7 @@ final readonly class InviteTraineeHandler implements CommandHandler
             throw UnexpectedCommand::for(InviteTrainee::class, $command::class);
         }
 
-        /** @var array{0: InvitationToken|null, 1: Trainee|null, 2: list<DomainEvent>, 3: Trainee|null} $result */
+        /** @var array{0: InvitationToken|null, 1: Trainee|null, 2: list<DomainEvent>, 3: array{0: Trainee, 1: Id}|null} $result */
         $result = $this->transactions->transactional(function () use ($command): array {
             // A re-dispatched intent (a double click, a retried command) finds the
             // account it already made and does nothing else.
@@ -97,12 +98,12 @@ final readonly class InviteTraineeHandler implements CommandHandler
         }
 
         if ($noticed !== null) {
-            $this->mailer->sendSeatNotice($noticed);
+            $this->mailer->sendSeatNotice($noticed[0], $noticed[1]);
         }
     }
 
     /**
-     * @return array{0: InvitationToken|null, 1: Trainee|null, 2: list<DomainEvent>, 3: Trainee|null}
+     * @return array{0: InvitationToken|null, 1: Trainee|null, 2: list<DomainEvent>, 3: array{0: Trainee, 1: Id}|null}
      */
     private function forExistingAccount(Trainee $existing, InviteTrainee $command): array
     {
@@ -134,6 +135,8 @@ final readonly class InviteTraineeHandler implements CommandHandler
             $this->outbox->record($event);
         }
 
-        return [null, $existing, $events, $existing];
+        // The notice needs the course, and the aggregate keeps no seat on the account:
+        // the seat lives in the SeatGranted event, so the command's answer carries it.
+        return [null, $existing, $events, [$existing, $courseId]];
     }
 }
