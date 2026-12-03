@@ -41,6 +41,19 @@ $_SERVER['MAIL_MAILER'] = 'array';
 uses(TestCase::class)->in('Functional', 'Integration', 'Arch');
 uses(RefreshDatabase::class)->in('Integration');
 
+/*
+| The Functional suite has no transaction to roll back into: RefreshDatabase covers
+| Integration only, and the contexts write on connections it could not reach anyway,
+| so every functional test cleans up the tables it touches by hand. The one table it
+| writes and no helper empties is the default connection's `users`. Each test starts
+| from an empty one, because a signed-in user is a fixture, never shared state: a
+| suite that runs long enough would otherwise draw the same faker email twice and the
+| unique index would turn an unrelated test red.
+*/
+uses()->beforeEach(function (): void {
+    DB::table('users')->delete();
+})->in('Functional');
+
 /**
  * A deterministic version 4 uuid for a test, so a failure names the same id twice.
  */
