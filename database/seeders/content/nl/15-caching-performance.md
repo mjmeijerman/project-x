@@ -50,7 +50,7 @@ protected static function booted(): void
 ```
 
 Ten tweede: cache je query, niet je view. Een view cachen die per gebruiker verschilt is de klassieke
-bug ("ik zie de gegevens van iemand anders"), en dat gebeurt zodra iemand `@auth` in die view zet.
+bug ("de gegevens van iemand anders staan er"), en dat gebeurt zodra een view `@auth` gebruikt.
 
 **Tags.** Een tag laat je een groep sleutels in één keer weggooien:
 
@@ -92,7 +92,7 @@ Model::preventLazyLoading(! app()->isProduction());
 ```
 
 Dan gooit een lazy load een `LazyLoadingViolationException` — in development en test, niet in productie
-(daar wil je een trage pagina, geen 500). Twee dingen die ik pas zag toen ik het uitzocht:
+(daar wil je een trage pagina, geen 500). Twee dingen die pas opvallen als je het uitzoekt:
 
 - De vlag wordt gezet bij het **hydrateren van een collectie**. `Course::find(1)->owner` in een lege
   database ontsnapt eraan; `Course::query()->get()->first()->owner` gooit wel. Test het dus met een
@@ -135,7 +135,7 @@ Met `$table->index(['published', 'created_at'])`:
 
 `SCAN` betekent: alle rijen. `TEMP B-TREE` betekent: sorteren in het geheugen, en dat wordt traag bij
 100.000 rijen. `SEARCH ... USING INDEX` is wat je wilt zien. Dit is het enige eerlijke bewijs dat een
-index werkt — "ik heb een index toegevoegd" is geen meting.
+index werkt; "er staat nu een index" is geen meting.
 
 **Octane, kort.** Octane houdt je applicatie in het geheugen tussen requests. Dat maakt het snel en het
 breekt code die op "vers per request" vertrouwt:

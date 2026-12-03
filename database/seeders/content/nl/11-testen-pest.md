@@ -155,8 +155,9 @@ is geen bug maar een ontbrekende extensie.
 
 **Waar je tests staan.** `phpunit.xml` definieert twee testsuites: `Unit` en `Feature`. Een test in
 `tests/` zelf (bijvoorbeeld een arch-test) wordt daardoor **niet** meegedraaid — je ziet hem alleen als
-je hem los aanroept. Dat heb ik op deze machine meegemaakt: `tests/ArchTest.php` stond groen in mijn
-hoofd en werd door `./vendor/bin/pest` nooit uitgevoerd. Zet arch-tests in `tests/Unit/`. `--parallel`
+je hem los aanroept. Dat is een valkuil die je een groene arch-test kost: `tests/ArchTest.php`
+bestaat, ziet er goed uit, en wordt door `./vendor/bin/pest` nooit uitgevoerd. Zet arch-tests in
+`tests/Unit/`. `--parallel`
 vraagt om `pestphp/pest-plugin-parallel`; zonder dat pakket weigert Pest met een duidelijke melding.
 En `--compact` is de vlag die je in CI wilt: één regel per test in plaats van een boom, want in een
 pipeline leest niemand vierhonderd regels groen.

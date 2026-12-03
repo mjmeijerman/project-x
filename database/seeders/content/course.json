@@ -5,8 +5,8 @@
     "en": "Laravel crash course"
   },
   "summary": {
-    "nl": "Twintig modules waarin je leert werken met Laravel zoals de vacaturestack het vraagt: routing, Eloquent, Blade, testen met Pest, queues, Docker en een capstone die alles samenbrengt. Elke les sluit af met een korte quiz; het eindtoets over de hele cursus bepaalt of je het certificaat haalt.",
-    "en": "Twenty modules that teach you Laravel the way the job stack asks for it: routing, Eloquent, Blade, testing with Pest, queues, Docker and a capstone that brings it all together. Every lesson ends with a short quiz; the final exam over the whole course decides whether you earn the certificate."
+    "nl": "Twintig modules waarin je leert werken met Laravel: routing, Eloquent, Blade, testen met Pest, queues, Docker en een capstone die alles samenbrengt. Elke les sluit af met een korte quiz; de eindtoets over de hele cursus bepaalt of je het certificaat haalt.",
+    "en": "Twenty modules that teach you Laravel: routing, Eloquent, Blade, testing with Pest, queues, Docker and a capstone that brings it all together. Every lesson ends with a short quiz; the final exam over the whole course decides whether you earn the certificate."
   },
   "pass_mark": 70
 }

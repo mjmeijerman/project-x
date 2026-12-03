@@ -176,7 +176,7 @@
     "explanation": "Cache-invalidatie op het moment van mutatie (write-through invalidation) is de standaardstrategie: je verijdert de specifieke key en de volgende read bouwt de verse pagina op. Een kortere TTL is een bandaid (nog steeds tot 10 s verouderd). Broadcasten lost de server-side cache niet op. Per-sessie caching verveelvoudigt het probleem en lost de consistentie niet op."
   },
   {
-    "prompt": "In het het eindproject-project moet je een admin-panel bouwen met CRUD op 'Cursussen', 'Docenten' en 'Inschrijvingen', inclusief een dashboard met grafieken. Het team heeft 2 developers en 3 weken. Waarom is Filament hier een betere keuze dan handmatig Blade + Livewire schrijven?",
+    "prompt": "Voor een opleidingsplatform bouw je een admin-panel met CRUD op 'Cursussen', 'Docenten' en 'Inschrijvingen', inclusief een dashboard met grafieken. Het team heeft 2 developers en 3 weken. Waarom is Filament hier een betere keuze dan handmatig Blade + Livewire schrijven?",
     "options": [
       "Filament genereert automatisch de database-migraties en seeders, waardoor je de data-laag niet zelf hoeft te schrijven.",
       "Filament levert declaratieve Resources, Forms en Tables die de CRUD-logica, validatie, filters en dashboard-widgets in een fractie van de tijd opleveren, zodat de developers zich kunnen richten op domeinlogica.",
@@ -209,7 +209,7 @@
     "explanation": "De grootste winst is de Docker-build (8 van 12 min) uit de hot-path van elke commit halen. Met Docker-layer-cache en een registry-cache wordt de build sneller én kun je hem beperken tot de branches die daadwerkelijk deployen. Feature-branches draaien dan alleen de snelle checks (< 2 min), wat de feedbackloop voor de developer drastisch verkort. Paralleliseren van Pint/Larastan (A, C) scheelt hooguit 30 s."
   },
   {
-    "prompt": "In het het eindproject-capstoneproject moet een 'Cursus' kunnen worden ingeschreven door een 'Student' en gegeven door een 'Docent'. Een cursus heeft een maximale capaciteit. Bij het inschrijven moet de capaciteit atomaal worden afgehandeld (geen overschrijding bij concurrente requests). Welke combinatie van Laravel-mechanismen is het meest robuust?",
+    "prompt": "Op een cursusplatform kan een 'Student' zich inschrijven voor een 'Cursus' die door een 'Docent' wordt gegeven. Een cursus heeft een maximale capaciteit. Bij het inschrijven moet de capaciteit atomaal worden afgehandeld (geen overschrijding bij concurrente requests). Welke combinatie van Laravel-mechanismen is het meest robuust?",
     "options": [
       "Een transactie met lockForUpdate op de cursus-rij, een capaciteitscheck, en daarna de inschrijving inserten; bij overschrijding een custom exception gooien die de API als 409 retourneert.",
       "Een database-trigger in MySQL die de capaciteit controleert en een error retourneert; Laravel vangt de QueryException op.",

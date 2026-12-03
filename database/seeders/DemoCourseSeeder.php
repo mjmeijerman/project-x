@@ -42,6 +42,21 @@ final class DemoCourseSeeder extends Seeder
     /** A fixed namespace, so the same code always produces the same uuids. */
     private const NAMESPACE = '6f1c9a55-58a2-5c4b-9e0f-7c2b1d3a4e60';
 
+    /**
+     * The three headings a lesson carries, per locale.
+     *
+     * A lesson file is written in the language it teaches, headings included: an English
+     * lesson that says "## Uitleg" is the translation defect this map exists to keep out.
+     * Adding a locale means adding its three heading names here - and the content lint
+     * test fails first, because it reads the same files.
+     *
+     * @var array<string, array{objectives: string, body: string, done_when: string}>
+     */
+    private const SECTION_HEADINGS = [
+        'nl' => ['objectives' => 'Wat je hier leert', 'body' => 'Uitleg', 'done_when' => 'Klaar als'],
+        'en' => ['objectives' => 'What you learn here', 'body' => 'Explanation', 'done_when' => 'When you are done'],
+    ];
+
     public function run(EventDispatcher $events): void
     {
         $course = $this->course();
@@ -301,15 +316,22 @@ final class DemoCourseSeeder extends Seeder
         }
 
         $sections = $this->sections($matches[2]);
+        $headings = self::SECTION_HEADINGS[$this->localeOf($path)] ?? self::SECTION_HEADINGS['nl'];
 
         return [
             'title' => (string) ($meta['title'] ?? ''),
             'order' => (int) ($meta['order'] ?? 0),
             'minutes' => max(1, (int) ($meta['minutes'] ?? 30)),
-            'body' => (string) ($sections['Uitleg'] ?? ''),
-            'objectives' => (string) ($sections['Wat je hier leert'] ?? ''),
-            'done_when' => (string) ($sections['Klaar als'] ?? ''),
+            'body' => (string) ($sections[$headings['body']] ?? ''),
+            'objectives' => (string) ($sections[$headings['objectives']] ?? ''),
+            'done_when' => (string) ($sections[$headings['done_when']] ?? ''),
         ];
+    }
+
+    /** The locale a content path is written in: the directory under the content root. */
+    private function localeOf(string $path): string
+    {
+        return basename(dirname($path));
     }
 
     /**

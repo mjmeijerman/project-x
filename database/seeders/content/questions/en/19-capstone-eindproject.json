@@ -1,6 +1,6 @@
 [
   {
-    "prompt": "In the hexagonal architecture of het eindproject, what is the rule for the Domain layer?",
+    "prompt": "In a hexagonal architecture, what is the rule for the Domain layer?",
     "options": [
       "Domain may use Laravel facades as long as they are wrapped in a try-catch.",
       "Domain knows nothing about Laravel: no Model, no Cache, no DB.",

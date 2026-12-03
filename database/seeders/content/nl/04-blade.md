@@ -57,7 +57,7 @@ begint met `@`:
 
 **Escaping.** `{{ }}` gebruikt `htmlspecialchars` met `ENT_QUOTES`, dus `<script>` wordt tekst. Dat is
 de default en die moet je niet uitzetten. `{!! !!}` is voor HTML die je zelf hebt gemaakt, zoals het
-resultaat van een markdown-renderer — en dan nog alleen als de bron vertrouwd is. In de vacaturestack
+resultaat van een markdown-renderer — en dan nog alleen als de bron vertrouwd is. In de omgeving van deze cursus
 komt daar een tweede laag bij: Vue 3 interpoleert ook, dus Blade-escaped output in een
 `<script type="application/json">`-blok is een aparte gewoonte (`@json()`).
 

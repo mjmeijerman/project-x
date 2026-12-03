@@ -75,8 +75,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
 Tot Laravel 10 stond dit in `app/Http/Kernel.php` met arrays als `$middleware`, `$middlewareGroups` en
 `$middlewareAliases`, plus `app/Console/Kernel.php` voor scheduled tasks. Laravel 11 heeft die twee
-klassen geschrapt en de inhoud naar dit bestand verplaatst. Je zult in vacatureteksten en oude
-projecten nog `Http/Kernel.php` tegenkomen; het concept is identiek, de plek is anders.
+klassen geschrapt en de inhoud naar dit bestand verplaatst. In oudere
+projecten kom je nog `Http/Kernel.php` tegen; het concept is identiek, de plek is anders.
 
 **De pipeline.** `handleRequest()` bouwt de HTTP-kernel, die het request door een stapel middleware
 duwt. Elke middleware krijgt het request en een `$next`-closure; hij kan ervoor en erna iets doen:
