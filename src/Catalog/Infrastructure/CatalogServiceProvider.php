@@ -38,6 +38,7 @@ use Vakproef\Catalog\Application\Listener\ReorderQuestionsOnQuestionsReorderedRe
 use Vakproef\Catalog\Application\Listener\SetContentTranslationOnContentTranslationRequested;
 use Vakproef\Catalog\Application\Listener\SetLessonDetailOnLessonDetailRequested;
 use Vakproef\Catalog\Application\Query\FindCourse;
+use Vakproef\Catalog\Application\Query\PublishedCourses;
 use Vakproef\Catalog\Domain\Content\ContentTranslations;
 use Vakproef\Catalog\Domain\Content\LessonDetails;
 use Vakproef\Catalog\Domain\Course;
@@ -60,6 +61,7 @@ use Vakproef\Catalog\Infrastructure\Persistence\DatabaseOutbox;
 use Vakproef\Catalog\Infrastructure\Persistence\EloquentContentTranslations;
 use Vakproef\Catalog\Infrastructure\Persistence\EloquentCourseRepository;
 use Vakproef\Catalog\Infrastructure\Persistence\EloquentLessonDetails;
+use Vakproef\Catalog\Infrastructure\Persistence\EloquentPublishedCourses;
 use Vakproef\Catalog\Infrastructure\Persistence\EloquentQuestionSetRepository;
 use Vakproef\Catalog\Infrastructure\Persistence\RepositoryCourseFinder;
 use Vakproef\Shared\Application\Outbox;
@@ -110,6 +112,8 @@ final class CatalogServiceProvider extends ServiceProvider
 
         $this->app->bind(CourseRepository::class, EloquentCourseRepository::class);
         $this->app->bind(FindCourse::class, RepositoryCourseFinder::class);
+        // The front door's one read: published courses, no curriculum.
+        $this->app->bind(PublishedCourses::class, EloquentPublishedCourses::class);
         $this->app->bind(ContentTranslations::class, EloquentContentTranslations::class);
         $this->app->bind(LessonDetails::class, EloquentLessonDetails::class);
         $this->app->bind(QuestionSetRepository::class, EloquentQuestionSetRepository::class);

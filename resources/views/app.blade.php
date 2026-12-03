@@ -19,6 +19,6 @@
     <x-shell.styles :tokens="$theme" />
 </head>
 <body class="vp centred">
-    <x-shell.landing :brand="$theme->brand" :logo-url="$logoUrl" :mode="$visitorMode" />
+    <x-shell.landing :brand="$theme->brand" :logo-url="$logoUrl" :mode="$visitorMode" :courses="$courses" />
 </body>
 </html>
