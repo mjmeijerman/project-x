@@ -83,7 +83,6 @@ final readonly class LearnerCourseController
             'quizzes' => $quizzes,
             'exam' => $this->quizzes->finalExam($enrollment, $courseId, $locale),
             'feedback' => $feedback,
-            'lessonOrder' => array_map(static fn ($lesson): string => $lesson->lessonId, $view->lessons),
         ]);
     }
 

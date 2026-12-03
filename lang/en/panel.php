@@ -10,6 +10,8 @@ declare(strict_types=1);
 return [
     // One row per feature on /admin/features: what it is called, what it does, what a
     // fresh instance does with it, and the two states. Nothing an admin has to infer.
+    'features.navigation' => 'Feature toggles',
+    'features.title' => 'Feature toggles',
     'features.name' => 'Name',
     'features.description' => 'Description',
     'features.state' => 'Enabled',
@@ -178,6 +180,7 @@ return [
     'translations.group.emails' => 'Emails',
     'translations.group.courses' => 'Courses',
     'translations.group.certificates' => 'Certificates',
+    'translations.group.operations' => 'Operations',
     'translations.group.errors' => 'Errors',
     'translations.group.other' => 'Other',
 ];

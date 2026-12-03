@@ -204,6 +204,12 @@ it('shows no literal backslash-2713 anywhere on the lesson page', function (): v
 });
 
 it('marks the checklist once at the top when the lesson is done, and never per item', function (): void {
+    // Lesson one first: the course is walked in order, and a later lesson is refused
+    // until the one before it is done.
+    $this->actingAs($this->trainee, 'trainee')
+        ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString())
+        ->assertRedirect();
+
     $this->actingAs($this->trainee, 'trainee')
         ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(11)->toString())
         ->assertRedirect();

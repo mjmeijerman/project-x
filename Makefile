@@ -158,6 +158,7 @@ e2e: ## Run the browser journey in the test stack (Playwright, no host browser n
 	@$(TEST_DC) php artisan trainee:outbox:relay --limit=1000
 	@$(TEST_DC) php artisan outbox:relay --limit=1000
 	@$(TEST_DC) php artisan certification:outbox:relay --limit=1000
+	@$(TEST_DC) php artisan vakproef:outbox:relay --limit=1000
 	@$(TEST_COMPOSE) --profile e2e up -d --no-build --force-recreate nginx
 	@$(TEST_COMPOSE) --profile scheduler up -d --no-build --force-recreate scheduler
 	$(TEST_COMPOSE) --profile e2e run --rm e2e; status=$$?; $(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; $(TEST_COMPOSE) --profile scheduler stop scheduler >/dev/null 2>&1 || true; exit $$status

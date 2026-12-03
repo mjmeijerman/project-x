@@ -121,15 +121,15 @@
     "explanation": "A policy is intended for model-specific authorization (one model, multiple actions). Gates are better suited for actions not tied to a single model. A policy with a cancel method on Order is the idiomatic pattern: the logic is attached to the model, is reusable in Blade, controllers, and APIs, and is easy to test."
   },
   {
-    "prompt": "In a Pest test you want to verify that an API endpoint returns 422 AND that the validation error for the 'email' field contains the Dutch message 'Het e-mailadres is verplicht.' Which structure is correct?",
+    "prompt": "In a Pest test you want to verify that an API endpoint returns 422 AND that the validation error for the 'email' field contains the localized message 'The email address is required.' Which structure is correct?",
     "options": [
-      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email.0'))->toBe('Het e-mailadres is verplicht.'); });",
-      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email'))->toContain('Het e-mailadres is verplicht.'); });",
-      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email'))->toBe('Het e-mailadres is verplicht.'); });",
-      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email.0'))->toContain('Het e-mailadres is verplicht.'); });"
+      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email.0'))->toBe('The email address is required.'); });",
+      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email'))->toContain('The email address is required.'); });",
+      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email'))->toBe('The email address is required.'); });",
+      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email.0'))->toContain('The email address is required.'); });"
     ],
     "correct": 1,
-    "explanation": "Laravel returns validation errors as an array of strings per field: errors.email is ['Het e-mailadres is verplicht.']. You therefore use toContain on the array, not toBe on an individual element. toBe would fail because you are comparing an array to a string."
+    "explanation": "Laravel returns validation errors as an array of strings per field: errors.email is ['The email address is required.']. You therefore use toContain on the array, not toBe on an individual element. toBe would fail because you are comparing an array to a string."
   },
   {
     "prompt": "Your team uses Larastan at level 8 and Pint. A colleague commits code where a method returns void but has a return-typehint of string. What happens in the CI pipeline?",
@@ -176,7 +176,7 @@
     "explanation": "Cache invalidation at the moment of mutation (write-through invalidation) is the standard strategy: you invalidate the specific key and the next read rebuilds the fresh page. A shorter TTL is a band-aid (still up to 10 s stale). Broadcasting does not solve the server-side cache. Per-session caching multiplies the problem and does not resolve consistency."
   },
   {
-    "prompt": "In the het eindproject project you must build an admin panel with CRUD on 'Courses', 'Instructors', and 'Enrollments', including a dashboard with charts. The team has 2 developers and 3 weeks. Why is Filament a better choice here than writing Blade + Livewire manually?",
+    "prompt": "For a training platform you build an admin panel with CRUD on 'Courses', 'Instructors', and 'Enrollments', including a dashboard with charts. The team has 2 developers and 3 weeks. Why is Filament a better choice here than writing Blade + Livewire manually?",
     "options": [
       "Filament automatically generates the database migrations and seeders, so you don't have to write the data layer yourself.",
       "Filament provides declarative Resources, Forms, and Tables that deliver CRUD logic, validation, filters, and dashboard widgets in a fraction of the time, allowing developers to focus on domain logic.",
@@ -209,7 +209,7 @@
     "explanation": "The biggest win is removing the Docker build (8 of 12 minutes) from the hot path of every commit. With Docker layer caching and a registry cache, the build is faster AND you can limit it to branches that actually deploy. Feature branches then only run the fast checks (< 2 min), drastically shortening the developer feedback loop. Parallelizing Pint/Larastan (A, C) saves at most 30 s."
   },
   {
-    "prompt": "In the het eindproject capstone project, a 'Course' can be enrolled in by a 'Student' and taught by an 'Instructor'. A course has a maximum capacity. On enrollment, the capacity must be handled atomically (no overbooking under concurrent requests). Which combination of Laravel mechanisms is the most robust?",
+    "prompt": "On a course platform, a 'Student' can enroll in a 'Course' taught by an 'Instructor'. A course has a maximum capacity. On enrollment, the capacity must be handled atomically (no overbooking under concurrent requests). Which combination of Laravel mechanisms is the most robust?",
     "options": [
       "A transaction with lockForUpdate on the course row, a capacity check, and then inserting the enrollment; on overbooking, throw a custom exception that the API returns as 409.",
       "A database trigger in MySQL that checks the capacity and returns an error; Laravel catches the QueryException.",

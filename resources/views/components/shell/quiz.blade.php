@@ -1,21 +1,32 @@
 {{--
-    Questions, one at a time, with the way through them visible.
+    Every question on one page, and one button to check the answers.
 
-    Without javascript every question is on the page and the submit button is at the
-    end - which is what the page used to be. With javascript the same markup becomes a
-    stepper: one question, "question 2 of 5" above it, a bar that moves, and one primary
-    button (the submit) that only appears on the last question. Nothing is fetched and
-    no answer leaves the browser until the form is submitted, so the quiz is still a
-    single write: the one the controller already accepted.
+    There is no stepper any more: a question that is hidden cannot be answered, and a
+    required radio inside a hidden step blocks the form without saying why. Every
+    fieldset below is visible and every radio is a real one, so the browser can point
+    at the question the learner skipped.
 
-    The answers stay radio buttons with the same names as before: this is a view of the
-    form, not a second form.
+    The button is in the markup, because the page has to work without javascript.
+    With javascript it stays out of sight until every question has an answer, and the
+    line above it says how many are still open (aria-live, so a screen reader hears it
+    move). The sentence the browser shows comes from the same shipped string the server
+    would answer with: `data-missing-template` is that sentence with the position left
+    as a placeholder, so there is one copy of the copy.
 --}}
 @props(['questions', 'action', 'submit', 'intro' => null, 'variant' => 'primary'])
 
 @php($total = count($questions))
 
-<form method="POST" action="{{ $action }}" class="quiz" data-quiz data-total="{{ $total }}">
+<form
+    method="POST"
+    action="{{ $action }}"
+    class="quiz"
+    data-quiz
+    data-total="{{ $total }}"
+    data-missing-template="{{ __('errors.answer_incomplete', ['question' => '__QUESTION__']) }}"
+    data-answered-template="{{ __('trainee.quiz.answered', ['answered' => '__ANSWERED__', 'total' => $total]) }}"
+    data-remaining-template="{{ __('trainee.quiz.remaining', ['count' => '__COUNT__']) }}"
+>
     @csrf
 
     @if ($intro !== null)
@@ -23,19 +34,14 @@
     @endif
 
     <div class="quiz-progress">
-        <p
-            class="meta"
-            data-quiz-progress
-            data-template="{{ __('trainee.quiz.step', ['current' => '__CURRENT__', 'total' => $total]) }}"
-            aria-live="polite"
-        >{{ __('trainee.quiz.step', ['current' => 1, 'total' => $total]) }}</p>
-        <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="{{ $total }}" aria-valuenow="1">
-            <span style="width: {{ $total === 0 ? 0 : (int) round(100 / $total) }}%"></span>
+        <p class="meta" data-quiz-answered aria-live="off">{{ __('trainee.quiz.answered', ['answered' => 0, 'total' => $total]) }}</p>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="0">
+            <span style="width: 0"></span>
         </div>
     </div>
 
     @foreach ($questions as $index => $question)
-        <fieldset class="question" data-quiz-step="{{ $index + 1 }}">
+        <fieldset class="question" id="vraag-{{ $index + 1 }}" data-quiz-question="{{ $index + 1 }}">
             <legend>{{ $question->position }}. {{ $question->prompt }}</legend>
 
             @foreach ($question->options as $option)
@@ -47,20 +53,19 @@
         </fieldset>
     @endforeach
 
-    <div class="actions quiz-actions" data-quiz-nav hidden>
-        <x-shell.button variant="secondary" type="button" data-quiz-previous hidden>{{ __('trainee.quiz.previous') }}</x-shell.button>
-        <x-shell.button variant="secondary" type="button" data-quiz-next>{{ __('trainee.quiz.next') }}</x-shell.button>
-    </div>
+    <p class="alert error" role="alert" data-quiz-error hidden></p>
 
-    <div class="actions quiz-submit">
+    <div class="quiz-submit" data-quiz-submit>
+        <p class="meta" data-quiz-remaining aria-live="polite">{{ __('trainee.quiz.remaining', ['count' => $total]) }}</p>
         <x-shell.button type="submit" :variant="$variant">{{ $submit }}</x-shell.button>
     </div>
 </form>
 
 <script>
-    // Progressive enhancement only: with javascript off, no step is hidden and the
-    // submit button is where the reader expects it. The colours come from the tokens,
-    // so this script never names one.
+    // Progressive enhancement only. Without javascript the button is visible and the
+    // browser's own required-radio check does the blocking; with it, the button is out
+    // of the way until the last answer is given, and a submit with a gap gets the same
+    // sentence the server would answer with.
     (() => {
         const form = document.currentScript?.previousElementSibling;
 
@@ -68,57 +73,63 @@
             return;
         }
 
-        const steps = Array.from(form.querySelectorAll('[data-quiz-step]'));
-        const nav = form.querySelector('[data-quiz-nav]');
-        const previous = form.querySelector('[data-quiz-previous]');
-        const next = form.querySelector('[data-quiz-next]');
-        const submit = form.querySelector('.quiz-submit');
-        const label = form.querySelector('[data-quiz-progress]');
+        const questions = Array.from(form.querySelectorAll('[data-quiz-question]'));
+        const answered = form.querySelector('[data-quiz-answered]');
         const bar = form.querySelector('[role="progressbar"]');
-        const fill = bar?.querySelector('span');
+        const fillBar = bar?.querySelector('span');
+        const remaining = form.querySelector('[data-quiz-remaining]');
+        const submitSlot = form.querySelector('[data-quiz-submit]');
+        const error = form.querySelector('[data-quiz-error]');
 
-        if (steps.length < 2 || !nav || !previous || !next || !submit || !label || !fill) {
+        if (questions.length === 0 || !answered || !bar || !fillBar || !remaining || !submitSlot || !error) {
             return;
         }
 
-        let current = 0;
+        const fill = (template, name, value) => (template ?? '').replace(`__${name}__`, String(value));
 
-        const answered = (step) => Array.from(step.querySelectorAll('input[type="radio"]')).some((input) => input.checked);
+        const filled = (question) => Array.from(question.querySelectorAll('input[type="radio"]')).some((input) => input.checked);
 
-        const show = (index) => {
-            current = Math.max(0, Math.min(steps.length - 1, index));
+        const firstOpen = () => questions.findIndex((question) => !filled(question));
 
-            steps.forEach((step, position) => {
-                step.hidden = position !== current;
-            });
+        const refresh = () => {
+            const open = firstOpen();
+            const done = questions.filter(filled).length;
+            const button = submitSlot.querySelector('button');
 
-            nav.hidden = false;
-            previous.hidden = current === 0;
-            next.hidden = current === steps.length - 1;
-            submit.hidden = current !== steps.length - 1;
+            answered.textContent = fill(form.dataset.answeredTemplate, 'ANSWERED', done);
+            bar.setAttribute('aria-valuenow', String(done));
+            fillBar.style.width = `${Math.round((done / questions.length) * 100)}%`;
 
-            label.textContent = (label.dataset.template ?? '').replace('__CURRENT__', String(current + 1));
+            // No answers left: the button is the only thing in the slot.
+            remaining.hidden = open === -1;
+            remaining.textContent = fill(form.dataset.remainingTemplate, 'COUNT', questions.length - done);
+            button?.toggleAttribute('hidden', open !== -1);
 
-            bar.setAttribute('aria-valuenow', String(current + 1));
-            fill.style.width = `${Math.round(((current + 1) / steps.length) * 100)}%`;
+            if (open === -1) {
+                error.hidden = true;
+            }
 
-            const heading = steps[current].querySelector('legend');
-            heading?.setAttribute('tabindex', '-1');
-            heading?.focus({ preventScroll: true });
-            steps[current].scrollIntoView({ block: 'nearest' });
+            return open;
         };
 
-        next.addEventListener('click', () => {
-            if (!answered(steps[current])) {
-                steps[current].querySelector('input[type="radio"]')?.focus();
+        form.addEventListener('change', refresh);
+
+        form.addEventListener('submit', (event) => {
+            const open = firstOpen();
+
+            if (open === -1) {
                 return;
             }
 
-            show(current + 1);
+            event.preventDefault();
+
+            error.textContent = (form.dataset.missingTemplate ?? '').replace('__QUESTION__', String(open + 1));
+            error.hidden = false;
+
+            questions[open].scrollIntoView({ block: 'center' });
+            questions[open].querySelector('input[type="radio"]')?.focus({ preventScroll: true });
         });
 
-        previous.addEventListener('click', () => show(current - 1));
-
-        show(0);
+        refresh();
     })();
 </script>

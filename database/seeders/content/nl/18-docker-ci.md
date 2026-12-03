@@ -139,17 +139,17 @@ Pint eerst, want stijl is de goedkoopste fout. PHPStan tweede, want een typefout
 spatie. Pest laatste, want tests zijn het langzaamst. Bij Bitbucket Pipelines is het dezelfde lijst in
 `script:`; de volgorde bepaalt hoe snel je feedback krijgt, niet of de pipeline werkt.
 
-**Wat er misging toen ik dit voor het eerst in CI draaide.** Drie echte fouten, alle drie ontstaan
-doordat ik lokaal per module alleen het commando draaide dat bij die module hoorde:
+**Wat er misgaat bij de eerste CI-run.** Drie echte fouten, alle drie ontstaan doordat lokaal per
+module alleen het commando van die module werd gedraaid:
 
 1. `pint --test` faalde op 32 bestanden. `declare(strict_types=1)` en `blank_line_after_opening_tag`
-   stonden niet in de bestanden die ik na de laatste Pint-run had geschreven. Pint repareert het in één
+   stonden niet in de bestanden die na de laatste Pint-run waren geschreven. Pint repareert het in één
    keer, maar je wilt die run niet in CI ontdekken.
 2. `phpstan analyse` gaf `Parameter #2 $direction of method orderBy() expects 'asc'|'desc'|SortDirection,
    string given`. De sort-helper gaf een `string` terug; de oplossing is de docblock
    `@return array{0: string, 1: 'asc'|'desc'}` — een literal union, geen `string`.
-3. Pest faalde op `ExampleTest`, dat de welcome-view test die `resources/js/app.js` in `@vite` noemt. Ik
-   had dat bestand hernoemd naar `app.ts`, dus `Unable to locate file in Vite manifest`. Niemand had die
+3. Pest faalde op `ExampleTest`, de welcome-view test die `resources/js/app.js` in `@vite` noemt. Dat
+   bestand was hernoemd naar `app.ts`, dus `Unable to locate file in Vite manifest`. Niemand had die
    test gedraaid sinds de rename.
 
 De les is niet "draai vaker tests". De les is: **de drie gates samen zijn één commando, en dat commando

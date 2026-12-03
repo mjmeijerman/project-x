@@ -25,3 +25,4 @@ Schedule::command('catalog:outbox:relay')->everyMinute()->withoutOverlapping();
 Schedule::command('outbox:relay')->everyMinute()->withoutOverlapping();
 Schedule::command('trainee:outbox:relay')->everyMinute()->withoutOverlapping();
 Schedule::command('certification:outbox:relay')->everyMinute()->withoutOverlapping();
+Schedule::command('vakproef:outbox:relay')->everyMinute()->withoutOverlapping();

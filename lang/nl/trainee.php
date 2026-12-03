@@ -124,10 +124,12 @@ return [
         'objectives' => 'Wat je hier leert',
         'done_when' => 'Klaar als',
         'summary_empty' => 'Deze cursus heeft nog geen samenvatting.',
-        'step' => 'Vraag :current van :total',
-        'next' => 'Volgende vraag',
-        'previous' => 'Vorige vraag',
-        'single_page' => 'Alle vragen op één pagina',
+        // De hele lijst staat op één pagina; deze twee regels zeggen hoeveel er nog
+        // open zijn, en verdwijnen zodra de laatste vraag beantwoord is.
+        'answered' => ':answered van :total beantwoord',
+        'remaining' => 'Nog :count vragen te gaan',
+        // Een les die nog niet aan de beurt is blijft leesbaar; alleen de knop wacht.
+        'locked_lesson' => 'Wacht op les :lesson',
     ],
 
     'certificates' => [

@@ -42,13 +42,19 @@ final class Outbox extends Page
 
     private const PER_CONTEXT = 100;
 
-    protected static ?string $navigationLabel = 'Outbox';
-
-    protected static ?string $title = 'Outbox';
-
     protected static ?string $slug = 'outbox';
 
     protected string $view = 'filament.pages.outbox';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('outbox.navigation');
+    }
+
+    public function getTitle(): string
+    {
+        return __('outbox.title');
+    }
 
     /**
      * The newest rows across every context, newest first.

@@ -14,6 +14,7 @@ use Vakproef\Enrollment\Domain\Exception\EnrollmentNotActive;
 use Vakproef\Enrollment\Domain\Exception\ExamNotYetAvailable;
 use Vakproef\Enrollment\Domain\Exception\LessonAlreadyCompleted;
 use Vakproef\Enrollment\Domain\Exception\LessonNotInCurriculum;
+use Vakproef\Enrollment\Domain\Exception\LessonOutOfOrder;
 use Vakproef\Enrollment\Domain\Exception\PrerequisitesNotMet;
 use Vakproef\Enrollment\Domain\Quiz\Attempt;
 use Vakproef\Shared\Domain\Event\DomainEvent;
@@ -54,6 +55,7 @@ final class Enrollment
      * @param  list<Prerequisite>  $prerequisites
      * @param  list<Progress>  $progress
      * @param  list<Attempt>  $attempts
+     * @param  array<string, string>  $lessonTitles  lesson id => the title the curriculum gave it
      */
     private function __construct(
         private readonly Id $id,
@@ -67,6 +69,7 @@ final class Enrollment
         array $progress,
         private ?CompletionRecord $completion,
         array $attempts = [],
+        private readonly array $lessonTitles = [],
     ) {
         $this->progress = $progress;
         $this->attempts = array_values($attempts);
@@ -75,6 +78,7 @@ final class Enrollment
     /**
      * @param  list<Id>  $curriculum
      * @param  list<Prerequisite>  $prerequisites
+     * @param  array<string, string>  $lessonTitles  lesson id => title, when the caller already has them
      */
     public static function enroll(
         Id $id,
@@ -84,6 +88,7 @@ final class Enrollment
         array $curriculum,
         array $prerequisites,
         \DateTimeImmutable $enrolledAt,
+        array $lessonTitles = [],
     ): self {
         if ($curriculum === []) {
             throw new \InvalidArgumentException('An enrollment needs at least one lesson in its curriculum.');
@@ -100,6 +105,8 @@ final class Enrollment
             EnrollmentStatus::Active,
             [],
             null,
+            [],
+            $lessonTitles,
         );
 
         $enrollment->record(new LearnerEnrolled(Id::generate(), $enrolledAt, $id, $learnerId, $learnerName->toString(), $courseId, count($curriculum)));
@@ -114,6 +121,7 @@ final class Enrollment
      * @param  list<Prerequisite>  $prerequisites
      * @param  list<Progress>  $progress
      * @param  list<Attempt>  $attempts
+     * @param  array<string, string>  $lessonTitles  lesson id => title, so a refusal can name the lesson that is still open
      */
     public static function reconstitute(
         Id $id,
@@ -127,8 +135,9 @@ final class Enrollment
         array $progress,
         ?CompletionRecord $completion,
         array $attempts = [],
+        array $lessonTitles = [],
     ): self {
-        return new self($id, $learnerId, $learnerName, $courseId, $curriculum, $prerequisites, $enrolledAt, $status, $progress, $completion, $attempts);
+        return new self($id, $learnerId, $learnerName, $courseId, $curriculum, $prerequisites, $enrolledAt, $status, $progress, $completion, $attempts, $lessonTitles);
     }
 
     /**
@@ -149,11 +158,15 @@ final class Enrollment
             throw LessonAlreadyCompleted::for($this->id, $lessonId);
         }
 
+        // A declared prerequisite first: it is the course's own rule about this lesson,
+        // while the order below is the shape every course has.
         foreach ($this->prerequisites as $prerequisite) {
             if ($prerequisite->appliesTo($lessonId) && ! $prerequisite->isSatisfiedBy($this->completedLessonIds())) {
                 throw PrerequisitesNotMet::for($this->id, $lessonId);
             }
         }
+
+        $this->assertEarlierLessonsAreDone($lessonId);
 
         $this->progress[] = new Progress($this->id, $lessonId, $completedAt);
         $this->record(new LessonCompleted(Id::generate(), $completedAt, $this->id, $lessonId));
@@ -176,6 +189,12 @@ final class Enrollment
     {
         if (! $this->status->isActive()) {
             throw EnrollmentNotActive::for($this->id, $this->status);
+        }
+
+        if (! $attempt->isExam()) {
+            // A lesson quiz is behind the same door as the lesson itself: the curriculum
+            // is walked in order, and a quiz is not a way around the lesson.
+            $this->assertEarlierLessonsAreDone($attempt->ownerId());
         }
 
         if ($attempt->isExam()) {
@@ -397,6 +416,20 @@ final class Enrollment
         return $events;
     }
 
+    /**
+     * What a learner may do with every lesson of this course, in curriculum order.
+     *
+     * The rule is `LessonSequence`'s, not this class's: the same answer decides whether a
+     * write is refused and how the course page renders, so a page and a POST cannot
+     * disagree about which lesson is open.
+     *
+     * @return list<LessonAccess>
+     */
+    public function lessonAccess(): array
+    {
+        return LessonSequence::access($this->curriculumIds(), $this->completedIds(), $this->lessonTitles);
+    }
+
     private function record(DomainEvent $event): void
     {
         $this->events[] = $event;
@@ -425,6 +458,53 @@ final class Enrollment
         }
 
         return false;
+    }
+
+    /**
+     * Every lesson before this one is completed, or the refusal names the first one that
+     * is not.
+     *
+     * The position is the curriculum's own order, which is the order the course page
+     * shows: the aggregate already knows a lesson was completed, so "not yet" is a
+     * question it can answer without asking anybody.
+     */
+    private function assertEarlierLessonsAreDone(Id $lessonId): void
+    {
+        $access = LessonSequence::forLesson($this->curriculumIds(), $this->completedIds(), $lessonId->toString(), $this->lessonTitles);
+
+        // A lesson the course does not contain is refused earlier, by name: this guard is
+        // about order, and an unknown lesson has no place to be out of.
+        if ($access !== null && $access->isLocked()) {
+            throw LessonOutOfOrder::behind($this->id, $lessonId, $access->waitingFor ?? '');
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function curriculumIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->curriculum as $lesson) {
+            $ids[] = $lesson->toString();
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function completedIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->progress as $progress) {
+            $ids[] = $progress->lessonId()->toString();
+        }
+
+        return $ids;
     }
 
     private function hasCompleted(Id $lessonId): bool

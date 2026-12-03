@@ -144,6 +144,33 @@
     }
 
     .vp .field { margin-bottom: 1.1rem; }
+
+    /* The password reveal: an icon in the field's corner, 44x44 so a thumb hits it, and
+       free of layout: the input reserves the space, so flipping the eye never moves it. */
+    .vp .field-control { position: relative; }
+    .vp .field-control input { padding-right: 3rem; }
+    .vp .field-control .reveal {
+        position: absolute;
+        top: 50%;
+        inset-inline-end: .25rem;
+        transform: translateY(-50%);
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 0;
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: none;
+        color: var(--vakproef-muted);
+        cursor: pointer;
+    }
+    .vp .field-control .reveal:hover { color: var(--vakproef-text); }
+    .vp .field-control .reveal:focus-visible { outline: 2px solid var(--vakproef-primary); outline-offset: 2px; }
+    .vp .field-control .reveal .reveal-icon { width: 20px; height: 20px; display: block; }
+    .vp .field-control .reveal .reveal-eye-off { display: none; }
+    .vp .field-control .reveal.is-shown .reveal-eye { display: none; }
+    .vp .field-control .reveal.is-shown .reveal-eye-off { display: block; }
     .vp .note { margin: 1.5rem 0 0; font-size: .9rem; color: var(--vakproef-muted); }
 
     .vp .alert {
@@ -406,12 +433,27 @@
     .vp .lesson h2 { font-size: 1.2rem; }
     .vp .lesson .meta { margin: 0; }
 
-    .vp .quiz-progress { margin-bottom: 1.25rem; }
+    /* The count stays in view while the learner scrolls twenty questions: it is the
+       only thing that says how much is left. It sits above the questions on the page's
+       own surface, not on a colour of its own. */
+    .vp .quiz-progress {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        margin: 0 0 1.25rem;
+        padding: .6rem 0;
+        background: var(--vakproef-bg);
+        border-bottom: 1px solid var(--vakproef-border);
+    }
     .vp .quiz-progress .meta { margin-bottom: .35rem; }
-    .vp .quiz-actions { margin-top: 1.25rem; }
-    .vp .quiz-submit { margin-top: 1.25rem; }
+    .vp .quiz-submit { margin-top: 1.5rem; }
+    .vp .quiz-submit .meta { margin-bottom: .5rem; }
     .vp .quiz-submit .button { min-width: 12rem; }
-    .vp .question[hidden] { display: none; }
+    .vp .question { scroll-margin-top: 5rem; }
+
+    /* A lesson that is not open yet: readable, but the button is not the way in. */
+    .vp .card.locked { border-style: dashed; }
+    .vp .card.locked .meta { margin: 0; }
     .vp .option input { accent-color: var(--vakproef-primary); margin: 0; }
     .vp .option:has(input:checked) { border-color: var(--vakproef-primary); }
 

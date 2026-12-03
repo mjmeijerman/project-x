@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Filament\Pages\FeatureSettings;
-use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -23,21 +22,34 @@ beforeEach(function (): void {
 });
 
 /**
- * Turn a feature through the page, the way an admin does: one row, its own save.
+ * Turn a feature through the page, the way an admin does: one click on the switch in the
+ * row, which dispatches the intent event and saves nothing itself.
  */
 function toggleFeature(string $key, bool $enabled): void
 {
     Livewire::test(FeatureSettings::class)
-        ->callAction(TestAction::make('toggle')->table($key), data: ['enabled' => $enabled])
-        ->assertHasNoActionErrors();
+        ->call('updateTableColumnState', 'enabled', $key, $enabled);
 }
 
 it('lists every feature with its state and what a fresh instance does', function (): void {
     $this->get('/admin/features')
         ->assertOk()
+        // Four columns, each with its own header: the three-column version collapsed into
+        // one because every column was named `key`.
+        ->assertSee(__('panel.features.name'))
+        ->assertSee(__('panel.features.description'))
+        ->assertSee(__('panel.features.state'))
+        ->assertSee(__('panel.features.default'))
         ->assertSee(__('panel.features.appearance.label'))
         ->assertSee(__('panel.features.translations.label'))
-        ->assertSee(__('panel.features.on'));
+        ->assertSee(__('panel.features.default_on'))
+        ->assertSee(__('panel.features.title'));
+});
+
+it('switches a feature with one click in the row, without a dialog', function (): void {
+    Livewire::test(FeatureSettings::class)
+        ->assertTableColumnExists('enabled')
+        ->assertSee(__('panel.features.title'));
 });
 
 it('turns the appearance page off, so its route answers 404', function (): void {

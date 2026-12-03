@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Filament\Support\DomainRefusal;
-use Filament\Actions\Action;
-use Filament\Forms\Components\Toggle;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -35,13 +34,24 @@ final class FeatureSettings extends Page implements HasTable
 {
     use InteractsWithTable;
 
-    protected static ?string $navigationLabel = 'Features';
-
-    protected static ?string $title = 'Features';
-
     protected static ?string $slug = 'features';
 
     protected string $view = 'filament.pages.feature-settings';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('panel.features.navigation');
+    }
+
+    public function getTitle(): string
+    {
+        return __('panel.features.title');
+    }
+
+    public function getBreadcrumb(): string
+    {
+        return __('panel.features.title');
+    }
 
     public function mount(): void
     {
@@ -65,40 +75,37 @@ final class FeatureSettings extends Page implements HasTable
             ->query(FeatureRecord::query()->orderBy('key'))
             ->searchable(false)
             ->columns([
-                TextColumn::make('key')
+                // Four columns, and four different attributes behind them: Filament keys
+                // both the component and its cached state by attribute, so three columns
+                // reading `key` rendered one column's cell three times.
+                TextColumn::make('name')
                     ->label(__('panel.features.name'))
-                    ->formatStateUsing(fn (string $state): string => __(Feature::from($state)->label()))
-                    ->searchable(),
-                TextColumn::make('key')
+                    ->state(fn (FeatureRecord $record): string => __(Feature::from($record->key)->label())),
+                TextColumn::make('description')
                     ->label(__('panel.features.description'))
-                    ->formatStateUsing(fn (string $state): string => __(Feature::from($state)->description()))
+                    ->state(fn (FeatureRecord $record): string => __(Feature::from($record->key)->description()))
                     ->wrap(),
-                TextColumn::make('enabled')
+                ToggleColumn::make('enabled')
                     ->label(__('panel.features.state'))
-                    ->badge()
-                    ->formatStateUsing(fn (bool $state): string => $state ? __('panel.features.on') : __('panel.features.off'))
-                    ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
-                TextColumn::make('key')
+                    // One click, one intent event, and the switch shows what the database
+                    // says afterwards: the page never writes the row itself (ADR-0003).
+                    // Filament saves the record itself when no callback is given, so this
+                    // callback is also what keeps the panel out of the write path.
+                    ->updateStateUsing(function (FeatureRecord $record, bool $state): bool {
+                        DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new FeatureToggleRequested(
+                            Id::generate(),
+                            new \DateTimeImmutable('now'),
+                            Feature::from($record->key),
+                            $state,
+                        )));
+
+                        return (bool) FeatureRecord::query()->whereKey($record->getKey())->value('enabled');
+                    }),
+                TextColumn::make('default')
                     ->label(__('panel.features.default'))
-                    ->formatStateUsing(fn (string $state): string => Feature::from($state)->isEnabledByDefault()
+                    ->state(fn (FeatureRecord $record): string => Feature::from($record->key)->isEnabledByDefault()
                         ? __('panel.features.default_on')
                         : __('panel.features.default_off')),
-            ])
-            ->recordActions([
-                Action::make('toggle')
-                    ->label(__('panel.features.toggle'))
-                    ->modalHeading(fn (FeatureRecord $record): string => __(Feature::from($record->key)->label()))
-                    ->schema([
-                        Toggle::make('enabled')
-                            ->label(__('panel.features.state'))
-                            ->default(fn (FeatureRecord $record): bool => (bool) $record->enabled),
-                    ])
-                    ->action(fn (FeatureRecord $record, array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new FeatureToggleRequested(
-                        Id::generate(),
-                        new \DateTimeImmutable('now'),
-                        Feature::from($record->key),
-                        (bool) $data['enabled'],
-                    )))),
             ]);
     }
 }

@@ -26,7 +26,7 @@ je al die keuzes al eens te vaak hebt gemaakt.
 Deze module zet de omgeving neer. Aan het eind heb je een draaiend Laravel-project dat met MariaDB
 praat, en weet je welke map waarvoor dient. Alles wat daarna komt, bouwt daarop.
 
-Laravel 12/13 vraagt PHP 8.2 of hoger; de vacaturestack draait PHP 8.5. Belangrijker dan de versie
+Laravel 12/13 vraagt PHP 8.2 of hoger; de omgeving waarin je dit leert draait PHP 8.5. Belangrijker dan de versie
 zijn de extensies: `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`
 en — als je Redis gebruikt — `redis` of de Predis-package. Controleer dat in één keer:
 
@@ -140,7 +140,7 @@ Tot slot: `routes/web.php` bevat standaard één route die de welkomstpagina ter
 
 ## Klaar als
 
-- [ ] `php -v` print 8.2 of hoger (8.5 in de vacaturestack).
+- [ ] `php -v` print 8.2 of hoger (8.5 in de omgeving van deze cursus).
 - [ ] `composer --version` print Composer 2.x.
 - [ ] `php artisan about` toont `Database` zonder foutmelding en `Environment` = `local`.
 - [ ] `php artisan migrate` eindigt met `DONE` en `php artisan migrate:status` toont alle migraties als `Ran`.

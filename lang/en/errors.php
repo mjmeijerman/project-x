@@ -36,7 +36,7 @@ return [
     'lesson_requires_quiz' => 'This lesson has questions; answer them to finish the lesson.',
     'exam_not_available' => 'The final exam opens as soon as every lesson is done.',
     'quiz_not_found' => 'That quiz does not exist.',
-    'answer_incomplete' => 'Answer every question before checking.',
+    'answer_incomplete' => 'Question :question has not been answered yet.',
     'attempt_too_soon' => 'You can try again shortly.',
     'course_not_published' => 'This course is not published yet, so a learner cannot enrol in it.',
     'enrollment_not_active' => 'This enrollment is no longer active.',
@@ -45,6 +45,7 @@ return [
     'invalid_learner_name' => 'A learner needs a name, and it cannot contain control characters.',
     'lesson_not_in_curriculum' => 'This lesson is not part of the course of this enrollment.',
     'prerequisites_not_met' => 'The lessons that come before this one are not completed yet.',
+    'lesson_out_of_order' => 'Finish lesson :lesson first.',
 
     // Certification
     'certificate_already_issued' => 'This learner already holds a certificate for this course.',

@@ -124,7 +124,7 @@ docblock een tweede migratie die uit de pas loopt.
 ```
 
 Dat schrijft `phpstan-baseline.neon`, en je include't hem in `phpstan.neon`. Dit is schuld: elke regel in
-de baseline is een fout die niemand meer ziet. Mijn regel: baseline alleen bij een erfenis-project, en
+de baseline is een fout die niemand meer ziet. De regel: baseline alleen bij een erfenis-project, en
 altijd met een aflopende opdracht ("elke sprint tien regels minder"). Op een nieuw project is de
 baseline leeg en blijft hij leeg — PHPStan weigert zelfs een lege baseline te genereren zonder
 `--allow-empty-baseline`, en dat is een goede hint.

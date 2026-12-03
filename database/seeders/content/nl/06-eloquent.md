@@ -128,8 +128,8 @@ public function boot(): void
 ```
 
 Vanaf dat moment gooit een lazy load een `LazyLoadingViolationException` in plaats van stilletjes 200
-queries te doen. Dit is de goedkoopste performance-maatregel in Laravel en de eerste die ik in een
-review vraag.
+queries te doen. Dit is de goedkoopste performance-maatregel in Laravel, en de eerste die in een
+review thuishoort.
 
 **Casts en accessors.** `$casts` converteert bij het lezen en schrijven: `'is_published' => 'boolean'`
 geeft je een `bool`, `'published_at' => 'immutable_datetime'` een `CarbonImmutable`. Voor afgeleide
