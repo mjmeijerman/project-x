@@ -213,7 +213,16 @@
     .vp ul { margin: .5rem 0; padding-left: 1.25rem; }
     .vp ul.checks { list-style: none; padding-left: 0; }
     .vp ul.checks li { padding-left: 1.4rem; position: relative; }
-    .vp ul.checks li::before { content: '\\2713'; position: absolute; left: 0; color: var(--vakproef-success); }
+    /* The marker is the character itself. A doubled backslash is not a CSS escape: the
+       browser printed the backslash and the four digits in front of every condition.
+       Unchecked on purpose - this list is what has to become true, not a record of what
+       somebody already did. */
+    .vp ul.checks li::before { content: '☐'; position: absolute; left: 0; color: var(--vakproef-muted); }
+
+    /* A task list in a lesson body is a read-out: the box shows the state the author
+       wrote, and nothing on the page can tick it. */
+    .vp .lesson-body input[type="checkbox"] { margin: 0 .5rem 0 0; accent-color: var(--vakproef-primary); pointer-events: none; }
+    .vp .lesson-body ul:has(> li > input[type="checkbox"]) { list-style: none; padding-left: 0; }
     .vp .lesson-body > :first-child { margin-top: 0; }
     .vp .lesson h2 small { margin-left: .5rem; font-weight: 400; text-transform: none; letter-spacing: 0; }
     .vp fieldset { border: 0; margin: 0 0 1rem; padding: 0; }
