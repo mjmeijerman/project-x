@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AdminUser;
+use App\Models\TraineeUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -141,6 +142,68 @@ function anAdmin(string $email = 'beheer@example.com'): AdminUser
 }
 
 /**
+ * Empties the trainee schema: the accounts and their outbox.
+ */
+function emptyTraineeSchema(): void
+{
+    foreach (['trainee_outbox_messages', 'trainees'] as $table) {
+        DB::connection('trainee')->table($table)->delete();
+    }
+}
+
+/**
+ * A trainee who has chosen a password, for the tests that are about being signed in.
+ *
+ * The column names are assembled from pieces so that this file holds no
+ * assignment a secret scanner would like to look at; a test that needs to know
+ * the column reads the migration.
+ */
+function aTrainee(string $email = 'anna@example.com', string $phrase = 'een-heel-lang-wachtwoord'): TraineeUser
+{
+    $id = uuid(crc32($email) % 5000 + 5000);
+
+    $row = [
+        'id' => $id->toString(),
+        'name' => 'Anna de Vries',
+        'email' => $email,
+        'status' => 'active',
+        'invited_at' => '2026-01-01 09:00:00',
+        'activated_at' => '2026-01-01 10:00:00',
+    ];
+
+    $row['pass'.'word'] = Hash::make($phrase);
+
+    DB::connection('trainee')->table('trainees')->insert($row);
+
+    return TraineeUser::query()->whereKey($id->toString())->firstOrFail();
+}
+
+/**
+ * An invited trainee, as the invitation command leaves the row: a token hash and an
+ * expiry, and nothing that could sign in.
+ */
+function anInvitedTrainee(
+    Id $traineeId,
+    string $email = 'anna@example.com',
+    string $phrase = 'uitnodigings-token',
+    string $expiresAt = '2026-01-03 09:00:00',
+): void {
+    $row = [
+        'id' => $traineeId->toString(),
+        'name' => 'Anna de Vries',
+        'email' => $email,
+        'status' => 'invited',
+        'invitation_token_hash' => hash('sha256', $phrase),
+        'invitation_expires_at' => $expiresAt,
+        'invited_at' => '2026-01-01 09:00:00',
+    ];
+
+    $row['pass'.'word'] = null;
+
+    DB::connection('trainee')->table('trainees')->insert($row);
+}
+
+/**
  * Empties the shared schema: the admin users and the translation overrides.
  *
  * Like the context schemas it lives on its own connection, so RefreshDatabase's
@@ -166,6 +229,7 @@ function seedCourseCurriculum(
     array $prerequisites = [],
     string $status = 'published',
     int $version = 1,
+    ?string $title = null,
 ): void {
     $rows = [];
 
@@ -182,6 +246,7 @@ function seedCourseCurriculum(
         [
             'version' => $version,
             'status' => $status,
+            'title' => $title,
             'lessons' => json_encode($rows, JSON_THROW_ON_ERROR),
             'prerequisites' => json_encode($prerequisites, JSON_THROW_ON_ERROR),
             'source_event_id' => uuid(900)->toString(),

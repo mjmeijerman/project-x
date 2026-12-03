@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vakproef\Trainee\Infrastructure\Persistence;
+
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Trainee\Domain\Email;
+use Vakproef\Trainee\Domain\Trainee;
+use Vakproef\Trainee\Domain\TraineeStatus;
+
+/**
+ * Trainee <-> row. The only place that knows what the columns look like.
+ */
+final readonly class TraineeMapper
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toAttributes(Trainee $trainee): array
+    {
+        return [
+            'id' => $trainee->id()->toString(),
+            'name' => $trainee->name(),
+            'email' => $trainee->email()->toString(),
+            'password' => $trainee->passwordHash(),
+            'status' => $trainee->status()->value,
+            'invitation_token_hash' => $trainee->invitationTokenHash(),
+            'invitation_expires_at' => $trainee->invitationExpiresAt()?->format('Y-m-d H:i:s'),
+            'invited_at' => $trainee->invitedAt()?->format('Y-m-d H:i:s'),
+            'activated_at' => $trainee->activatedAt()?->format('Y-m-d H:i:s'),
+            'course_id' => $trainee->courseId()?->toString(),
+            'enrollment_id' => $trainee->enrollmentId()?->toString(),
+        ];
+    }
+
+    public function toDomain(TraineeRecord $record): Trainee
+    {
+        return Trainee::reconstitute(
+            Id::fromString($record->id),
+            Email::fromString($record->email),
+            $record->name,
+            $record->password,
+            TraineeStatus::from($record->status),
+            $record->invitation_token_hash,
+            self::moment($record->invitation_expires_at),
+            self::moment($record->invited_at),
+            self::moment($record->activated_at),
+            $record->course_id === null ? null : Id::fromString($record->course_id),
+            $record->enrollment_id === null ? null : Id::fromString($record->enrollment_id),
+        );
+    }
+
+    private static function moment(?string $value): ?\DateTimeImmutable
+    {
+        return $value === null ? null : new \DateTimeImmutable($value);
+    }
+}

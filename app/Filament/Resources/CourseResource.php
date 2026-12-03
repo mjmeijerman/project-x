@@ -26,6 +26,7 @@ use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
 use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Id;
+use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
 
 /**
  * Courses: list, view, and the four writes an admin may cause.
@@ -129,6 +130,25 @@ final class CourseResource extends Resource
                         Id::fromString($record->id),
                         Id::generate(),
                         (string) $data['title'],
+                    )))),
+                Action::make('invite')
+                    ->label(__('trainee.invitation.cta'))
+                    ->schema([
+                        TextInput::make('name')->label(__('trainee.shell.greeting'))->required()->maxLength(120),
+                        TextInput::make('email')->label(__('trainee.login.email'))->email()->required()->maxLength(255),
+                    ])
+                    // The seat is reserved here and filled when the invitation is
+                    // accepted: the envelope carries the enrollment id, so Enrollment
+                    // can create the row from the fact event without a call back.
+                    ->visible(fn (CourseRecord $record): bool => app(CourseRules::class)->canBeEdited($record))
+                    ->action(fn (CourseRecord $record, array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new TraineeInvitationRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        Id::generate(),
+                        (string) $data['name'],
+                        (string) $data['email'],
+                        Id::fromString($record->id),
+                        Id::generate(),
                     )))),
             ]);
     }

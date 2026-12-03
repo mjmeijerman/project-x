@@ -27,6 +27,9 @@ build before a consumer silently misses it.
 | `enrollment.enrollment_completed` | Enrollment | Certification — `Application/Listener/IssueCertificateOnEnrollmentCompleted` issues exactly one certificate from this one | `enrollment_id`, `learner_id`, `learner_name`, `course_id`, `occurred_at` | 1 |
 | `certification.certificate_issued` | Certification | none yet — the certificate is published by its number on `/certificates/{number}`, so no other context needs it | `certificate_id`, `number`, `learner_id`, `course_id`, `occurred_at` | 1 |
 | `certification.certificate_revoked` | Certification | none yet — a consumer that caches "valid" has to act on this one | `certificate_id`, `number`, `reason`, `occurred_at` | 1 |
+| `trainee.trainee_invited` | Trainee | Enrollment — `Infrastructure/.../EnrollLearnerOnTraineeInvited` reserves the seat: the enrollment id was chosen before the mail went out, so a re-delivery finds the enrollment it already made | `trainee_id`, `name`, `email`, `expires_at`, `course_id`, `enrollment_id`, `occurred_at` | 1 |
+| `trainee.invitation_accepted` | Trainee | none yet — the account is active and the login guard reads the row directly | `trainee_id`, `email`, `occurred_at` | 1 |
+| `trainee.invitation_reissued` | Trainee | none yet — a new token replaced the old one, and the old link stopped working | `trainee_id`, `email`, `expires_at`, `occurred_at` | 1 |
 | `appearance.changed` | Shared (the appearance aggregate) | none yet — the tokens are read back by `Application/Appearance/CurrentAppearance` on the next render, and a consumer that caches rendered CSS would be the one to act on this | `instance`, `tokens{brand, logo, primary, secondary, accent, success, warning, danger, font_stack, radius, density, mode}`, `occurred_at` | 1 |
 
 `lessons[]` is `{lesson_id, title, position}`, ordered by position. `prerequisites[]` is
@@ -50,7 +53,22 @@ not roll a curriculum back. A re-delivered event id applies once (dedupe on
 | `enrollment.lesson_completion_requested` | Enrollment HTTP | `Application/Listener/CompleteLessonOnLessonCompletionRequested` | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
 | `enrollment.outbox_retry_requested` | Admin panel (outbox retry) | `Application/Listener/RetryOutboxMessageOnOutboxRetryRequested` | `message_event_id`, `occurred_at` | 1 |
 | `certification.certificate_revocation_requested` | Certification HTTP and admin panel | `Application/Listener/RevokeCertificateOnCertificateRevocationRequested` | `certificate_id`, `reason`, `occurred_at` | 1 |
+| `enrollment.enrollment_cancellation_requested` | Enrollment HTTP and admin panel | `Application/Listener/CancelEnrollmentOnEnrollmentCancellationRequested` | `enrollment_id`, `occurred_at` | 1 |
+| `trainee.trainee_invitation_requested` | The panel: an invite action on a course, and on the trainee list | `Application/Listener/InviteTraineeOnTraineeInvitationRequested` | `trainee_id`, `name`, `email`, `course_id`, `enrollment_id`, `occurred_at` | 1 |
+| `trainee.invitation_acceptance_requested` | The page an invitation link opens | `Application/Listener/AcceptInvitationOnInvitationAcceptanceRequested` | `token_hash`, `occurred_at` | 1 |
+| `trainee.invitation_resend_requested` | The panel ("opnieuw uitnodigen") and the expired-link page | `Application/Listener/ResendInvitationOnInvitationResendRequested` | `email`, `occurred_at` | 1 |
 | `appearance.change_requested` | The panel's Appearance page | `Application/Listener/ApplyAppearanceOnAppearanceChangeRequested` | `instance`, `tokens{...}`, `occurred_at` | 1 |
+
+Two of these intents carry something a log must not keep. A password never travels in an
+event payload - `invitation_acceptance_requested` carries the token's **hash**, and the
+password reaches the aggregate through the command and the hasher and stops there. The
+plaintext token exists in two places only: the mail, and the request that opens it; the
+row keeps the sha256.
+
+`enrollment.enrollment_cancellation_requested` records no fact event. Nothing consumes
+"this learner no longer has access": the shell reads the enrollment's status, and the
+next request answers 404 by itself. A fact nobody's behaviour depends on is a row with
+no reader.
 
 ## Consumers, in the other direction
 
@@ -74,7 +92,12 @@ php artisan catalog:outbox:relay
 php artisan outbox:relay              # enrollment
 php artisan certification:outbox:relay
 php artisan vakproef:outbox:relay    # the shared layer (appearance)
+php artisan trainee:outbox:relay     # the trainee context
 ```
+
+The four relays run from the scheduler, every minute (`routes/console.php`), and the
+test stack runs them in a loop so the browser journey in `make e2e` does not wait for a
+minute between the invitation and the enrollment it reserves.
 
 The order matters for one flow only: the enrollment relay dispatches
 `enrollment.enrollment_completed`, and the Certification listener issues the certificate

@@ -7,6 +7,8 @@ namespace Vakproef\Enrollment\Infrastructure;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Vakproef\Enrollment\Application\Command\CancelEnrollment;
+use Vakproef\Enrollment\Application\Command\CancelEnrollmentHandler;
 use Vakproef\Enrollment\Application\Command\CompleteLesson;
 use Vakproef\Enrollment\Application\Command\CompleteLessonHandler;
 use Vakproef\Enrollment\Application\Command\EnrollLearner;
@@ -14,12 +16,16 @@ use Vakproef\Enrollment\Application\Command\EnrollLearnerHandler;
 use Vakproef\Enrollment\Application\Command\RetryOutboxMessage;
 use Vakproef\Enrollment\Application\Command\RetryOutboxMessageHandler;
 use Vakproef\Enrollment\Application\CourseCurriculum;
+use Vakproef\Enrollment\Application\Listener\CancelEnrollmentOnEnrollmentCancellationRequested;
 use Vakproef\Enrollment\Application\Listener\CompleteLessonOnLessonCompletionRequested;
 use Vakproef\Enrollment\Application\Listener\EnrollLearnerOnEnrollmentRequested;
+use Vakproef\Enrollment\Application\Listener\EnrollLearnerOnTraineeInvited;
 use Vakproef\Enrollment\Application\Listener\RetryOutboxMessageOnOutboxRetryRequested;
 use Vakproef\Enrollment\Application\Query\FindEnrollment;
+use Vakproef\Enrollment\Application\Query\LearnerCourses;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\Event\EnrollmentCancellationRequested;
 use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
 use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
 use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
@@ -27,6 +33,7 @@ use Vakproef\Enrollment\Infrastructure\Console\RelayOutboxCommand;
 use Vakproef\Enrollment\Infrastructure\Http\EnrollmentPolicy;
 use Vakproef\Enrollment\Infrastructure\Persistence\DatabaseOutbox;
 use Vakproef\Enrollment\Infrastructure\Persistence\EloquentEnrollmentRepository;
+use Vakproef\Enrollment\Infrastructure\Persistence\ProjectionLearnerCourses;
 use Vakproef\Enrollment\Infrastructure\Persistence\RepositoryEnrollmentFinder;
 use Vakproef\Enrollment\Infrastructure\Projection\CourseCurriculumProjector;
 use Vakproef\Enrollment\Infrastructure\Projection\ProjectionCourseCurriculum;
@@ -49,12 +56,14 @@ final class EnrollmentServiceProvider extends ServiceProvider
             $registry->register(EnrollLearner::class, EnrollLearnerHandler::class);
             $registry->register(CompleteLesson::class, CompleteLessonHandler::class);
             $registry->register(RetryOutboxMessage::class, RetryOutboxMessageHandler::class);
+            $registry->register(CancelEnrollment::class, CancelEnrollmentHandler::class);
         });
 
         $this->app->bind(EnrollmentRepository::class, EloquentEnrollmentRepository::class);
         $this->app->bind(FindEnrollment::class, RepositoryEnrollmentFinder::class);
         $this->app->bind(Outbox::class, DatabaseOutbox::class);
         $this->app->bind(CourseCurriculum::class, ProjectionCourseCurriculum::class);
+        $this->app->bind(LearnerCourses::class, ProjectionLearnerCourses::class);
     }
 
     public function boot(): void
@@ -62,7 +71,10 @@ final class EnrollmentServiceProvider extends ServiceProvider
         $this->app->make(Dispatcher::class)->listen(EnrollmentRequested::class, EnrollLearnerOnEnrollmentRequested::class);
         $this->app->make(Dispatcher::class)->listen(LessonCompletionRequested::class, CompleteLessonOnLessonCompletionRequested::class);
         $this->app->make(Dispatcher::class)->listen(OutboxRetryRequested::class, RetryOutboxMessageOnOutboxRetryRequested::class);
+        $this->app->make(Dispatcher::class)->listen(EnrollmentCancellationRequested::class, CancelEnrollmentOnEnrollmentCancellationRequested::class);
         $this->app->make(Dispatcher::class)->listen(RehydratedEvent::class, CourseCurriculumProjector::class);
+        // The reservation Trainee made, arriving through its outbox.
+        $this->app->make(Dispatcher::class)->listen(RehydratedEvent::class, EnrollLearnerOnTraineeInvited::class);
 
         Gate::policy(Enrollment::class, EnrollmentPolicy::class);
 

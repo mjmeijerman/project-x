@@ -47,6 +47,7 @@
         <env name="ENROLLMENT_DB_DATABASE" value="vakproef_testing" force="true"/>
         <env name="CERTIFICATION_DB_DATABASE" value="vakproef_testing" force="true"/>
         <env name="SHARED_DB_DATABASE" value="vakproef_testing" force="true"/>
+        <env name="TRAINEE_DB_DATABASE" value="vakproef_testing" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>

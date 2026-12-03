@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+/**
+ * The account a trainee signs in with.
+ *
+ * It reads the row the Trainee context writes, on its own connection and behind its own
+ * guard (`trainee`): a trainee session is not a web session and not an admin session, so
+ * the JSON API and the panel cannot be reached with one. Framework plumbing, so it lives
+ * in App\: no domain rule is stored here, and nothing writes through this model.
+ */
+final class TraineeUser extends Authenticatable
+{
+    public $incrementing = false;
+
+    /** @var list<string> */
+    protected $hidden = ['password', 'remember_token'];
+
+    protected $connection = 'trainee';
+
+    protected $table = 'trainees';
+
+    protected $keyType = 'string';
+
+    /**
+     * The column is "password"; the domain calls it a hash. Eloquent's guard verifies
+     * against whatever this returns, so the two can never disagree about the algorithm.
+     */
+    public function getAuthPassword(): string
+    {
+        return (string) $this->password;
+    }
+}

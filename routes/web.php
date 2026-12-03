@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\TraineeLoginController;
+use App\Http\Controllers\Learner\LearnerCourseController;
+use App\Http\Controllers\Learner\MyCertificatesController;
+use App\Http\Controllers\Learner\MyCoursesController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -9,6 +13,8 @@ use Vakproef\Certification\Infrastructure\Http\CertificatePageController;
 use Vakproef\Shared\Domain\Theme\Palette;
 use Vakproef\Shared\Domain\Translation\Locale;
 use Vakproef\Shared\Infrastructure\Http\VisitorPreferences;
+use Vakproef\Trainee\Infrastructure\Http\InvitationAcceptanceController;
+use Vakproef\Trainee\Infrastructure\Http\InvitationResendController;
 
 /*
  * The learner-facing shell. The theme tokens and the translations are injected
@@ -58,3 +64,38 @@ Route::post('/preferences/theme', function (Request $request): RedirectResponse 
         cookie()->forever(VisitorPreferences::THEME_COOKIE, $mode),
     );
 })->name('preferences.theme');
+
+/*
+ * The trainee's way in.
+ *
+ * The invitation link is public by nature - it is the token that proves who may use it -
+ * and the page it opens is the only place a trainee ever chooses a password. Nothing
+ * here mails a password and nothing here accepts one twice: the aggregate decides.
+ *
+ * The resend route sits above the token route so that "opnieuw" is a word and not a
+ * token somebody happens to have. Its form is on the page a dead link opens.
+ */
+Route::post('/uitnodiging/opnieuw', [InvitationResendController::class, 'store'])->name('trainee.invitation.resend');
+Route::get('/uitnodiging/{token}', [InvitationAcceptanceController::class, 'show'])->name('trainee.invitation.show');
+Route::post('/uitnodiging/{token}', [InvitationAcceptanceController::class, 'accept'])->name('trainee.invitation.accept');
+
+Route::get('/login', [TraineeLoginController::class, 'show'])->name('login');
+Route::post('/login', [TraineeLoginController::class, 'store'])->name('login.attempt');
+Route::post('/logout', [TraineeLoginController::class, 'destroy'])->middleware('auth:trainee')->name('logout');
+
+/*
+ * The learner shell. Every route here needs the trainee guard, and every query behind
+ * it takes the learner id from the session: the pages cannot be asked about somebody
+ * else's course, because the only account they can name is the one that is signed in.
+ */
+Route::middleware('auth:trainee')->group(function (): void {
+    Route::get('/mijn-cursussen', [MyCoursesController::class, 'index'])->name('learner.courses.index');
+    Route::get('/mijn-cursussen/{course}', [LearnerCourseController::class, 'show'])
+        ->whereUuid('course')
+        ->name('learner.courses.show');
+    Route::post('/mijn-cursussen/{course}/lessen/{lesson}', [LearnerCourseController::class, 'completeLesson'])
+        ->whereUuid('course')
+        ->whereUuid('lesson')
+        ->name('learner.lessons.complete');
+    Route::get('/mijn-certificaten', [MyCertificatesController::class, 'index'])->name('learner.certificates.index');
+});

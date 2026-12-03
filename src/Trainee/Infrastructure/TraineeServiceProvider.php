@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vakproef\Trainee\Infrastructure;
+
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Support\ServiceProvider;
+use Vakproef\Shared\Application\Outbox;
+use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Infrastructure\CommandHandlerRegistry;
+use Vakproef\Trainee\Application\Command\AcceptInvitation;
+use Vakproef\Trainee\Application\Command\AcceptInvitationHandler;
+use Vakproef\Trainee\Application\Command\InviteTrainee;
+use Vakproef\Trainee\Application\Command\InviteTraineeHandler;
+use Vakproef\Trainee\Application\Command\ResendInvitation;
+use Vakproef\Trainee\Application\Command\ResendInvitationHandler;
+use Vakproef\Trainee\Application\InvitationMailer;
+use Vakproef\Trainee\Application\Listener\AcceptInvitationOnInvitationAcceptanceRequested;
+use Vakproef\Trainee\Application\Listener\InviteTraineeOnTraineeInvitationRequested;
+use Vakproef\Trainee\Application\Listener\ResendInvitationOnInvitationResendRequested;
+use Vakproef\Trainee\Application\PasswordHasher;
+use Vakproef\Trainee\Application\Query\FindInvitation;
+use Vakproef\Trainee\Domain\Event\InvitationAcceptanceRequested;
+use Vakproef\Trainee\Domain\Event\InvitationResendRequested;
+use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
+use Vakproef\Trainee\Domain\TraineeRepository;
+use Vakproef\Trainee\Infrastructure\Console\RelayOutboxCommand;
+use Vakproef\Trainee\Infrastructure\Mail\LaravelInvitationMailer;
+use Vakproef\Trainee\Infrastructure\Mail\LaravelPasswordHasher;
+use Vakproef\Trainee\Infrastructure\Persistence\DatabaseOutbox;
+use Vakproef\Trainee\Infrastructure\Persistence\EloquentTraineeRepository;
+use Vakproef\Trainee\Infrastructure\Persistence\RepositoryInvitationFinder;
+use Vakproef\Trainee\Infrastructure\Persistence\TraineeTransactionManager;
+
+/**
+ * The trainee context's own wiring: its handlers, its listeners, its mailer and its
+ * outbox.
+ *
+ * Outbox and TransactionManager are bound per handler, not globally: the container
+ * already resolves them to Enrollment's schema, and a global rebind here would move
+ * another context's writes onto this one.
+ */
+final class TraineeServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->afterResolving(CommandHandlerRegistry::class, function (CommandHandlerRegistry $registry): void {
+            $registry->register(InviteTrainee::class, InviteTraineeHandler::class);
+            $registry->register(AcceptInvitation::class, AcceptInvitationHandler::class);
+            $registry->register(ResendInvitation::class, ResendInvitationHandler::class);
+        });
+
+        $this->app->when(InviteTraineeHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
+        $this->app->when(InviteTraineeHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
+        $this->app->when(AcceptInvitationHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
+        $this->app->when(AcceptInvitationHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
+        $this->app->when(ResendInvitationHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
+        $this->app->when(ResendInvitationHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
+
+        $this->app->bind(TraineeRepository::class, EloquentTraineeRepository::class);
+        $this->app->bind(FindInvitation::class, RepositoryInvitationFinder::class);
+        $this->app->bind(InvitationMailer::class, LaravelInvitationMailer::class);
+        $this->app->bind(PasswordHasher::class, LaravelPasswordHasher::class);
+    }
+
+    public function boot(): void
+    {
+        $dispatcher = $this->app->make(Dispatcher::class);
+
+        $dispatcher->listen(TraineeInvitationRequested::class, InviteTraineeOnTraineeInvitationRequested::class);
+        $dispatcher->listen(InvitationAcceptanceRequested::class, AcceptInvitationOnInvitationAcceptanceRequested::class);
+        $dispatcher->listen(InvitationResendRequested::class, ResendInvitationOnInvitationResendRequested::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([RelayOutboxCommand::class]);
+        }
+    }
+}
