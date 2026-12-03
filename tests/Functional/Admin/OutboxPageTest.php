@@ -43,9 +43,12 @@ it('shows a pending fact from every context, not only from Enrollment', function
     $this->actingAs(anAdmin(), 'admin')
         ->get('/admin/outbox')
         ->assertOk()
-        ->assertSee('catalog.lesson_added')
-        ->assertSee('trainee.trainee_invited')
-        ->assertSee('enrollment.learner_enrolled')
+        // The sentence, not the wire format: an operator reads "Les toegevoegd".
+        ->assertSee(__('outbox.event.catalog.lesson_added'))
+        ->assertSee(__('outbox.event.trainee.trainee_invited'))
+        ->assertSee(__('outbox.event.enrollment.learner_enrolled'))
+        ->assertDontSee('catalog.lesson_added')
+        ->assertDontSee('trainee.trainee_invited')
         ->assertSee('Catalog')
         ->assertSee('Trainee');
 });
@@ -60,7 +63,10 @@ it('counts what is still open per context, and what has failed', function (): vo
         ->assertOk()
         // Two catalog rows are still open, one of them after a failed attempt.
         ->assertSee('Catalog')
-        ->assertSee('1 met een fout')
+        ->assertSee(__('outbox.failed', ['count' => 1]))
+        // A status is a word, not the column value: `dispatched` is not a sentence.
+        ->assertSee(__('outbox.status.dispatched'))
+        ->assertDontSee('>dispatched<', false)
         // A dispatched row is not open and says nothing about failure.
         ->assertSee('Trainee');
 });

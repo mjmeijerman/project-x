@@ -7,41 +7,44 @@
     keep it inside the panel's look without inventing a styling system of its own.
 --}}
 <x-filament-panels::page>
-    <x-filament::section heading="Per context">
+    <x-filament::section :heading="__('outbox.section.contexts')">
         <div class="fi-outbox-contexts">
             @foreach ($this->contexts() as $key => $context)
                 <p>
                     <strong>{{ $context['label'] }}</strong>
-                    — {{ $context['pending'] }} open
+                    — {{ __('outbox.open', ['count' => $context['pending']]) }}
                     @if ($context['failed'] > 0)
-                        · {{ $context['failed'] }} met een fout
+                        · {{ __('outbox.failed', ['count' => $context['failed']]) }}
                     @endif
                 </p>
             @endforeach
         </div>
     </x-filament::section>
 
-    <x-filament::section heading="Nieuwste berichten" description="De laatste honderd over alle contexten, nieuwste eerst.">
+    <x-filament::section :heading="__('outbox.section.messages')" :description="__('outbox.section.messages_help')">
         <table class="fi-outbox-table">
             <thead>
                 <tr>
-                    <th scope="col">Context</th>
-                    <th scope="col">Event</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Pogingen</th>
-                    <th scope="col">Wanneer</th>
-                    <th scope="col">Fout</th>
-                    <th scope="col"><span class="sr-only">Opnieuw</span></th>
+                    <th scope="col">{{ __('outbox.column.context') }}</th>
+                    <th scope="col">{{ __('outbox.column.event') }}</th>
+                    <th scope="col">{{ __('outbox.column.status') }}</th>
+                    <th scope="col">{{ __('outbox.column.attempts') }}</th>
+                    <th scope="col">{{ __('outbox.column.when') }}</th>
+                    <th scope="col">{{ __('outbox.column.error') }}</th>
+                    <th scope="col"><span class="sr-only">{{ __('outbox.retry') }}</span></th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($this->messages() as $message)
                     <tr wire:key="outbox-{{ $message['context'] }}-{{ $message['event_id'] }}">
                         <td>{{ $message['label'] }}</td>
-                        <td>{{ $message['event_name'] }}</td>
+                        {{-- The name the event carries is a wire format. This is the sentence a
+                             person reads; a name without one shows as its raw key, and a test
+                             fails before that reaches a screen. --}}
+                        <td>{{ __('outbox.event.'.$message['event_name']) }}</td>
                         <td>
-                            <x-filament::badge :color="$message['status'] === 'pending' ? 'warning' : 'success'">
-                                {{ $message['status'] }}
+                            <x-filament::badge :color="$message['status'] === 'pending' ? 'warning' : ($message['status'] === 'failed' ? 'danger' : 'success')">
+                                {{ __('outbox.status.'.$message['status']) }}
                             </x-filament::badge>
                         </td>
                         <td>{{ $message['attempts'] }}</td>
@@ -53,14 +56,14 @@
                                  pretended otherwise would be a second write path. --}}
                             @if ($message['context'] === 'enrollment' && $message['status'] === 'pending')
                                 <x-filament::button size="xs" color="gray" wire:click="retry('{{ $message['event_id'] }}')">
-                                    Opnieuw
+                                    {{ __('outbox.retry') }}
                                 </x-filament::button>
                             @endif
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7">Geen berichten: elke context heeft zijn outbox leeg.</td>
+                        <td colspan="7">{{ __('outbox.empty') }}</td>
                     </tr>
                 @endforelse
             </tbody>
