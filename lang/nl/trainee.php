@@ -36,6 +36,18 @@ return [
         ],
     ],
 
+    // The second mail: a course for an account that already works. No link, no token.
+    'mail' => [
+        'notice' => [
+            'subject' => 'Er staat een cursus voor je klaar bij :brand',
+            'salutation' => 'Hallo :name,',
+            'intro' => 'Er is een cursus voor je klaargezet. Je kunt met je bestaande wachtwoord inloggen; er verandert niets aan je account.',
+            'cta' => 'Naar mijn cursussen',
+            'signature' => 'Tot ziens,
+:brand',
+            'footer' => 'Deze mail is verstuurd door :brand (:host).',
+        ],
+    ],
     'login' => [
         'title' => 'Inloggen',
         'explain' => 'Log in met het e-mailadres waarop je de uitnodiging hebt ontvangen.',
@@ -58,6 +70,8 @@ return [
         'skip' => 'Naar de inhoud',
         'footer' => 'Een leeromgeving van :brand',
         'greeting' => 'Hallo :name',
+        'impersonating' => 'Je bent ingelogd als :name',
+        'back_to_admin' => 'Terug naar beheer',
     ],
 
     'courses' => [

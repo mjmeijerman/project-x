@@ -34,6 +34,18 @@ return [
         ],
     ],
 
+    // The second mail: a course for an account that already works. No link, no token.
+    'mail' => [
+        'notice' => [
+            'subject' => 'A course is ready for you at :brand',
+            'salutation' => 'Hello :name,',
+            'intro' => 'A course has been added to your account. You sign in with the password you already have; nothing about your account changes.',
+            'cta' => 'Go to my courses',
+            'signature' => 'See you there,
+:brand',
+            'footer' => 'This mail was sent by :brand (:host).',
+        ],
+    ],
     'login' => [
         'title' => 'Sign in',
         'explain' => 'Sign in with the email address the invitation was sent to.',
@@ -56,6 +68,8 @@ return [
         'skip' => 'Skip to the content',
         'footer' => 'A learning environment by :brand',
         'greeting' => 'Hello :name',
+        'impersonating' => 'You are signed in as :name',
+        'back_to_admin' => 'Back to admin',
     ],
 
     'courses' => [

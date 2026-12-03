@@ -56,6 +56,7 @@ return [
     'invalid_revocation_reason' => 'Give a reason for revoking this certificate.',
 
     // Trainee
+    'trainee_already_in_course' => 'This participant is already in this course.',
     'email_already_in_use' => 'A trainee with this email address already exists. Use "invite again" instead of a new invitation.',
     'invalid_email' => 'This email address is not valid.',
     'invalid_trainee_name' => 'A trainee needs a name of 2 to 120 characters.',
@@ -70,4 +71,6 @@ return [
     'invalid_translation_key' => 'This translation key is invalid.',
     'unknown_instance' => 'This instance is not known.',
     'unsupported_locale' => 'This language is not supported.',
+    'admin_email_already_in_use' => 'This administrator already exists.',
+    'account_not_found' => 'This account does not exist (any more).',
 ];

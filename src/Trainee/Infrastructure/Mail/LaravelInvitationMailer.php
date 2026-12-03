@@ -28,6 +28,22 @@ final readonly class LaravelInvitationMailer implements InvitationMailer
         private PublicLogo $logos,
     ) {}
 
+    public function sendSeatNotice(Trainee $trainee): void
+    {
+        $tokens = $this->appearance->tokens();
+
+        $this->mailer
+            ->to($trainee->email()->toString())
+            ->send(new SeatNoticeMail(
+                $trainee->name(),
+                $tokens->brand,
+                $this->urls->route('learner.courses.index'),
+                $tokens,
+                $this->logos->url($tokens->logo),
+                (string) parse_url($this->urls->to('/'), PHP_URL_HOST),
+            ));
+    }
+
     public function send(Trainee $trainee, InvitationToken $token): void
     {
         $expiresAt = $trainee->invitationExpiresAt();

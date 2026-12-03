@@ -8,7 +8,9 @@ use Vakproef\Shared\Domain\Event\DomainEvent;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Trainee\Domain\Event\InvitationAccepted;
 use Vakproef\Trainee\Domain\Event\InvitationReissued;
+use Vakproef\Trainee\Domain\Event\SeatGranted;
 use Vakproef\Trainee\Domain\Event\TraineeInvited;
+use Vakproef\Trainee\Domain\Event\TraineePasswordReset;
 use Vakproef\Trainee\Domain\Exception\InvalidTraineeName;
 use Vakproef\Trainee\Domain\Exception\InvitationAlreadyUsed;
 use Vakproef\Trainee\Domain\Exception\InvitationExpired;
@@ -129,6 +131,23 @@ final class Trainee
     }
 
     /**
+     * A forgotten password, replaced through a link that was verified elsewhere.
+     *
+     * The token never reaches the aggregate: the caller proved the link, so all that is
+     * left is the hash. A signed-in session is left alone - this is not a revoke.
+     */
+    public function resetPassword(string $passwordHash, \DateTimeImmutable $at): void
+    {
+        if (trim($passwordHash) === '') {
+            throw new \InvalidArgumentException('A password hash is required.');
+        }
+
+        $this->passwordHash = $passwordHash;
+
+        $this->record(new TraineePasswordReset(Id::generate(), $at, $this->id));
+    }
+
+    /**
      * The one way an account becomes usable. Single-use: an account that is already
      * active refuses every token, including its own.
      */
@@ -155,6 +174,23 @@ final class Trainee
         $this->activatedAt = $at;
 
         $this->record(new InvitationAccepted(Id::generate(), $at, $this->id, $this->email->toString()));
+    }
+
+    /**
+     * A second course for somebody who is already signed up.
+     *
+     * No token, no password, no invitation: they have all three. The row keeps the
+     * seat it was created with, because "the seat this account was invited for" is
+     * history; the courses a learner sees come from Enrollment's projection, which is
+     * where this fact lands.
+     */
+    public function handSeat(Id $courseId, Id $enrollmentId, \DateTimeImmutable $at): void
+    {
+        if (! $this->status->isActive()) {
+            throw TraineeAlreadyActive::for($this->email);
+        }
+
+        $this->record(new SeatGranted(Id::generate(), $at, $this->id, $this->name, $courseId, $enrollmentId));
     }
 
     public function isExpiredAt(\DateTimeImmutable $at): bool
