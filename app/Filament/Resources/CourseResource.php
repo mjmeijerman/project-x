@@ -21,10 +21,12 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Vakproef\Catalog\Domain\CourseRepository;
 use Vakproef\Catalog\Domain\Event\CourseArchivalRequested;
 use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
 use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
 use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
+use Vakproef\Catalog\Domain\Exception\CourseNotOpenForEnrollment;
 use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Id;
@@ -143,30 +145,56 @@ final class CourseResource extends Resource
                         TextInput::make('name')->label(__('catalog.invite_name'))->required()->maxLength(120),
                         TextInput::make('email')->label(__('catalog.invite_email'))->email()->required()->maxLength(255),
                     ])
-                    // The seat is reserved here and filled when the invitation is
-                    // accepted: the envelope carries the enrollment id, so Enrollment
-                    // can create the row from the fact event without a call back.
+                    // Offered while the course can still be written to: the "can it take a
+                    // learner" answer is the disabled state below, which needs the action
+                    // to be there to say it.
                     ->visible(fn (CourseRecord $record): bool => app(CourseRules::class)->canBeEdited($record))
+                    // A draft course takes no learners, so it offers no invitation. The
+                    // action stays visible and says why instead of vanishing: an admin who
+                    // wonders where the button went is a support ticket.
+                    ->disabled(fn (CourseRecord $record): bool => ! app(CourseRules::class)->canInvite($record))
+                    ->tooltip(fn (CourseRecord $record): ?string => app(CourseRules::class)->canInvite($record)
+                        ? null
+                        : (string) __('catalog.invite_needs_published'))
                     ->action(function (CourseRecord $record, array $data): void {
-                        DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new TraineeInvitationRequested(
-                            Id::generate(),
-                            new \DateTimeImmutable('now'),
-                            Id::generate(),
-                            (string) $data['name'],
-                            (string) $data['email'],
-                            Id::fromString($record->id),
-                            Id::generate(),
-                        )));
+                        DomainRefusal::guard(function () use ($record, $data): void {
+                            // Or the seat cannot be granted: asked of the aggregate again,
+                            // at the moment of the write, so the answer the button was drawn
+                            // with cannot be the wrong one. A course that stopped being
+                            // published between the two mails nothing, creates no trainee and
+                            // no enrollment - the refusal happens before the invitation.
+                            $course = app(CourseRepository::class)->get(Id::fromString($record->id));
 
-                        // The confirmation is a promise about a seat, so the seat exists
-                        // before it is shown: the enrollment is created from the relayed
-                        // fact in this request, not by a scheduler a minute later.
-                        app(OutboxNow::class)->reservation();
+                            if ($course === null || ! $course->acceptsLearners()) {
+                                throw CourseNotOpenForEnrollment::for($record->id);
+                            }
 
-                        Notification::make()
-                            ->title(__('catalog.invite_sent', ['email' => (string) $data['email']]))
-                            ->success()
-                            ->send();
+                            // The seat is reserved here and filled when the invitation is
+                            // accepted: the envelope carries the enrollment id, so
+                            // Enrollment can create the row from the fact event without a
+                            // call back.
+                            app(EventDispatcher::class)->dispatch(new TraineeInvitationRequested(
+                                Id::generate(),
+                                new \DateTimeImmutable('now'),
+                                Id::generate(),
+                                (string) $data['name'],
+                                (string) $data['email'],
+                                Id::fromString($record->id),
+                                Id::generate(),
+                            ));
+
+                            // The confirmation is a promise about a seat, so the seat exists
+                            // before it is shown: the enrollment is created from the relayed
+                            // fact in this request, not by a scheduler a minute later. Inside
+                            // the guard on purpose - a refusal here is a notification, not a
+                            // 500 after the invitation already left.
+                            app(OutboxNow::class)->reservation();
+
+                            Notification::make()
+                                ->title(__('catalog.invite_sent', ['email' => (string) $data['email']]))
+                                ->success()
+                                ->send();
+                        });
                     }),
             ]);
     }

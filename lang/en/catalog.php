@@ -29,6 +29,7 @@ return [
     'minutes' => 'Duration in minutes',
     'invite' => 'Invite to this course',
     'invite_submit' => 'Send invitation',
+    'invite_needs_published' => 'Publish the course to invite participants',
     'invite_name' => "Participant's name",
     'invite_email' => "Participant's e-mail address",
     'text_mode' => 'Edit as',
