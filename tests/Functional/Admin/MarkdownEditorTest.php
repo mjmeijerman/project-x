@@ -164,6 +164,23 @@ it('refuses visueel for text it cannot keep, and says so in one sentence', funct
     // The sentence is the product's, so it is pinned letter for letter.
     expect(__('catalog.visual_refused'))
         ->toBe('Deze tekst bevat opmaak die de visuele editor niet kan bewaren — bewerk hem als Markdown');
+
+    // Saving with the switch left on Visueel loses nothing: the source is what is stored,
+    // character for character, even though the editor that would have replaced it never
+    // opened.
+    Livewire::actingAs($this->admin, 'admin')
+        ->test(ViewCourse::class, ['record' => $course->id])
+        ->callAction('lessonContent', data: [
+            'lesson_id' => uuid(10)->toString(),
+            'title_nl' => 'Reanimatie',
+            'title_en' => 'Resuscitation',
+            'body_nl_mode' => 'visueel',
+            'body_nl_visual' => '<p>iets anders</p>',
+            'body_en' => 'Thirty compressions.',
+        ])
+        ->assertHasNoActionErrors();
+
+    expect(editorStoredBody())->toBe("Kijk naar de kaart.\n\n<div class=\"kaart\">inzet</div>");
 });
 
 it('refuses a body that renders to nothing in both modes', function (): void {
