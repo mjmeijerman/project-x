@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 use Vakproef\Catalog\Domain\Content\ContentFields;
 use Vakproef\Catalog\Domain\Event\ContentTranslationRequested;
 use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
@@ -14,7 +15,10 @@ use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
 use Vakproef\Catalog\Domain\Event\QuestionAuthoredRequested;
 use Vakproef\Catalog\Domain\Quiz\SetOwner;
 use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
 use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Instance\Instance;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
 
 /**
@@ -87,6 +91,8 @@ final class E2eSeeder extends Seeder
 
         $now = new \DateTimeImmutable('now');
 
+        $this->brand($events, $now);
+
         $this->publishedCourse($events, $now, self::course(self::COURSE_ID), 'EHBO-E2E', self::COURSE);
         $this->publishedCourse($events, $now, self::course(self::OTHER_COURSE_ID), 'BHV-E2E', self::OTHER_COURSE);
 
@@ -96,11 +102,64 @@ final class E2eSeeder extends Seeder
         $this->invite($events, $now, 3, 'Carlijn Visser', self::THIRD_EMAIL, null);
 
         $this->command?->info(sprintf(
-            'Seeded two published courses and invitations for %s, %s and %s.',
+            'Seeded an appearance with a logo, two published courses and invitations for %s, %s and %s.',
             self::EMAIL,
             self::OTHER_EMAIL,
             self::THIRD_EMAIL,
         ));
+    }
+
+    /**
+     * An instance with a brand mark, saved through the same intent event the panel's
+     * Save button dispatches.
+     *
+     * The journey reads the logo out of the header, so the fixture has to put one there:
+     * a deployment without a logo is a supported state, and a screenshot of it proves
+     * nothing about the logo. The mark is drawn in the instance's own primary colour, so
+     * the picture follows the tokens it is meant to illustrate.
+     */
+    private function brand(EventDispatcher $events, \DateTimeImmutable $now): void
+    {
+        $instance = app(Instance::class);
+        $path = sprintf('brand/%s/logo-128.png', $instance->slug);
+
+        // The favicon renditions come from the same mark, so the panel's tab icon and
+        // the header show one brand instead of two.
+        foreach ([32, 96, 128, 180] as $height) {
+            Storage::disk('public')->put(sprintf('brand/%s/logo-%d.png', $instance->slug, $height), $this->brandMark());
+        }
+
+        $events->dispatch(new AppearanceChangeRequested(
+            Id::generate(),
+            $now,
+            $instance->slug,
+            ThemeTokens::fromArray(array_merge(config('theme'), ['logo' => $path])),
+        ));
+    }
+
+    private function brandMark(): string
+    {
+        $width = 512;
+        $height = 128;
+        $image = imagecreatetruecolor($width, $height);
+
+        [$red, $green, $blue] = array_map(
+            static fn (string $piece): int => (int) hexdec($piece),
+            str_split(ltrim((string) config('theme.primary'), '#'), 2),
+        );
+
+        $background = (int) imagecolorallocate($image, $red, $green, $blue);
+        $mark = (int) imagecolorallocate($image, 255, 255, 255);
+
+        imagefilledrectangle($image, 0, 0, $width, $height, $background);
+        imagefilledrectangle($image, 24, 40, 136, 88, $mark);
+
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+
+        return $png;
     }
 
     /**

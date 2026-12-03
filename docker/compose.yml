@@ -147,7 +147,7 @@ services:
       - "127.0.0.1:${MARIADB_PORT:-3307}:3306"
     volumes:
       - mariadb-data:/var/lib/mysql
-      - ./mariadb-init.sql:/docker-entrypoint-initdb.d/10-testing-database.sql:ro
+      - ./mariadb-init.sql:/docker-entrypoint-initdb.d/10-schemas.sql:ro
     healthcheck:
       # Generous on purpose: a fresh volume has to initialise before the server
       # answers, and a CI runner is slower than a laptop. A flaky healthcheck is

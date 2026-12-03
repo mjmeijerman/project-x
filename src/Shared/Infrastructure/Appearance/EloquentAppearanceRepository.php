@@ -46,6 +46,8 @@ final readonly class EloquentAppearanceRepository implements AppearanceRepositor
                 'radius' => $record->radius,
                 'density' => $record->density,
                 'mode' => $record->mode,
+                'logo_height' => $record->logo_height,
+                'per_mode' => $record->per_mode ?? [],
             ]));
         } catch (InvalidTheme) {
             // A row that predates a rule (or was written by hand) never reaches CSS:
@@ -74,6 +76,8 @@ final readonly class EloquentAppearanceRepository implements AppearanceRepositor
                 'radius' => $tokens['radius'],
                 'density' => $tokens['density'],
                 'mode' => $tokens['mode'],
+                'logo_height' => $tokens['logo_height'],
+                'per_mode' => $tokens['per_mode'],
             ],
         );
     }

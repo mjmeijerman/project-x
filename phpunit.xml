@@ -26,6 +26,14 @@
         </include>
     </source>
     <php>
+        <!--
+            The arch suite parses the whole source tree with nikic/php-parser, and one
+            process runs every suite: the app's 256M runs out inside the parser, which
+            reads as "a test crashed" rather than "the gate needs a bigger ceiling".
+            Set here, not in the Makefile: `artisan test` starts Pest as its own process,
+            so a `-d` on the parent never reaches it.
+        -->
+        <ini name="memory_limit" value="1G"/>
         <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_KEY" value="base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

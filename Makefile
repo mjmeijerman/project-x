@@ -74,6 +74,11 @@ up: env ## Start the local stack (builds the dev image when needed)
 	$(COMPOSE) up -d --wait mariadb
 	@$(MAKE) --no-print-directory schemas
 	$(COMPOSE) up -d $(BUILD) --wait --wait-timeout 300
+	@# A volume that predates a new context gets the new schema from `schemas`, but its
+	@# tables are still missing: `up` applies them, so a fresh pull never meets a page
+	@# that 500s on a table that does not exist yet. A container that was recreated
+	@# migrated already; this is the cheap second half that makes it true either way.
+	$(DC) php artisan migrate --force
 	@$(COMPOSE) ps
 
 down: ## Stop the local stack
@@ -217,8 +222,17 @@ admin: ## Create an admin for the panel: make admin EMAIL=you@example.com
 	$(DC) php artisan vakproef:admin "$(EMAIL)"
 
 schemas: ## Create every schema the app connects to (idempotent, also on an existing volume)
-	@$(COMPOSE) exec -T mariadb sh -c 'i=0; until mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" -e "select 1" >/dev/null 2>&1; do i=$$((i+1)); if [ $$i -gt 60 ]; then echo "schemas: MariaDB did not answer" >&2; exit 1; fi; sleep 1; done; mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/10-testing-database.sql'
-	@echo "schemas: vakproef, vakproef_testing and one schema per bounded context are in place"
+	@$(COMPOSE) exec -T mariadb sh -c 'i=0; until mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" -e "select 1" >/dev/null 2>&1; do i=$$((i+1)); if [ $$i -gt 60 ]; then echo "schemas: MariaDB did not answer" >&2; exit 1; fi; sleep 1; done; mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/10-schemas.sql'
+	@# A replay that quietly did nothing is the bug this catches: every schema the file
+	@# names has to answer afterwards, on a fresh volume and on one that predates a
+	@# context. docker/mariadb-init.sql is the single list; tests/Arch/SchemaFilesTest.php
+	@# keeps it in step with config/database.php.
+	@expected="$$(awk 'tolower($$1)=="create" && tolower($$2)=="database" {gsub(/[^a-z0-9_]/, "", $$5); print $$5}' docker/mariadb-init.sql | sort -u)"; \
+	actual="$$($(COMPOSE) exec -T mariadb sh -c 'mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" -N -B -e "show databases"' | sort -u)"; \
+	for db in $$expected; do \
+		echo "$$actual" | grep -qx "$$db" || { echo "schemas: $$db is missing after the replay" >&2; exit 1; }; \
+	done; \
+	echo "schemas: $$(echo "$$expected" | wc -w | tr -d ' ') schemas in place, $$(echo "$$expected" | tr '\n' ' ')"
 
 migrate: schemas ## Run the database migrations
 	$(DC) php artisan migrate --force

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\AdminPanelAuthenticate;
+use App\Http\Middleware\ApplyAdminLocale;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -46,8 +47,6 @@ final class AdminPanelProvider extends PanelProvider
     {
         /** @var ThemeTokens $theme */
         $theme = $this->app->make(CurrentAppearance::class)->tokens();
-        /** @var PublicLogo $logo */
-        $logo = $this->app->make(PublicLogo::class);
 
         return $panel
             ->default()
@@ -55,13 +54,19 @@ final class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->authGuard('admin')
-            ->brandName($theme->brand)
-            ->brandLogo(fn (): ?string => $logo->url($theme->logo))
-            ->colors([
-                'primary' => Color::hex($theme->primary),
-                'success' => Color::hex($theme->success),
-                'warning' => Color::hex($theme->warning),
-                'danger' => Color::hex($theme->danger),
+            // Every brand value is a *closure*, resolved when the panel renders, not when
+            // it is configured. That is what makes an uploaded logo and a saved colour
+            // appear on the next page: a value captured at boot would survive in a
+            // long-lived worker until it restarted, which is the defect this replaces.
+            ->brandName(fn (): string => app(CurrentAppearance::class)->tokens()->brand)
+            ->brandLogo(fn (): ?string => app(PublicLogo::class)->url(app(CurrentAppearance::class)->tokens()->logo))
+            ->brandLogoHeight(fn (): string => app(CurrentAppearance::class)->tokens()->logoHeight.'px')
+            ->favicon(fn (): ?string => app(PublicLogo::class)->rendition(app(CurrentAppearance::class)->tokens()->logo, 32))
+            ->colors(fn (): array => [
+                'primary' => Color::hex(app(CurrentAppearance::class)->tokens()->primary),
+                'success' => Color::hex(app(CurrentAppearance::class)->tokens()->success),
+                'warning' => Color::hex(app(CurrentAppearance::class)->tokens()->warning),
+                'danger' => Color::hex(app(CurrentAppearance::class)->tokens()->danger),
                 'gray' => Color::Slate,
             ])
             ->darkMode(true)
@@ -69,7 +74,14 @@ final class AdminPanelProvider extends PanelProvider
             // who chose "light" for their instance does not get a dark panel because their
             // laptop is dark. Filament's own switch still overrides it per admin, and our
             // tokens follow that switch because they answer to the `.dark` class.
-            ->defaultThemeMode($theme->mode === 'dark' ? ThemeMode::Dark : ThemeMode::Light)
+            // The panel follows the same three-way rule as the shell: "system" is a real
+            // choice (the admin's device decides), not a missing one, and an instance that
+            // pinned light stays light on a dark laptop.
+            ->defaultThemeMode(match ($theme->mode) {
+                'dark' => ThemeMode::Dark,
+                'light' => ThemeMode::Light,
+                default => ThemeMode::System,
+            })
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 // Resolved when the head renders, not when the panel was configured: a
@@ -78,6 +90,12 @@ final class AdminPanelProvider extends PanelProvider
                     'tokens' => app(CurrentAppearance::class)->tokens(),
                     'media' => false,
                 ])->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                // Two small forms in the top bar: the language is stored per admin, so it
+                // belongs next to the account, not in the page being edited.
+                static fn (): string => view('filament.locale-switch')->render(),
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
@@ -97,6 +115,10 @@ final class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                // The admin's own language, as early as a session exists: the panel
+                // resolves names while it sets itself up, so "later" would be "the
+                // sidebar is one language behind".
+                ApplyAdminLocale::class,
             ])
             ->authMiddleware([
                 // Not Filament's own: a trainee session gets 403 here instead of a

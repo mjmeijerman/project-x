@@ -44,5 +44,8 @@ return ThemeTokens::fromArray([
     'font_stack' => $env('THEME_FONT_STACK', 'instrument-sans'),
     'radius' => env('THEME_RADIUS', 8),
     'density' => $env('THEME_DENSITY', 'normal'),
-    'mode' => $env('THEME_MODE', 'light'),
+    // The shipped default follows the visitor's operating system: an instance that
+    // wants one palette pinned sets THEME_MODE=light or THEME_MODE=dark.
+    'mode' => $env('THEME_MODE', 'system'),
+    'logo_height' => (int) $env('THEME_LOGO_HEIGHT', (string) ThemeTokens::LOGO_HEIGHT_DEFAULT),
 ])->toArray();

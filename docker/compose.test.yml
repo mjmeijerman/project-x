@@ -220,7 +220,7 @@ services:
       # The data volume belongs to the test project, so dropping it cannot touch
       # the development database.
       - mariadb-data:/var/lib/mysql
-      - ./mariadb-init.sql:/docker-entrypoint-initdb.d/10-testing-database.sql:ro
+      - ./mariadb-init.sql:/docker-entrypoint-initdb.d/10-schemas.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 3s

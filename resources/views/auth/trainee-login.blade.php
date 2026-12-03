@@ -3,28 +3,22 @@
 @section('title', __('trainee.login.title'))
 
 @section('content')
-    <h1>{{ __('trainee.login.title') }}</h1>
-    <p class="lede">{{ __('trainee.login.explain') }}</p>
+    <x-shell.head :title="__('trainee.login.title')" :lede="__('trainee.login.explain')" />
 
     @if ($errors->any())
-        <p class="alert error">{{ $errors->first() }}</p>
+        <x-shell.alert tone="error">{{ $errors->first() }}</x-shell.alert>
     @endif
 
     <div class="card">
         <form method="POST" action="{{ route('login') }}">
             @csrf
 
-            <div class="field">
-                <label for="email">{{ __('trainee.login.email') }}</label>
-                <input id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="email" required autofocus>
-            </div>
+            <x-shell.field :label="__('trainee.login.email')" name="email" type="email" :value="old('email')" autocomplete="email" required autofocus />
+            <x-shell.field :label="__('trainee.login.password')" name="password" type="password" autocomplete="current-password" required />
 
-            <div class="field">
-                <label for="password">{{ __('trainee.login.password') }}</label>
-                <input id="password" type="password" name="password" autocomplete="current-password" required>
+            <div class="card-actions">
+                <x-shell.button>{{ __('trainee.login.submit') }}</x-shell.button>
             </div>
-
-            <button class="primary" type="submit">{{ __('trainee.login.submit') }}</button>
         </form>
     </div>
 

@@ -3,23 +3,33 @@
 @section('title', __('trainee.certificates.title'))
 
 @section('content')
-    <h1>{{ __('trainee.certificates.title') }}</h1>
+    <x-shell.head :title="__('trainee.certificates.title')" />
 
     @if ($certificates === [])
         <p class="empty">{{ __('trainee.certificates.empty') }}</p>
     @else
-        @foreach ($certificates as $certificate)
-            <div class="card">
-                <h2>{{ $certificate->courseTitle ?? '' }}</h2>
-                <p class="meta">{{ __('trainee.certificates.number') }}: {{ $certificate->number }}</p>
-                <p class="meta">{{ __('trainee.certificates.issued') }}: {{ \Illuminate\Support\Carbon::parse($certificate->issuedAt)->locale(app()->getLocale())->translatedFormat('j F Y') }}</p>
+        <div class="grid">
+            @foreach ($certificates as $certificate)
+                <section class="card{{ $loop->first ? ' current' : '' }}">
+                    <div class="card-head">
+                        <h2>{{ $certificate->courseTitle ?? '' }}</h2>
 
-                @if ($certificate->isRevoked())
-                    <p class="alert error">{{ __('trainee.certificates.revoked') }}</p>
-                @endif
+                        @if ($certificate->isRevoked())
+                            <span class="done">{{ __('trainee.certificates.revoked') }}</span>
+                        @endif
+                    </div>
 
-                <a href="{{ route('certificates.show', ['number' => $certificate->number]) }}">{{ __('trainee.certificates.check') }}</a>
-            </div>
-        @endforeach
+                    <p class="meta">{{ __('trainee.certificates.number') }}: {{ $certificate->number }}</p>
+                    <p class="meta">{{ __('trainee.certificates.issued') }}: {{ \Illuminate\Support\Carbon::parse($certificate->issuedAt)->locale(app()->getLocale())->translatedFormat('j F Y') }}</p>
+
+                    <div class="card-actions">
+                        <x-shell.button
+                            :href="route('certificates.show', ['number' => $certificate->number])"
+                            :variant="$loop->first ? 'primary' : 'secondary'"
+                        >{{ __('trainee.certificates.check') }}</x-shell.button>
+                    </div>
+                </section>
+            @endforeach
+        </div>
     @endif
 @endsection

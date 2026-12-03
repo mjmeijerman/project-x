@@ -77,7 +77,31 @@ async function signIn(page: import('@playwright/test').Page, address: string): P
   await expect(page.getByRole('heading', { name: 'Mijn cursussen' })).toBeVisible();
 }
 
-test('a trainee is invited, chooses a password, learns, and holds a certificate', async ({ page }) => {
+/**
+ * Answers every question in a quiz, the way the page asks for them.
+ *
+ * The quiz asks one question at a time: only the question on screen can be answered, and
+ * "Volgende vraag" is the way on until the last one, where the submit button appears.
+ * Without javascript all questions are visible and there is no "next" - so the loop also
+ * works on a page that never ran the stepper.
+ */
+async function answerQuiz(scope: import('@playwright/test').Locator, option: string): Promise<void> {
+  const next = scope.getByRole('button', { name: 'Volgende vraag' });
+
+  for (let step = 0; step < 20; step++) {
+    await scope.locator('fieldset.question:visible').first().getByLabel(option).check();
+
+    if (!(await next.isVisible().catch(() => false))) {
+      break;
+    }
+
+    await next.click();
+  }
+
+  await scope.getByRole('button', { name: 'Antwoorden controleren' }).click();
+}
+
+test('a trainee is invited, chooses a password, learns, and holds a certificate', async ({ page }, testInfo) => {
   const invitation = await newestInvitation(ANNA);
 
   await page.goto(invitation);
@@ -92,7 +116,31 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
 
   await signIn(page, ANNA);
   await expect(page.getByText('EHBO voor de praktijk')).toBeVisible();
-  await expect(page.getByText('0 van 2 lessen')).toBeVisible();
+  await expect(page.getByText('0 van 2 lessen, quiz na elke les')).toBeVisible();
+
+  // The page is designed with the instance's own tokens, not with a stylesheet that
+  // happens to look similar: the colour the browser computed for the primary button is
+  // the one the tokens name, and the logo in the header is really loaded.
+  const primary = await page.evaluate(
+    () => getComputedStyle(document.documentElement).getPropertyValue('--vakproef-primary').trim(),
+  );
+  expect(primary).toMatch(/^#[0-9a-f]{6}$/);
+
+  const logo = page.locator('header img.logo');
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+
+  // 375 pixels is the narrowest phone the design supports: nothing may scroll sideways.
+  await page.setViewportSize({ width: 375, height: 780 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await testInfo.attach('mijn-cursussen-375', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png',
+  });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   // The language switch is not decoration: the same page has to read as English.
   await page.getByRole('button', { name: 'EN', exact: true }).click();
@@ -108,8 +156,7 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
   for (const lesson of ['De hulpverleningsketen', 'Reanimatie bij een volwassene']) {
     const row = page.locator('section.lesson', { hasText: lesson });
 
-    await row.getByLabel('De plek veilig maken.').check();
-    await row.getByRole('button', { name: 'Antwoorden controleren' }).click();
+    await answerQuiz(row, 'De plek veilig maken.');
 
     const answered = page.locator('section.lesson', { hasText: lesson });
 
@@ -122,13 +169,7 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
   await page.getByRole('link', { name: 'Eindtoets maken' }).click();
   await expect(page.getByRole('heading', { name: /Eindtoets$/ })).toBeVisible();
 
-  const questions = page.locator('fieldset.question');
-
-  for (let index = 0; index < (await questions.count()); index++) {
-    await questions.nth(index).getByLabel('De plek veilig maken.').check();
-  }
-
-  await page.getByRole('button', { name: 'Antwoorden controleren' }).click();
+  await answerQuiz(page.locator('form[data-quiz]'), 'De plek veilig maken.');
   await expect(page.locator('p.alert', { hasText: 'Gehaald' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Mijn certificaten' }).click();

@@ -8,7 +8,8 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
-use Vakproef\Shared\Domain\Theme\Palette;
+use Vakproef\Shared\Application\Appearance\CurrentAppearance;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 use Vakproef\Shared\Domain\Translation\Locale;
 
 /**
@@ -34,6 +35,8 @@ final class VisitorPreferences
 
     public const LOCALE_SESSION = 'vakproef.locale';
 
+    public function __construct(private CurrentAppearance $appearance) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         // The panel is not the shell. Filament routes are part of the web group, so
@@ -49,7 +52,15 @@ final class VisitorPreferences
             app()->setLocale($locale);
         }
 
-        View::share('visitorMode', $this->mode($request));
+        $mode = $this->mode($request);
+        $tokens = $this->appearance->tokens();
+
+        View::share('visitorMode', $mode);
+
+        // Whether the page follows the operating system: the visitor chose it, or chose
+        // nothing and the instance's own default is "system". The stylesheet needs this
+        // to know whether to render the prefers-color-scheme block at all.
+        View::share('followOs', $mode === 'system' || ($mode === null && $tokens->followsSystem()));
 
         return $next($request);
     }
@@ -66,6 +77,6 @@ final class VisitorPreferences
     {
         $candidate = $request->cookie(self::THEME_COOKIE);
 
-        return is_string($candidate) && in_array($candidate, Palette::MODES, true) ? $candidate : null;
+        return is_string($candidate) && in_array($candidate, ThemeTokens::DEFAULT_MODES, true) ? $candidate : null;
     }
 }

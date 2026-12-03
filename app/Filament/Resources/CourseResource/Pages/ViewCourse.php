@@ -63,7 +63,19 @@ final class ViewCourse extends ViewRecord
                     Select::make('lesson_id')
                         ->label(__('catalog.lessons'))
                         ->options(self::lessonOptions($record))
-                        ->required(),
+                        ->default(fn (): ?string => self::firstLessonId($record))
+                        ->required()
+                        // Picking a lesson loads that lesson's stored text into the
+                        // form: without this the admin chose a lesson and looked at
+                        // empty fields, which is the defect this pins.
+                        ->live()
+                        ->afterStateUpdated(function (Set $set, ?string $state) use ($record): void {
+                            if ($state === null) {
+                                return;
+                            }
+
+                            self::fillLesson($set, $record, $state);
+                        }),
                     ...self::localeTabs(fn (string $locale): array => [
                         TextInput::make('title_'.$locale)
                             ->label(__('catalog.lesson_title'))
@@ -88,6 +100,20 @@ final class ViewCourse extends ViewRecord
                         ->minValue(1)
                         ->maxValue(600),
                 ])
+                ->fillForm(function (CourseRecord $record): array {
+                    // The modal opens on the first lesson, with its text already there:
+                    // the admin does not have to guess that the fields fill themselves.
+                    $lessonId = self::firstLessonId($record);
+
+                    if ($lessonId === null) {
+                        return [];
+                    }
+
+                    return [
+                        'lesson_id' => $lessonId,
+                        ...app(CourseContent::class)->lessonDefaults(Id::fromString($record->id), Id::fromString($lessonId)),
+                    ];
+                })
                 ->action(fn (CourseRecord $record, array $data) => DomainRefusal::guard(
                     fn () => app(CourseContent::class)->saveLesson(Id::fromString($record->id), Id::fromString((string) $data['lesson_id']), $data),
                 )),
@@ -205,6 +231,31 @@ final class ViewCourse extends ViewRecord
         }
 
         return [Tabs::make('locales')->tabs($tabs)->columnSpanFull()];
+    }
+
+    /**
+     * Puts one lesson's stored text into the form, field by field, in every locale.
+     *
+     * The values come from the same translations port the learner pages read, so the
+     * panel shows what the learner would see, and never a second copy of it.
+     */
+    private static function fillLesson(Set $set, CourseRecord $record, string $lessonId): void
+    {
+        $defaults = app(CourseContent::class)->lessonDefaults(Id::fromString($record->id), Id::fromString($lessonId));
+
+        foreach ($defaults as $field => $value) {
+            $set($field, $value);
+        }
+    }
+
+    /**
+     * The lesson the modal opens on: the first of the course, by position.
+     */
+    private static function firstLessonId(CourseRecord $record): ?string
+    {
+        $id = $record->lessons()->orderBy('position')->value('id');
+
+        return $id === null ? null : (string) $id;
     }
 
     /**

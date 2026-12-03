@@ -108,6 +108,13 @@ done < <(
     } | awk -F'\t' '$1 != "" && $2 != "" {print $1 "\t" $2}' | sort -u
 )
 
+# compose_project DIR: the project name the Makefile would give this checkout.
+# Same derivation as `CHECKOUT` there, so a stack a worktree started is found again
+# after the fact - there is no other record of it than the directory's name.
+compose_project() {
+    basename "$1" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9_.-]/-/g'
+}
+
 # ---------------------------------------------------------------------------
 # 2. worktrees whose branch is merged, or gone
 # ---------------------------------------------------------------------------
@@ -178,6 +185,20 @@ git -C "${ROOT}" worktree list --porcelain |
         fi
 
         echo "  ${path}: ${branch} is ${state}"
+
+        # A worktree's stack is named after its directory, so it can only be brought
+        # down while the directory still exists. Volumes included: the database of a
+        # checkout nobody will open again is exactly the disk usage this is for, and
+        # `down -v` removes it by project label, not by name or by age.
+        checkout="$(compose_project "${path}")"
+
+        for project in "vakproef-${checkout}" "vakproef-${checkout}-test"; do
+            if [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=${project}" 2>/dev/null)" ] ||
+               [ -n "$(docker volume ls -q --filter "label=com.docker.compose.project=${project}" 2>/dev/null)" ]; then
+                act docker compose -p "${project}" -f "${path}/docker/compose.yml" down -v --remove-orphans
+            fi
+        done
+
         act git -C "${ROOT}" worktree remove "${path}"
         if [ "${state}" = merged ]; then
             # -d refuses a branch that is not merged into its upstream; the state was

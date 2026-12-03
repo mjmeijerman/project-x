@@ -6,8 +6,12 @@ use App\Filament\Resources\CourseResource\Pages\ViewCourse;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Tests\Support\Outbox;
 use Vakproef\Catalog\Infrastructure\Persistence\CourseLessonRecord;
 use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
+use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Shared\Domain\Id;
 
 /*
  * Everything a learner reads is authored in the panel, per locale, and every write is an
@@ -16,6 +20,7 @@ use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
  */
 
 beforeEach(function (): void {
+    emptyTraineeSchema();
     emptySharedSchema();
     emptyCatalogSchema();
     emptyEnrollmentSchema();
@@ -116,4 +121,88 @@ it('refuses a blank translation instead of storing an empty body', function (): 
         ->where('field', 'summary')
         ->where('locale', 'nl')
         ->count())->toBe(0);
+});
+
+/*
+ * The defect this pins: the Lestekst modal opened with an empty lesson dropdown and empty
+ * fields, so an admin chose a lesson and saw nothing to edit. The modal now opens on the
+ * first lesson with its stored text, and picking another lesson loads that lesson's text
+ * in the same request - the same pattern the Vragen modal right below it already used.
+ */
+it('opens on the first lesson, loads the lesson that is picked, and the learner reads what was saved', function (): void {
+    $admin = anAdmin();
+    $course = panelCourse();
+
+    foreach ([[uuid(10), 'Reanimatie', 1], [uuid(11), 'De hulpverleningsketen', 2]] as [$lessonId, $title, $position]) {
+        DB::connection('catalog')->table('course_lessons')->insert([
+            'id' => $lessonId->toString(),
+            'course_id' => $course->id,
+            'title' => $title,
+            'position' => $position,
+        ]);
+    }
+
+    foreach ([[uuid(10), 'Reanimatie', 'Dertig keer drukken, twee keer beademen.'], [uuid(11), 'De hulpverleningsketen', 'Vijf stappen achter elkaar.']] as [$lessonId, $title, $body]) {
+        Livewire::actingAs($admin, 'admin')
+            ->test(ViewCourse::class, ['record' => $course->id])
+            ->callAction('lessonContent', data: [
+                'lesson_id' => $lessonId->toString(),
+                'title_nl' => $title,
+                'body_nl' => $body,
+                'title_en' => 'EN: '.$title,
+                'body_en' => 'EN: '.$body,
+                'minutes' => 15,
+            ])
+            ->assertHasNoActionErrors();
+    }
+
+    // Relayed before the edit below, on purpose: the relay publishes in `occurred_at`
+    // order at one-second resolution, so two writes to the same field inside the same
+    // second have no defined order. Draining here states the test's own order instead of
+    // relying on one the outbox does not promise.
+    Outbox::drain('catalog:outbox:relay');
+
+    Livewire::actingAs($admin, 'admin')
+        ->test(ViewCourse::class, ['record' => $course->id])
+        ->mountAction('lessonContent')
+        // The modal opens on the first lesson, text and all: no empty form, no dead click.
+        ->assertActionDataSet([
+            'lesson_id' => uuid(10)->toString(),
+            'title_nl' => 'Reanimatie',
+            'body_nl' => 'Dertig keer drukken, twee keer beademen.',
+        ])
+        // Picking the second lesson fills the fields without any other interaction.
+        ->setActionData(['lesson_id' => uuid(11)->toString()])
+        ->assertActionDataSet([
+            'lesson_id' => uuid(11)->toString(),
+            'title_nl' => 'De hulpverleningsketen',
+            'body_nl' => 'Vijf stappen achter elkaar.',
+        ])
+        ->setActionData(['body_nl' => 'Vijf stappen, in deze volgorde.'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    // The learner reads the edited body, through the projection the catalog outbox fills.
+    seedCourseCurriculum(uuid(1), [uuid(10), uuid(11)], [], 'published', 1, 'EHBO voor de praktijk');
+    Outbox::drain('catalog:outbox:relay');
+
+    $trainee = aTrainee();
+
+    app(EnrollmentRepository::class)->save(Enrollment::enroll(
+        uuid(3),
+        Id::fromString((string) $trainee->getKey()),
+        learnerName(),
+        uuid(1),
+        [uuid(10), uuid(11)],
+        [],
+        at('2026-01-01 09:00:00'),
+    ));
+
+    expect(DB::connection('enrollment')->table('enrollment_lesson_content')->get()->all())->toHaveCount(2);
+
+    $this->actingAs($trainee, 'trainee')
+        ->get('/mijn-cursussen/'.uuid(1)->toString())
+        ->assertOk()
+        ->assertSee('Vijf stappen, in deze volgorde.')
+        ->assertDontSee('Vijf stappen achter elkaar.');
 });

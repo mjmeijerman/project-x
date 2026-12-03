@@ -58,7 +58,9 @@ fi
 pending="$(compose exec -T app php artisan migrate:status | grep -c 'Pending' || true)"
 
 if [ "${pending}" != "0" ]; then
-    echo "dev-loop-check: ${pending} migration(s) still pending" >&2
+    # `make up` runs `make migrate` itself, so a pending migration here means the
+    # step was skipped (an app container that was not recreated) - name the fix.
+    echo "dev-loop-check: ${pending} migration(s) still pending; run 'make migrate'" >&2
     exit 1
 fi
 

@@ -3,28 +3,25 @@
 @section('title', __('trainee.invitation.title'))
 
 @section('content')
-    <h1>{{ __('trainee.invitation.title') }}</h1>
-    <p class="lede">{{ __('trainee.invitation.explain', ['name' => $invitation->name]) }}</p>
+    <x-shell.head
+        :title="__('trainee.invitation.title')"
+        :lede="__('trainee.invitation.explain', ['name' => $invitation->name])"
+    />
 
     @if ($errors->any())
-        <p class="alert error">{{ $errors->first() }}</p>
+        <x-shell.alert tone="error">{{ $errors->first() }}</x-shell.alert>
     @endif
 
     <div class="card">
         <form method="POST" action="{{ route('trainee.invitation.accept', ['token' => request()->route('token')]) }}">
             @csrf
 
-            <div class="field">
-                <label for="password">{{ __('trainee.invitation.password') }}</label>
-                <input id="password" type="password" name="password" autocomplete="new-password" required autofocus>
-            </div>
+            <x-shell.field :label="__('trainee.invitation.password')" name="password" type="password" autocomplete="new-password" required autofocus />
+            <x-shell.field :label="__('trainee.invitation.confirmation')" name="password_confirmation" type="password" autocomplete="new-password" required />
 
-            <div class="field">
-                <label for="password_confirmation">{{ __('trainee.invitation.confirmation') }}</label>
-                <input id="password_confirmation" type="password" name="password_confirmation" autocomplete="new-password" required>
+            <div class="card-actions">
+                <x-shell.button>{{ __('trainee.invitation.submit') }}</x-shell.button>
             </div>
-
-            <button class="primary" type="submit">{{ __('trainee.invitation.submit') }}</button>
         </form>
     </div>
 @endsection

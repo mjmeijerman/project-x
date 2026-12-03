@@ -1,0 +1,334 @@
+{{--
+    The one stylesheet of the public shell, and the reason the appearance preview can
+    be trusted.
+
+    Every public page (landing, learner shell, login, certificate) and the panel's
+    preview render *these* rules, from the same tokens. There is no second renderer and
+    no second stylesheet: a colour that looks one way in the preview looks that way on
+    the page, because it is the same rule reading the same custom property.
+
+    Everything lives under `.vp` so the shell can be rendered inside a page that has its
+    own design system (the panel) without either of them leaking into the other.
+
+    No colour literal anywhere: the only values here are custom properties, which is
+    what keeps dark mode a property of the skin instead of a page.
+--}}
+@props(['tokens' => null])
+
+<style>
+    .vp, .vp * { box-sizing: border-box; }
+
+    .vp {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--vakproef-bg);
+        color: var(--vakproef-text);
+        font-family: var(--vakproef-font-stack);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.5;
+    }
+
+    .vp.centred { display: flex; align-items: center; }
+
+    .vp a { color: var(--vakproef-primary); text-underline-offset: 3px; }
+    .vp header { border-bottom: 1px solid var(--vakproef-border); background: var(--vakproef-surface); }
+
+    .vp .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 56rem;
+        margin: 0 auto;
+        padding: .9rem 1.5rem;
+    }
+
+    .vp .logo { display: block; max-height: var(--vakproef-logo-height); width: auto; margin: 0 0 1rem; }
+    .vp .bar .logo { margin: 0; }
+
+    .vp .brand {
+        margin: 0;
+        padding-left: .55rem;
+        border-left: 3px solid var(--vakproef-accent);
+        font-size: .8rem;
+        font-weight: 600;
+        letter-spacing: .15em;
+        text-transform: uppercase;
+        color: var(--vakproef-primary);
+    }
+
+    .vp nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; font-size: .9rem; }
+    .vp nav a[aria-current='page'] { font-weight: 600; text-decoration: none; }
+
+    .vp .prefs, .vp .preferences { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .85rem; }
+    .vp .prefs form, .vp .preferences form { display: inline; }
+    .vp .prefs span, .vp .preferences span { color: var(--vakproef-muted); }
+
+    .vp .prefs button, .vp .prefs a, .vp .linkish, .vp .preferences button {
+        border: 1px solid var(--vakproef-border);
+        background: transparent;
+        color: var(--vakproef-text);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        padding: .2rem .55rem;
+        font: inherit;
+        font-size: .8rem;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .vp .prefs button[aria-pressed='true'],
+    .vp .preferences button[aria-current='true'] {
+        border-color: var(--vakproef-primary);
+        color: var(--vakproef-primary);
+        font-weight: 600;
+    }
+
+    .vp main { max-width: 56rem; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+    .vp main.narrow { max-width: 40rem; padding-top: 2rem; }
+    .vp h1 { margin: 0 0 .35rem; font-size: 2.25rem; letter-spacing: -.02em; }
+    .vp h2 { margin: 0 0 .25rem; font-size: 1.2rem; }
+    .vp .lede { margin: 0 0 1.75rem; color: var(--vakproef-muted); font-size: 1.05rem; }
+    .vp .meta { margin: 0; color: var(--vakproef-muted); font-size: .9rem; }
+    .vp .done { color: var(--vakproef-success); font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+
+    .vp .card {
+        border: 1px solid var(--vakproef-border);
+        background: var(--vakproef-surface);
+        border-radius: var(--vakproef-radius);
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .vp .card h2 a { text-decoration: none; }
+    .vp .progress { height: .4rem; border-radius: 999px; background: var(--vakproef-border); margin: .8rem 0; overflow: hidden; }
+    .vp .progress span { display: block; height: 100%; background: var(--vakproef-primary); }
+    .vp .empty { padding: 2rem 1.5rem; border: 1px dashed var(--vakproef-border); border-radius: var(--vakproef-radius); color: var(--vakproef-muted); }
+
+    .vp ol.lessons { list-style: none; margin: 0; padding: 0; }
+    .vp ol.lessons li { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1rem 0; border-top: 1px solid var(--vakproef-border); }
+    .vp ol.lessons li:first-child { border-top: 0; }
+    .vp .lesson-title { font-weight: 600; }
+
+    .vp button.primary, .vp input[type='submit'] {
+        border: 1px solid var(--vakproef-primary);
+        background: var(--vakproef-primary);
+        color: var(--vakproef-on-primary);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        padding: .5rem 1rem;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .vp label {
+        display: block;
+        margin-bottom: .35rem;
+        font-size: .8rem;
+        font-weight: 600;
+        letter-spacing: .05em;
+        text-transform: uppercase;
+        color: var(--vakproef-muted);
+    }
+
+    .vp input[type='email'], .vp input[type='password'], .vp input[type='text'] {
+        width: 100%;
+        padding: .6rem .75rem;
+        border: 1px solid var(--vakproef-border);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: var(--vakproef-bg);
+        color: var(--vakproef-text);
+        font: inherit;
+    }
+
+    .vp .field { margin-bottom: 1.1rem; }
+    .vp .note { margin: 1.5rem 0 0; font-size: .9rem; color: var(--vakproef-muted); }
+
+    .vp .alert {
+        margin: 0 0 1.5rem;
+        padding: .85rem 1.1rem;
+        border-left: 4px solid var(--vakproef-success);
+        background: var(--vakproef-surface);
+        border-radius: var(--vakproef-radius);
+    }
+
+    .vp .alert.error, .vp .danger { border-left-color: var(--vakproef-danger); }
+    .vp .alert.error { color: var(--vakproef-danger); }
+
+    .vp .label { margin: 1.5rem 0 .25rem; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--vakproef-muted); }
+    .vp .number { margin: 1.5rem 0 0; font-family: ui-monospace, "SFMono-Regular", monospace; font-size: 1.1rem; letter-spacing: .08em; }
+
+    .vp .notice {
+        margin: 2rem 0 0;
+        padding: 1rem 1.25rem;
+        border-left: 4px solid var(--vakproef-danger);
+        background: var(--vakproef-surface);
+        border-radius: var(--vakproef-radius);
+    }
+
+    .vp .notice strong { display: block; margin-bottom: .35rem; color: var(--vakproef-danger); letter-spacing: .1em; text-transform: uppercase; font-size: .8rem; }
+
+    .vp .shell-footer { margin-top: 2.5rem; font-size: .9rem; color: var(--vakproef-muted); }
+    .vp .shell-footer a { color: inherit; text-decoration-color: var(--vakproef-primary); }
+
+    .vp .actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.5rem; }
+
+    .vp dl { margin: 2rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; font-size: .95rem; color: var(--vakproef-muted); }
+    .vp dt { color: var(--vakproef-muted); }
+
+
+    .vp h3 { margin: 1.5rem 0 .5rem; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; color: var(--vakproef-muted); }
+    .vp ul { margin: .5rem 0; padding-left: 1.25rem; }
+    .vp ul.checks { list-style: none; padding-left: 0; }
+    .vp ul.checks li { padding-left: 1.4rem; position: relative; }
+    .vp ul.checks li::before { content: '\\2713'; position: absolute; left: 0; color: var(--vakproef-success); }
+    .vp .lesson-body > :first-child { margin-top: 0; }
+    .vp .lesson h2 small { margin-left: .5rem; font-weight: 400; text-transform: none; letter-spacing: 0; }
+    .vp fieldset { border: 0; margin: 0 0 1rem; padding: 0; }
+    .vp fieldset.question legend { padding: 0 0 .5rem; font-weight: 600; }
+    .vp label.option {
+        display: flex;
+        gap: .6rem;
+        align-items: center;
+        margin: 0 0 .35rem;
+        padding: .5rem .75rem;
+        border: 1px solid var(--vakproef-border);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        font-size: .95rem;
+        font-weight: 400;
+        letter-spacing: 0;
+        text-transform: none;
+        color: var(--vakproef-text);
+        cursor: pointer;
+    }
+    .vp ol.feedback { margin: 0 0 1rem; padding-left: 1.25rem; }
+    .vp ol.feedback li { margin-bottom: .75rem; }
+    .vp .feedback-good strong { color: var(--vakproef-success); }
+    .vp .feedback-bad strong { color: var(--vakproef-danger); }
+    .vp a.primary { display: inline-block; text-decoration: none; }
+    .vp a.primary:visited { color: var(--vakproef-on-primary); }
+
+    /* The design the learner lives in. Everything below reads the tokens and nothing
+       else: a card, a bar, a button and a question are the four shapes the pages are
+       made of, and the panel's preview renders the same rules. */
+
+    .vp img { max-width: 100%; height: auto; }
+    .vp pre, .vp table { max-width: 100%; overflow-x: auto; }
+
+    .vp p, .vp li, .vp h1, .vp h2, .vp h3, .vp legend, .vp .lesson-body {
+        overflow-wrap: anywhere;
+    }
+
+    /* Keyboard users get the same page as everybody else: the ring is never removed,
+       it is the accent colour so it stays visible on both palettes. */
+    .vp :focus-visible {
+        outline: 3px solid var(--vakproef-accent);
+        outline-offset: 2px;
+    }
+
+    .vp .skip {
+        position: absolute;
+        left: -100vw;
+        top: 0;
+        padding: .5rem .75rem;
+        background: var(--vakproef-surface);
+        color: var(--vakproef-text);
+        border: 1px solid var(--vakproef-border);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        z-index: 10;
+    }
+
+    .vp .skip:focus { left: 1rem; top: .75rem; }
+
+    .vp .page-head { margin-bottom: 1.75rem; }
+    .vp .page-head h1 { margin-bottom: .35rem; }
+    .vp .page-head .lede { margin-bottom: 0; }
+    .vp .back { margin: 0 0 1rem; }
+
+    .vp .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .5rem;
+        min-height: 2.75rem;
+        padding: .55rem 1.1rem;
+        border: 1px solid var(--vakproef-primary);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: var(--vakproef-primary);
+        color: var(--vakproef-on-primary);
+        font: inherit;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .vp .button--secondary {
+        border-color: var(--vakproef-border);
+        background: transparent;
+        color: var(--vakproef-text);
+    }
+
+    .vp .button--secondary:hover { border-color: var(--vakproef-primary); color: var(--vakproef-primary); }
+    .vp .button[hidden] { display: none; }
+    .vp .button:disabled { opacity: .5; cursor: not-allowed; }
+
+    .vp .grid {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    }
+
+    .vp .card.current { border-color: var(--vakproef-primary); }
+    .vp .card-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+    .vp .card-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: baseline; justify-content: space-between; }
+    .vp .card-head h2 { margin: 0; }
+
+    .vp .progress-row { margin: .9rem 0; }
+    .vp .progress-row .meta { margin-bottom: .35rem; }
+    .vp .progress-row .progress { margin: 0; }
+
+    .vp .lesson { scroll-margin-top: 1rem; }
+    .vp .lesson h2 { font-size: 1.2rem; }
+    .vp .lesson .meta { margin: 0; }
+
+    .vp .quiz-progress { margin-bottom: 1.25rem; }
+    .vp .quiz-progress .meta { margin-bottom: .35rem; }
+    .vp .quiz-actions { margin-top: 1.25rem; }
+    .vp .quiz-submit { margin-top: 1.25rem; }
+    .vp .quiz-submit .button { min-width: 12rem; }
+    .vp .question[hidden] { display: none; }
+    .vp .option input { accent-color: var(--vakproef-primary); margin: 0; }
+    .vp .option:has(input:checked) { border-color: var(--vakproef-primary); }
+
+    .vp .stack > * + * { margin-top: 1rem; }
+    .vp .empty a { color: var(--vakproef-primary); }
+
+    /* 375 px is the narrowest phone we support, and it is where the header, the cards
+       and the actions have to fold instead of scrolling sideways. */
+    @media (max-width: 40rem) {
+        .vp .bar { padding: .75rem 1rem; gap: .6rem; }
+        .vp .bar .brand { font-size: .7rem; letter-spacing: .1em; }
+        .vp main { padding: 1.5rem 1rem 3rem; }
+        .vp h1 { font-size: 1.65rem; }
+        .vp .lede { font-size: 1rem; }
+        .vp .card { padding: 1rem; }
+        .vp .grid { grid-template-columns: 1fr; }
+        .vp .actions, .vp .card-actions { gap: .5rem; }
+        .vp .actions .button, .vp .quiz-submit .button { width: 100%; }
+        .vp .card-actions .button { flex: 1 1 auto; }
+        .vp .prefs, .vp .preferences { gap: .35rem; }
+        .vp .card-head { gap: .25rem; }
+    }
+
+    /* A certificate is printed and paper is light: printing uses the light palette
+       whatever the screen behind it was set to. */
+    @if ($tokens !== null)
+        @media print {
+            .vp, .vp[data-theme='dark'], .vp [data-theme='dark'] {
+@foreach ($tokens->variablesForMode('light') as $property => $value)
+                {{ $property }}: {{ $value }};
+@endforeach
+            }
+        }
+    @endif
+</style>
