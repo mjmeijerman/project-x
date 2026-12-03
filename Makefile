@@ -62,7 +62,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest e2e mail demo coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue guard reap
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest e2e mail demo coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -212,6 +212,12 @@ ci: ## The quality gate: identical locally and in CI, on the test stack
 
 guard: ## Fail when a workflow step reads a variable nothing set
 	@./scripts/workflow-env-guard.sh
+
+# The body gate the working agreement documents. `make pr-check BODY=body.md` refuses a
+# body that would go out without a mission, a tier, a word about the tests and a Radar
+# citation - seconds, no container, and the same four rules the reviewer applies by hand.
+pr-check: ## Check a pull request body file: make pr-check BODY=<file>
+	@BODY=$(BODY) ./scripts/pr-check.sh
 
 reap: ## List what abandoned checkouts left behind (REAP=yes removes it)
 	@./docker/reap.sh
