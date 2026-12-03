@@ -85,7 +85,19 @@ return [
         'current' => 'Nu bezig',
         'open' => 'Openen',
         'back' => 'Terug naar mijn cursussen',
+        'back_to_course' => 'Terug naar de cursus',
         'lessons' => 'Lessen',
+        // De les die je al hebt afgerond en de les die nu aan de beurt is: één regel in de
+        // lesslijst, zodat je ziet waar je staat zonder de hele cursus te openen.
+        'now' => 'Nu',
+        'lesson_position' => 'Les :position van :total',
+        'lesson_nav' => 'Verder in deze cursus',
+        'previous_lesson' => 'Vorige les',
+        'next_lesson' => 'Volgende les',
+        // Een les die je intypt terwijl hij nog niet open is: de titel van de pagina, niet
+        // de zin - de zin komt uit de weigeringsregel zelf.
+        'lesson_locked_title' => 'Deze les is nog niet open',
+        'open_lesson' => 'Verder met les :lesson',
         'mark_done' => 'Markeer als gedaan',
         'done' => 'Gedaan',
         'completed' => 'Deze cursus is afgerond.',
@@ -109,6 +121,7 @@ return [
         'your_answer' => 'Jouw antwoord',
         'right_answer' => 'Het juiste antwoord',
         'score' => ':correct van :total goed',
+        'score_percent' => ':percent% goed',
         'exam_title' => 'Eindtoets',
         'exam_intro' => 'De eindtoets gaat over de hele cursus. Je hebt hem gehaald bij :pass_mark of meer.',
         'exam_start' => 'Eindtoets maken',

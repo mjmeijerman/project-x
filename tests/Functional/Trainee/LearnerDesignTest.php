@@ -180,6 +180,7 @@ function designPages(): array
     return [
         'courses' => '/mijn-cursussen',
         'course' => '/mijn-cursussen/'.uuid(2)->toString(),
+        'lesson' => '/mijn-cursussen/'.uuid(2)->toString().'/les/1',
         'certificates' => '/mijn-certificaten',
         'exam' => '/mijn-cursussen/'.uuid(2)->toString().'/examen',
         'login' => '/login',
@@ -233,8 +234,10 @@ it('puts every question on one page, with the count and one button at the end', 
     $trainee = aTrainee();
     designEnrolment(Id::fromString((string) $trainee->getKey()));
 
+    // The quiz belongs to the lesson it asks about, and a lesson has its own page since
+    // PR 19d: that is where a trainee answers it.
     $this->actingAs($trainee, 'trainee')
-        ->get('/mijn-cursussen/'.uuid(2)->toString())
+        ->get('/mijn-cursussen/'.uuid(2)->toString().'/les/1')
         ->assertOk()
         ->assertSee('data-quiz', false)
         // Both questions are rendered, each in its own fieldset, and nothing is hidden

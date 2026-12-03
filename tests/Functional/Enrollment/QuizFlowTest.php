@@ -153,7 +153,8 @@ it('shows the questions of a lesson and never the answer', function (): void {
     $trainee = aTrainee();
     enrolForQuiz(Id::fromString((string) $trainee->getKey()));
 
-    $response = $this->actingAs($trainee, 'trainee')->get('/mijn-cursussen/'.uuid(2)->toString());
+    // The quiz lives on the lesson it asks about (PR 19d: one lesson per page).
+    $response = $this->actingAs($trainee, 'trainee')->get('/mijn-cursussen/'.uuid(2)->toString().'/les/1');
 
     $response->assertOk()
         ->assertSee('Wat is de eerste stap?')
@@ -174,13 +175,15 @@ it('completes the lesson when its quiz is answered, with feedback per question',
         ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString().'/quiz', [
             'answers' => [quizId(1) => quizOptionId(1, 1), quizId(2) => quizOptionId(2, 1)],
         ])
-        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString());
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1');
 
     expect(DB::connection('enrollment')->table('enrollment_progress')->count())->toBe(1)
         ->and(DB::connection('enrollment')->table('enrollment_attempts')->firstOrFail()->score_basis_points)->toBe(5000);
 
+    // The answer to the attempt is the lesson itself: the verdict, the score and the way
+    // on are on that page, without a reload.
     $this->actingAs($trainee, 'trainee')
-        ->get('/mijn-cursussen/'.uuid(2)->toString())
+        ->get('/mijn-cursussen/'.uuid(2)->toString().'/les/1')
         ->assertOk()
         ->assertSee('1 van 2 goed')
         ->assertSee('Eerst kijk je of de plek veilig is.')
@@ -294,8 +297,9 @@ it('completes the course and hands the certificate chain its fact when the exam 
     expect(DB::connection('enrollment')->table('enrollments')->firstOrFail()->status)->toBe('completed')
         ->and(DB::connection('enrollment')->table('outbox_messages')->where('event_name', 'enrollment.enrollment_completed')->count())->toBe(1);
 
+    // The result of the exam is on the exam's own page; the course page shows the door.
     $this->actingAs($trainee, 'trainee')
-        ->get('/mijn-cursussen/'.uuid(2)->toString())
+        ->get('/mijn-cursussen/'.uuid(2)->toString().'/examen')
         ->assertOk()
         ->assertSee(__('trainee.quiz.passed'))
         ->assertSee(__('trainee.quiz.certificate'));
@@ -307,9 +311,9 @@ it('renders the lesson and its questions in English when the visitor chose Engli
 
     $this->actingAs($trainee, 'trainee')
         ->withSession(['vakproef.locale' => 'en'])
-        ->get('/mijn-cursussen/'.uuid(2)->toString())
+        ->get('/mijn-cursussen/'.uuid(2)->toString().'/les/1')
         ->assertOk()
-        ->assertSee('First aid in practice')
+        ->assertSee('Lesson 1')
         ->assertSee('Content of lesson 1.')
         ->assertSee('EN: Wat is de eerste stap?')
         // Lesson two is closed until lesson one is done, so the button it used to
@@ -378,7 +382,8 @@ it('opens the next lesson as soon as the one before it is done', function (): vo
     $this->actingAs($trainee, 'trainee')
         ->get('/mijn-cursussen/'.uuid(2)->toString())
         ->assertOk()
-        ->assertSee(__('trainee.courses.mark_done'))
+        // Lesson two is a door now, not a sentence about waiting for lesson one.
+        ->assertSee('/mijn-cursussen/'.uuid(2)->toString().'/les/2', false)
         ->assertDontSee(__('trainee.quiz.locked_lesson', ['lesson' => '1. Les 1']));
 });
 
@@ -438,7 +443,7 @@ it('scores a quiz where every question is answered', function (): void {
                 quizId(4) => quizOptionId(4, 0),
             ],
         ])
-        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString());
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1');
 
     expect(DB::connection('enrollment')->table('enrollment_attempts')->value('score_basis_points'))->toBe(10000)
         ->and(DB::connection('enrollment')->table('enrollment_attempts')->count())->toBe(1);
@@ -458,7 +463,7 @@ it('scores three of four and still records the attempt', function (): void {
                 quizId(4) => quizOptionId(4, 1),
             ],
         ])
-        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString());
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1');
 
     expect(DB::connection('enrollment')->table('enrollment_attempts')->value('score_basis_points'))->toBe(7500);
 });

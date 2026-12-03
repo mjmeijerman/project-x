@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vakproef\Trainee\Application;
 
+use Vakproef\Shared\Domain\Id;
 use Vakproef\Trainee\Domain\InvitationToken;
 use Vakproef\Trainee\Domain\Trainee;
 
@@ -26,7 +27,9 @@ interface InvitationMailer
      *
      * No link and no token, because there is nothing to set up: a mail with a password
      * link for an account that already has a password teaches a stranger to expect
-     * password links. It says what changed and where to find it.
+     * password links. It says what changed and where to find it - inside the course the
+     * seat is in, which is why the course travels with it: the account's own row carries
+     * no seat until the fact event lands, so the mailer cannot look it up.
      */
-    public function sendSeatNotice(Trainee $trainee): void;
+    public function sendSeatNotice(Trainee $trainee, Id $courseId): void;
 }

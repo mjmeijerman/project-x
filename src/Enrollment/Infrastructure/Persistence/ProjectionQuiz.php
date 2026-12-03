@@ -10,6 +10,7 @@ use Vakproef\Enrollment\Application\Query\QuizQuestionView;
 use Vakproef\Enrollment\Application\Query\QuizView;
 use Vakproef\Enrollment\Application\Query\ReadQuiz;
 use Vakproef\Enrollment\Domain\Enrollment;
+use Vakproef\Enrollment\Domain\Quiz\Attempt;
 use Vakproef\Enrollment\Domain\Quiz\ProjectedQuestion;
 use Vakproef\Enrollment\Domain\Quiz\ProjectedQuestionSet;
 use Vakproef\Enrollment\Domain\Quiz\QuizCatalog;
@@ -76,6 +77,26 @@ final readonly class ProjectionQuiz implements ReadQuiz
         }
 
         return $feedback;
+    }
+
+    public function lessonScores(Id $enrollmentId): array
+    {
+        // The last attempt per lesson, in one pass: the index shows what the learner
+        // ended with, and a lesson answered twice is not two lines in the list.
+        $rows = AttemptRecord::query()
+            ->where('enrollment_id', $enrollmentId->toString())
+            ->where('owner_type', Attempt::LESSON)
+            ->orderBy('recorded_at')
+            ->orderBy('id')
+            ->get(['owner_id', 'score_basis_points']);
+
+        $scores = [];
+
+        foreach ($rows as $row) {
+            $scores[(string) $row->owner_id] = (int) $row->score_basis_points;
+        }
+
+        return $scores;
     }
 
     private function view(?ProjectedQuestionSet $set, Id $enrollmentId, string $locale): ?QuizView

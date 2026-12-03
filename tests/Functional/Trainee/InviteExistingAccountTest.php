@@ -61,7 +61,9 @@ it('mails a tokenless notice to an account that already works, and grants the se
 
     inviteByPanel('anna@example.com', uuid(1), uuid(2));
 
-    Mail::assertSent(SeatNoticeMail::class);
+    // The notice is about the course that was just handed over, so its one link opens that
+    // course's first lesson instead of a list the person has to find their way out of.
+    Mail::assertSent(SeatNoticeMail::class, fn (SeatNoticeMail $mail): bool => $mail->url === route('learner.lessons.show', ['course' => uuid(1)->toString(), 'lesson' => 1]));
     Mail::assertNotSent(InvitationMail::class);
 
     // No second account, and the notice carries no set-password link.

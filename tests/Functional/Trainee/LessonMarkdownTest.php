@@ -101,17 +101,21 @@ function markdownLesson(TraineeUser $trainee): void
     $enrollment->pullEvents();
 }
 
+/**
+ * Lesson 1's own page: the body that carries everything this file is about, read where a
+ * trainee reads it - one lesson per page since PR 19d.
+ */
 function markdownPage(TestCase $test, TraineeUser $trainee): string
 {
     return $test->actingAs($trainee, 'trainee')
-        ->get('/mijn-cursussen/'.uuid(2)->toString())
+        ->get('/mijn-cursussen/'.uuid(2)->toString().'/les/1')
         ->assertOk()
         ->getContent() ?: '';
 }
 
 /**
- * The lesson body as a browser builds it, so an assertion is about the document and not
- * about a substring that a comment could also contain.
+ * The lesson as a browser builds it, so an assertion is about the document and not about
+ * a substring that a comment could also contain.
  */
 function markdownBody(string $html): DOMXPath
 {
@@ -217,8 +221,9 @@ it('marks the checklist once at the top when the lesson is done, and never per i
     $html = markdownPage($this, $this->trainee);
     $xpath = markdownBody($html);
 
-    expect(markdownElements($xpath, '//ul[contains(@class, "checks")]/li'))->toHaveCount(4)
-        // "Klaar als" is a list of conditions, so no item claims to be achieved.
+    expect(markdownElements($xpath, '//ul[contains(@class, "checks")]/li'))->toHaveCount(2)
+        // One lesson on the page, so its own two conditions - and "Klaar als" is a list of
+        // conditions, so no item claims to be achieved.
         ->and(markdownElements($xpath, '//ul[contains(@class, "checks")]/li[contains(text(), "✓")]'))->toBeEmpty()
         ->and($html)->toContain(__('trainee.courses.lesson_completed'));
 });

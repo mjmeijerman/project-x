@@ -112,6 +112,29 @@
     .vp ol.lessons li:first-child { border-top: 0; }
     .vp .lesson-title { font-weight: 600; }
 
+    /* The course as a list somebody walks: one row per lesson, the row you are on marked,
+       and a lesson that is not open yet as plain text with a lock - a lock is a state, not
+       something to press. `nav` wants to be a row of links, so the list takes the block
+       back rather than turning twenty lessons into one line. */
+    .vp nav.lesson-index { display: block; margin-bottom: var(--vakproef-density-section); }
+    .vp .lesson-index ol { list-style: none; margin: 0; padding: 0; }
+    .vp .lesson-index li { padding: var(--vakproef-density-row) 0; border-top: 1px solid var(--vakproef-border); }
+    .vp .lesson-index li:first-child { border-top: 0; }
+    .vp .index-row { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
+    .vp a.index-row { text-decoration: none; }
+    .vp a.index-row:hover .index-title, .vp a.index-row:focus .index-title { text-decoration: underline; }
+    .vp a.index-row[aria-current='page'] .index-title { font-weight: 700; }
+    .vp .index-row--locked { color: var(--vakproef-muted); }
+    .vp .index-row--locked .index-title { font-weight: 400; }
+    .vp .index-number { min-width: 2rem; color: var(--vakproef-muted); font-variant-numeric: tabular-nums; }
+    .vp .index-title { font-weight: 600; }
+    .vp .index-row .now { font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vakproef-primary); }
+    .vp .lock { font-size: .9rem; }
+
+    /* Vorige and volgende at the foot of a lesson: the ends of the room, one on each side. */
+    .vp nav.lesson-nav { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-top: var(--vakproef-density-section); }
+    .vp .lesson-nav .button { text-decoration: none; }
+
     .vp button.primary, .vp input[type='submit'] {
         border: 1px solid var(--vakproef-primary);
         background: var(--vakproef-primary);

@@ -23,7 +23,7 @@
 
     <x-shell.header :brand="$theme->brand" :logo-url="$logoUrl" :mode="$visitorMode">
         @auth('trainee')
-            <a href="{{ route('learner.courses.index') }}"@if (request()->routeIs('learner.courses.*')) aria-current="page"@endif>{{ __('trainee.shell.courses') }}</a>
+            <a href="{{ route('learner.courses.index') }}"@if (request()->routeIs('learner.courses.*') || request()->routeIs('learner.lessons.*') || request()->routeIs('learner.exam.*')) aria-current="page"@endif>{{ __('trainee.shell.courses') }}</a>
             <a href="{{ route('learner.certificates.index') }}"@if (request()->routeIs('learner.certificates.*')) aria-current="page"@endif>{{ __('trainee.shell.certificates') }}</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

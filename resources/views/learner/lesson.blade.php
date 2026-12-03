@@ -1,0 +1,127 @@
+@extends('layouts.learner')
+
+@section('title', $material?->title ?? $titles[$lesson->lessonId] ?? $lesson->title)
+
+@section('content')
+    @php($total = $course->lessonCount())
+    @php($done = $course->completedCount)
+    @php($previous = $course->lessonAt($lesson->position - 1))
+    @php($next = $course->lessonAt($lesson->position + 1))
+    @php($lede = __('trainee.courses.lesson_position', ['position' => $lesson->position, 'total' => $total]))
+    @php($minutes = $material?->minutes)
+    @php($lede = $minutes === null ? $lede : $lede.' · '.__('trainee.quiz.minutes', ['minutes' => $minutes]))
+    {{-- One lesson, one page. The list on top says where this page sits in the course and
+         which lesson is next; the order rule behind it is the same one the aggregate
+         refuses a write with, so a lock here is a lock everywhere. --}}
+
+    <x-shell.head
+        :title="$material?->title ?? $titles[$lesson->lessonId] ?? $lesson->title"
+        :lede="$lede"
+        :back="route('learner.courses.show', ['course' => $course->courseId])"
+        :back-label="__('trainee.courses.back_to_course')"
+    />
+
+    <x-shell.progress
+        :done="$done"
+        :total="$total"
+        :label="__('trainee.courses.progress_line', ['done' => $done, 'total' => $total])"
+    />
+
+    @if ($errors->any())
+        <x-shell.alert tone="error">{{ $errors->first() }}</x-shell.alert>
+    @endif
+
+    <x-shell.lesson-index
+        :course="$course"
+        :titles="$titles"
+        :scores="$scores"
+        :current-id="$lesson->lessonId"
+        :exam="$exam !== null && ! $exam->isEmpty()"
+        :exam-open="$course->isCompleted()"
+    />
+
+    <section class="card lesson current">
+        @if ($lesson->completed)
+            <p class="done">{{ __('trainee.courses.lesson_completed') }}</p>
+        @endif
+
+        @if ($material !== null && $material->objectives !== [])
+            <h3>{{ __('trainee.quiz.objectives') }}</h3>
+            <ul>
+                @foreach ($material->objectives as $objective)
+                    <li>{{ $objective }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if ($material !== null && $material->body !== '')
+            <div class="lesson-body">{{ \App\Support\Markdown::html($material->body) }}</div>
+        @endif
+
+        @if ($material !== null && $material->doneWhen !== [])
+            <h3>{{ __('trainee.quiz.done_when') }}</h3>
+            <ul class="checks">
+                @foreach ($material->doneWhen as $check)
+                    <li>{{ $check }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if ($feedback !== [])
+            {{-- The verdict on this attempt, read from the attempt that was recorded: the
+                 page says the same thing after a reload, and one sentence for the whole
+                 attempt instead of a tick per question. --}}
+            @php($correctCount = count(array_filter($feedback, static fn ($entry): bool => $entry->correct)))
+            <x-shell.alert>{{ __('trainee.quiz.score', ['correct' => $correctCount, 'total' => count($feedback)]) }}</x-shell.alert>
+            <ol class="feedback">
+                @foreach ($feedback as $entry)
+                    <li class="{{ $entry->correct ? 'feedback-good' : 'feedback-bad' }}">
+                        <p>{{ $entry->prompt }} — <strong>{{ $entry->correct ? __('trainee.quiz.correct') : __('trainee.quiz.incorrect') }}</strong></p>
+                        <p class="meta">{{ __('trainee.quiz.your_answer') }}: {{ $entry->chosenLabel }}</p>
+                        @unless ($entry->correct)
+                            <p class="meta">{{ __('trainee.quiz.right_answer') }}: {{ $entry->correctLabel }}</p>
+                            <p>{{ $entry->explanation }}</p>
+                        @endunless
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+
+        @if ($quiz !== null && ! $quiz->isEmpty())
+            {{-- The lesson ends in its quiz: the primary action of this screen while the
+                 lesson is still open, and a way to try again once it is done. --}}
+            <x-shell.quiz
+                :questions="$quiz->questions"
+                :action="route('learner.lessons.quiz', ['course' => $course->courseId, 'lesson' => $lesson->lessonId])"
+                :submit="__('trainee.quiz.submit')"
+                :variant="$lesson->completed ? 'secondary' : 'primary'"
+            />
+        @elseif (! $lesson->completed)
+            <div class="card-actions">
+                <form method="POST" action="{{ route('learner.lessons.complete', ['course' => $course->courseId, 'lesson' => $lesson->lessonId]) }}">
+                    @csrf
+                    <x-shell.button>{{ __('trainee.courses.mark_done') }}</x-shell.button>
+                </form>
+            </div>
+        @endif
+    </section>
+
+    {{-- Vorige always, volgende only once this lesson is done: a door that is not open yet
+         is not a greyed-out door, it is no door. Both are secondary, because the one
+         primary action of this page is the quiz, or the tick that finishes the lesson. --}}
+    @if ($previous !== null || ($lesson->completed && $next !== null))
+        <nav class="lesson-nav" aria-label="{{ __('trainee.courses.lesson_nav') }}">
+            @if ($previous !== null)
+                <a class="button button--secondary" rel="prev" href="{{ route('learner.lessons.show', ['course' => $course->courseId, 'lesson' => $previous->position]) }}">
+                    &larr; {{ __('trainee.courses.previous_lesson') }}
+                </a>
+            @endif
+
+            @if ($lesson->completed && $next !== null)
+                <a class="button button--secondary" rel="next" href="{{ route('learner.lessons.show', ['course' => $course->courseId, 'lesson' => $next->position]) }}">
+                    {{ __('trainee.courses.next_lesson') }} &rarr;
+                </a>
+            @endif
+        </nav>
+    @endif
+@endsection
