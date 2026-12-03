@@ -12,6 +12,7 @@ use Vakproef\Enrollment\Application\Query\LearnerCourse;
 use Vakproef\Enrollment\Application\Query\LearnerCourses;
 use Vakproef\Enrollment\Application\Query\ReadCourseMaterial;
 use Vakproef\Enrollment\Application\Query\ReadQuiz;
+use Vakproef\Enrollment\Domain\Event\EnrollmentWithdrawalRequested;
 use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
 use Vakproef\Enrollment\Domain\Event\QuizAttemptRequested;
 use Vakproef\Enrollment\Domain\Quiz\Attempt;
@@ -131,6 +132,35 @@ final readonly class LearnerCourseController
         }
 
         return $this->redirects->route('learner.courses.show', ['course' => $course]);
+    }
+
+    /**
+     * Verwijderen: the learner gives the seat back.
+     *
+     * One intent event and nothing else. The command, the aggregate change and the fact
+     * are the same path an admin's revocation takes, which is why the next request for
+     * this course is a 404 without this method knowing about it.
+     */
+    public function withdraw(Request $request, string $course): RedirectResponse
+    {
+        $courseId = Id::fromString($course);
+        $enrollment = $this->enrollment($this->learner($request), $courseId);
+
+        try {
+            $this->events->dispatch(new EnrollmentWithdrawalRequested(
+                Id::generate(),
+                $this->clock->now(),
+                $enrollment,
+            ));
+        } catch (DomainRuleViolation $refusal) {
+            return $this->redirects
+                ->route('learner.courses.show', ['course' => $course])
+                ->withErrors(['withdrawal' => $this->errors->refusal($refusal)->message]);
+        }
+
+        return $this->redirects
+            ->route('learner.courses.index')
+            ->with('status', __('trainee.courses.withdrawn'));
     }
 
     /**

@@ -126,6 +126,11 @@ Route::middleware('auth:trainee')->group(function (): void {
         ->whereUuid('course')
         ->whereUuid('lesson')
         ->name('learner.lessons.quiz');
+    // Verwijderen: the learner takes their own seat away. A POST, not a delete verb, so a
+    // link cannot do it and a form always shows the sentence it is about to confirm.
+    Route::post('/mijn-cursussen/{course}/verwijderen', [LearnerCourseController::class, 'withdraw'])
+        ->whereUuid('course')
+        ->name('learner.courses.withdraw');
     Route::get('/mijn-cursussen/{course}/examen', [LearnerExamController::class, 'show'])
         ->whereUuid('course')
         ->name('learner.exam.show');

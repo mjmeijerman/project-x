@@ -74,6 +74,10 @@ return [
         'done' => 'Done',
         'completed' => 'This course is completed.',
         'cancelled' => 'This course is no longer available.',
+        'withdraw' => 'Remove',
+        'withdraw_confirm' => 'Are you sure? You lose access to :course. A certificate you already earned stays valid and stays available.',
+        'withdraw_submit' => 'Yes, remove it',
+        'withdrawn' => 'This course is no longer in your list. Your certificate stays valid.',
     ],
 
     'quiz' => [

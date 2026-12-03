@@ -8,6 +8,10 @@
         :lede="__('trainee.shell.greeting', ['name' => $name])"
     />
 
+    @if (session('status'))
+        <x-shell.alert>{{ session('status') }}</x-shell.alert>
+    @endif
+
     @if ($courses === [])
         <p class="empty">{{ __('trainee.courses.empty') }}</p>
     @else

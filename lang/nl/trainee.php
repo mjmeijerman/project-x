@@ -76,6 +76,12 @@ return [
         'done' => 'Gedaan',
         'completed' => 'Deze cursus is afgerond.',
         'cancelled' => 'Deze cursus is niet meer beschikbaar.',
+        // Verwijderen: the learner's own way out. The confirm names the course and says
+        // what survives, because "delete" is not what happens to a certificate.
+        'withdraw' => 'Verwijderen',
+        'withdraw_confirm' => 'Weet je het zeker? Je verliest je toegang tot :course. Een certificaat dat je al hebt gehaald blijft geldig en blijft te openen.',
+        'withdraw_submit' => 'Ja, verwijderen',
+        'withdrawn' => 'Deze cursus staat niet meer in je lijst. Je certificaat blijft geldig.',
     ],
 
     'quiz' => [
