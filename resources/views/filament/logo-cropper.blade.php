@@ -333,13 +333,31 @@
         };
 
         /**
-         * The crop, drawn at the size and place a rendition will use. The source rectangle
-         * is the frame in canvas pixels; a frame that reaches past the image draws the
-         * background behind it, which is the out-zoom case.
+         * The frame in image pixels, which is the one conversion this view has to get
+         * right: the canvas draws the image at `scale()` times its own size, starting at
+         * offsetX/offsetY, so a canvas pixel is 1/scale() of an image pixel.
+         *
+         * Handing the frame straight to `drawImage` as a source rectangle - canvas pixels
+         * where image pixels are expected - is what made the preview show one crop and the
+         * saved file another. Every crop goes through here, so there is one answer.
          */
-        const drawCrop = (ctx, x, y, width, height, background) => {
+        const sourceRect = () => {
             const box = frame();
 
+            return {
+                x: (box.x - offsetX) / scale(),
+                y: (box.y - offsetY) / scale(),
+                width: box.width / scale(),
+                height: box.height / scale(),
+            };
+        };
+
+        /**
+         * The crop, drawn at the size and place a rendition will use. A source rectangle
+         * that reaches past the image is clipped by the canvas, which is the out-zoom
+         * case: the background filled here shows around the logo.
+         */
+        const drawCrop = (ctx, x, y, width, height, background) => {
             if (background !== null) {
                 ctx.fillStyle = background;
                 ctx.fillRect(x, y, width, height);
@@ -349,12 +367,14 @@
                 return;
             }
 
+            const source = sourceRect();
+
             ctx.drawImage(
                 image,
-                box.x - offsetX,
-                box.y - offsetY,
-                box.width,
-                box.height,
+                source.x,
+                source.y,
+                source.width,
+                source.height,
                 x,
                 y,
                 width,
