@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat betekent `$tries = 3` in een Laravel job?",
+    "options": [
+      "De job wordt maximaal 3 keer opnieuw geprobeerd na een eerste mislukking.",
+      "De job wordt maximaal 3 keer geprobeerd in totaal, inclusief de eerste poging.",
+      "De job wordt 3 keer per minuut opnieuw geprobeerd tot hij slaagt.",
+      "De job heeft 3 seconden timeout per individuele poging."
+    ],
+    "correct": 1,
+    "explanation": "$tries = 3 betekent de eerste poging plus twee herkansingen (totaal 3 pogingen), niet drie herkansingen na de eerste; de andere opties verwarren tries met backoff, frequentie of timeout."
+  },
+  {
+    "prompt": "Wat is het belangrijkste verschil tussen een chain en een batch in Laravel?",
+    "options": [
+      "Een chain draait jobs parallel, een batch draait ze in volgorde.",
+      "Een chain draait jobs in volgorde en stopt bij de eerste fout; een batch draait jobs parallel met een eindafhandeling via then/catch.",
+      "Een chain vereist de Batchable-trait, een batch vereist die niet.",
+      "Een batch kan nooit mislukken, een chain wel."
+    ],
+    "correct": 1,
+    "explanation": "Een chain is strikt sequentieel en stopt bij de eerste exception, terwijl een batch parallel draait en met then/catch een eindafhandeling krijgt; de andere opties verwisselen of ontkennen de kernkenmerken van chain en batch."
+  },
+  {
+    "prompt": "Wat vereist `onOneServer()` bij een geschedulde taak in Laravel?",
+    "options": [
+      "Een Redis-queue-driver voor de jobs die de taak dispatcht.",
+      "Een gedeelde cache-store zoals Redis of database, geen array.",
+      "Dat Laravel Horizon geïnstalleerd en draait op de server.",
+      "Een tweede worker-proces dat de lock actief controleert."
+    ],
+    "correct": 1,
+    "explanation": "onOneServer() plaatst een lock in de cache om te garanderen dat de taak op slechts één server draait, dus de cache-store moet gedeeld zijn (Redis of database) en kan niet array zijn; de andere opties zijn niet vereist voor deze specifieke functionaliteit."
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Why does the multi-stage Dockerfile have `COPY composer.json composer.lock ./` before `COPY . .`?",
+    "options": [
+      "To make the final image smaller by copying fewer files",
+      "To leverage Docker's layer cache: if only application code changes, Docker reuses the vendor layer without rebuilding",
+      "To tell Composer which files to install instead of the entire directory",
+      "To speed up the build by running Composer and npm in parallel"
+    ],
+    "correct": 1,
+    "explanation": "The cache trick works because Docker checks per layer whether the input has changed; by copying the lock files separately, the vendor layer remains valid as long as only app code changes, while the other options are either incorrect (image size is determined by the stages, not the order of COPY) or unrelated (parallelism and Composer arguments have nothing to do with this)."
+  },
+  {
+    "prompt": "Why is `opcache.validate_timestamps=0` suitable for production but a trap in development?",
+    "options": [
+      "In production PHP-FPM is faster, so the opcache is unnecessary and the setting disables it",
+      "In production you don't want stat calls per request, but in development the old version of a modified file keeps running until you restart php-fpm",
+      "In production nginx runs before PHP, so the opcache has no effect and the setting is purely cosmetic",
+      "In development the opcache extension is not installed, so the setting is ignored and causes no problems"
+    ],
+    "correct": 1,
+    "explanation": "With `validate_timestamps=0`, PHP never checks whether a file has been modified, which gives the desired performance gain in production (no stat calls), but in development it means code changes are only visible after a php-fpm restart; the other options are incorrect because the opcache is indeed active in production, nginx does not affect the opcache, and the extension is installed in both environments."
+  },
+  {
+    "prompt": "Why does the CI pipeline run Pint, then PHPStan, then Pest — in that order?",
+    "options": [
+      "Because Pint is the cheapest gate (style errors), PHPStan is the most expensive static check, and Pest is the slowest to run — this way you get feedback on the most common errors as quickly as possible",
+      "Because PHPStan technically depends on Pint's output and Pest in turn depends on PHPStan's output",
+      "Because GitHub Actions syntax requires lightweight commands to come before heavy commands",
+      "Because Pint is the only gate that needs `--test` and the other two don't recognize that flag"
+    ],
+    "correct": 0,
+    "explanation": "The order is based on cost and speed: style is the cheapest error, a type error costs more to explain, and tests are the slowest — the order determines how quickly you get feedback, not whether the pipeline works; the other options are incorrect because there is no technical dependency between the gates, GitHub Actions has no ordering requirement, and `--test` is a Pint-specific flag that doesn't make the other tools irrelevant."
+  }
+]

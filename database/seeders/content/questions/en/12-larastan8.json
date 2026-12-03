@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What does PHPStan level 8 add compared to level 7?",
+    "options": [
+      "All methods must have an explicit return type",
+      "Null can no longer be used implicitly; every nullable return value must be explicitly handled",
+      "Every array must specify a value type in the iterable type",
+      "Every file must contain `declare(strict_types=1);`"
+    ],
+    "correct": 1,
+    "explanation": "Level 8 adds exactly one rule on top of level 7: null can no longer be used implicitly, while the other options are rules from lower levels or from Pint."
+  },
+  {
+    "prompt": "What is the recommended order of checks in CI according to the lesson?",
+    "options": [
+      "Tests → PHPStan → Pint",
+      "PHPStan → Pint → Tests",
+      "Pint → PHPStan → Tests",
+      "Pint → Tests → PHPStan"
+    ],
+    "correct": 2,
+    "explanation": "Pint comes first because formatting errors are the cheapest check (seconds), then PHPStan (also seconds), and finally tests (minutes), so that a wrong space doesn't cost two minutes of test time."
+  },
+  {
+    "prompt": "Which generic annotation is correct for a `MorphTo` relation at level 8?",
+    "options": [
+      "/** @return MorphTo<Course, $this> */",
+      "/** @return MorphTo<Model, $this> */",
+      "/** @return MorphTo<mixed, $this> */",
+      "/** @return MorphTo<null, $this> */"
+    ],
+    "correct": 1,
+    "explanation": "With MorphTo, the target model is truly unknown at the type level, so `Model` as the first parameter is correct and not vague, while `Course` would imply a concrete model and `mixed` or `null` are not valid type parameters for this relation."
+  }
+]

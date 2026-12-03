@@ -52,6 +52,8 @@ it('publishes a course through the intent event', function (): void {
         ->callAction(TestAction::make('addLesson')->table($course), data: ['title' => 'Reanimatie'])
         ->assertHasNoActionErrors();
 
+    seedCourseContent($id);
+
     Livewire::actingAs($admin, 'admin')
         ->test(ListCourses::class)
         ->callAction(TestAction::make('publish')->table($course))

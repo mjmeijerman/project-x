@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Why is `Course::create($request->validated())` safe against mass assignment, even if `$fillable` is broad?",
+    "options": [
+      "Because `validated()` checks whether the fields are in `$fillable` before returning them.",
+      "Because `validate()` only returns the fields you explicitly validated in the rules array.",
+      "Because Laravel automatically removes unknown columns from the request.",
+      "Because `Course::create()` itself runs a second validation pass on `$fillable`."
+    ],
+    "correct": 1,
+    "explanation": "The lesson explains that `validate()` only returns the fields you specified in the rules, so no unsolicited data reaches `create()`; the other options describe mechanisms that do not exist in Laravel."
+  },
+  {
+    "prompt": "What HTTP result does a Form Request with an `authorize()` that returns `false` produce?",
+    "options": [
+      "A 422 Unprocessable Entity with the validation errors in JSON.",
+      "A 403 Forbidden, because authorization fails before validation is performed.",
+      "A 400 Bad Request with a generic error message.",
+      "A 500 Internal Server Error, because the controller is never reached."
+    ],
+    "correct": 1,
+    "explanation": "The lesson explicitly states that an `authorize()` returning `false` produces a 403 and that this is the most common beginner mistake; a 422 is the result of a failed validation, not a failed authorization."
+  },
+  {
+    "prompt": "Which method in a Form Request do you use to normalize input (e.g. automatically filling an empty slug from the title) before the validation rules are evaluated?",
+    "options": [
+      "`withValidator()` (or `after()` in Laravel 11+)",
+      "`prepareForValidation()`",
+      "`rules()`",
+      "`messages()`"
+    ],
+    "correct": 1,
+    "explanation": "The lesson states that `prepareForValidation()` runs before the rules and is intended to normalize input without polluting the rules, while `withValidator()`/`after()` runs after the rules for cross-field checks, and `rules()`/`messages()` define the rules and error messages respectively."
+  }
+]

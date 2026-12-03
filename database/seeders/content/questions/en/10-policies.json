@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What does it mean when `Gate::before()` returns `null`?",
+    "options": [
+      "The user is denied with a 403 error",
+      "The user is unconditionally allowed without further checks",
+      "There is no opinion; the policy is still executed",
+      "The gate is undone and the route is removed"
+    ],
+    "correct": 2,
+    "explanation": "`null` explicitly means 'no opinion, proceed with the policy', while `true` skips the policy and `false` blocks the user — the pitfall the lesson emphasizes."
+  },
+  {
+    "prompt": "Why can't `public function create(User $user, Course $course)` be in a policy?",
+    "options": [
+      "Because `create` must be a static method in Laravel",
+      "Because `create` does not accept a model argument; there is no row yet to make a decision about",
+      "Because `Course` in `create` must be replaced with `Course::class`",
+      "Because Laravel automatically maps `create` to `viewAny`"
+    ],
+    "correct": 1,
+    "explanation": "`viewAny` and `create` only receive the user because there is no row yet to make a decision about; an extra model argument will cause an `ArgumentCountError` as soon as you call `$this->authorize('create', Course::class)`."
+  },
+  {
+    "prompt": "What is the main difference between `$this->authorize('update', $course)` and `$user->can('update', $course)`?",
+    "options": [
+      "`authorize()` only works in Blade, `can()` only in controllers",
+      "`authorize()` throws an `AuthorizationException` (403) on denial; `can()` simply returns `false`",
+      "`authorize()` only checks gates, `can()` only checks policies",
+      "`authorize()` requires a database query, `can()` does not"
+    ],
+    "correct": 1,
+    "explanation": "`authorize()` throws an `AuthorizationException` (403) on denial, while `can()` and `cannot()` purely return a boolean without an exception — the lesson emphasizes that you use `authorize()` when you want to stop immediately."
+  }
+]

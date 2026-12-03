@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "When is a single-action controller (with __invoke) preferred over a resource controller?",
+    "options": [
+      "Always, because resource controllers are deprecated in Laravel 11+",
+      "When the action does something other than CRUD on a single entity, such as a CSV export or a publish action",
+      "Only when the controller does not need middleware",
+      "When you inject more than three dependencies in the constructor"
+    ],
+    "correct": 1,
+    "explanation": "A single-action controller is more readable and easier to route when the action is not a standard CRUD operation, while resource controllers are specifically intended for the seven standard actions on a single entity; the other options do not describe a valid criterion from the lesson."
+  },
+  {
+    "prompt": "What is the advantage of the HasMiddleware trait (Laravel 11+) over $this->middleware() in the constructor?",
+    "options": [
+      "It automatically caches the middleware, making requests faster",
+      "The middleware definition is static and therefore testable without instantiating the controller",
+      "It completely eliminates the need for a Controller base class",
+      "It allows middleware to be dynamically changed per request via the route"
+    ],
+    "correct": 1,
+    "explanation": "The HasMiddleware trait defines middleware via a static method, so you do not need to instantiate the controller to test the middleware, whereas $this->middleware() requires an instantiated controller; the other options do not describe a property mentioned in the lesson."
+  },
+  {
+    "prompt": "Why should you return a RedirectResponse instead of a View after a successful store() action?",
+    "options": [
+      "Because Laravel automatically converts a View after a POST request into a 405 error",
+      "Because otherwise the user would resubmit the POST when refreshing the page and get duplicate records",
+      "Because a View after a POST request cannot contain flash messages",
+      "Because the router interprets a View after a POST request as JSON"
+    ],
+    "correct": 1,
+    "explanation": "The POST-redirect-GET pattern prevents the user from resubmitting the POST when refreshing, which would create duplicate records, while the other options do not describe valid Laravel behavior."
+  }
+]

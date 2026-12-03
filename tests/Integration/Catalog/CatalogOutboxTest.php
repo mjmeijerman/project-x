@@ -56,6 +56,7 @@ it('publishes the catalog outbox and marks it dispatched', function (): void {
     $commands = app(CommandBus::class);
     $commands->dispatch(new CreateCourse(uuid(1), 'BLS-2026', 'Basic life support', at('2026-01-01 09:00:00')));
     $commands->dispatch(new AddLesson(uuid(1), uuid(10), 'Hands only'));
+    seedCourseContent(uuid(1)->toString());
     $commands->dispatch(new PublishCourse(uuid(1)));
 
     $relay = app(OutboxRelay::class);
@@ -116,6 +117,7 @@ it('turns a publication request into one command', function (): void {
     $commands = app(CommandBus::class);
     $commands->dispatch(new CreateCourse(uuid(1), 'BLS-2026', 'Basic life support', at('2026-01-01 09:00:00')));
     $commands->dispatch(new AddLesson(uuid(1), uuid(10), 'Hands only'));
+    seedCourseContent(uuid(1)->toString());
 
     app(EventDispatcher::class)->dispatch(new CoursePublicationRequested(uuid(700), at('2026-01-02 09:00:00'), uuid(1)));
 

@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "In de hexagonale architectuur van het eindproject, wat is de regel voor de Domain-laag?",
+    "options": [
+      "Domain mag Laravel-facades gebruiken zolang ze in een try-catch zitten.",
+      "Domain kent niets van Laravel: geen Model, geen Cache, geen DB.",
+      "Domain mag Eloquent-modellen gebruiken maar geen HTTP.",
+      "Domain mag alles gebruiken, maar alleen via interfaces."
+    ],
+    "correct": 1,
+    "explanation": "De les stelt expliciet dat Domain niets van Laravel kent, terwijl Application Laravel kent maar geen HTTP en Infrastructure alles kent; de andere opties verwarren de lagen of verzwakken de afhankelijkheidsrichting."
+  },
+  {
+    "prompt": "Waarom gebruikt de Score-class een exception in de constructor in plaats van een validate()-methode?",
+    "options": [
+      "Omdat exceptions sneller zijn dan method calls.",
+      "Omdat er dan geen ongeldige Score kan bestaan in het systeem; er is geen 'nog niet gevalideerd'-state.",
+      "Omdat Laravel dat vereist voor readonly classes.",
+      "Omdat validate() niet werkt met int-typen."
+    ],
+    "correct": 1,
+    "explanation": "De les legt uit dat readonly plus een exception in de constructor garandeert dat er geen ongeldige Score kan bestaan, in tegenstelling tot een validate()-methode die iemand kan vergeten; de andere opties zijn technisch onjuist of ongerelateerd aan het ontwerp."
+  },
+  {
+    "prompt": "Waarom is isExpiredOn(DateTimeImmutable $moment) de voorkeurskeuze boven isExpired() in de Validity-class?",
+    "options": [
+      "Omdat DateTimeImmutable verplicht is in Laravel 11.",
+      "Omdat de tijd als parameter wordt meegegeven, waardoor je test zonder Carbon::setTestNow of wachten.",
+      "Omdat isExpired() een deprecated methode is in PHP.",
+      "Omdat de database de tijd anders niet kan opslaan."
+    ],
+    "correct": 1,
+    "explanation": "De les benadrukt dat de tijd als parameter de test deterministisch maakt zonder Carbon::setTestNow, terwijl de andere opties technisch onjuist zijn of ongerelateerd aan deze architectuurkeuze."
+  }
+]

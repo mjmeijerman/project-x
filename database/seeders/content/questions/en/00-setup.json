@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What does `php artisan about` display on a single screen?",
+    "options": [
+      "Only the PHP version and the Composer version",
+      "PHP version, database driver, cache configuration, and queue status",
+      "All defined routes and their associated controllers",
+      "The git log of the project and the latest migrations"
+    ],
+    "correct": 1,
+    "explanation": "The lesson explicitly states that `php artisan about` displays the PHP version, database driver, cache, and queue status on a single screen, while the other options are respectively too limited (only versions), incorrect (routes belong to `artisan list`), or irrelevant (git log and migrations)."
+  },
+  {
+    "prompt": "Why is `public/` the document root instead of the project root?",
+    "options": [
+      "Because PHP only optimizes static file performance within `public/`",
+      "Because `public/index.php` is the only file that may be executed via HTTP and everything outside it must remain inaccessible",
+      "Because Symfony does the same and Laravel adopts the Symfony convention",
+      "Because otherwise the web server would index the `.env` files"
+    ],
+    "correct": 1,
+    "explanation": "The lesson explains that `public/index.php` is the only executable file and that `.env`, `storage/`, and source code must not be accessible via HTTP; the other options confuse performance, Symfony conventions, or a specific file-leakage scenario with the core reasoning."
+  },
+  {
+    "prompt": "What is the main difference between `laravel new` and `composer create-project laravel/laravel`?",
+    "options": [
+      "`laravel new` generates a different project structure than `composer create-project`",
+      "`composer create-project` is exclusively intended for production environments",
+      "`laravel new` is interactive and asks questions about the starter kit, test framework, and database; `composer create-project` provides the same skeleton without interaction",
+      "`laravel new` does not create a `.env` file, while `composer create-project` does"
+    ],
+    "correct": 2,
+    "explanation": "The lesson emphasizes that both commands provide the same skeleton and the difference lies in the interactive questions (starter kit, Pest/PHPUnit, database) that `laravel new` asks; the other options are incorrect because the structure is identical, `composer create-project` also works locally, and both create a `.env` file."
+  }
+]

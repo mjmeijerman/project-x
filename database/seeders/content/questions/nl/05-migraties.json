@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat is het belangrijkste verschil tussen `migrate:fresh` en `migrate:refresh`?",
+    "options": [
+      "migrate:fresh is sneller omdat het geen down() aanroept, maar dropt de hele database",
+      "migrate:refresh is sneller omdat het geen down() aanroept",
+      "Beide commando's roepen down() aan, maar fresh doet het in één transactie",
+      "migrate:fresh is alleen bedoeld voor productie, refresh voor development"
+    ],
+    "correct": 0,
+    "explanation": "migrate:fresh dropt alle tabellen zonder down() aan te roepen (sneller maar gevaarlijk), terwijl migrate:refresh wél de down()-methodes gebruikt om terug te draaien; de andere opties verwisselen de rollen of vermelden een niet-bestaande beperking."
+  },
+  {
+    "prompt": "Wat doet `->constrained()` bij een foreignId-kolom in een Laravel-migratie?",
+    "options": [
+      "Het maakt alleen een index op de kolom zonder een database-constraint",
+      "Het leidt de tabelnaam af uit de kolomnaam (participant_id → participants) en de kolom (id)",
+      "Het voegt automatisch cascadeOnDelete toe aan elke foreign key",
+      "Het valideert dat de gerelateerde tabel al bestaat vóór het aanmaken van de kolom"
+    ],
+    "correct": 1,
+    "explanation": "->constrained() leidt automatisch de tabelnaam af uit de kolomnaam (participant_id → participants) en de kolom (id), terwijl cascadeOnDelete apart moet worden opgegeven en er geen extra validatie of index-alleen-gedrag optreedt."
+  },
+  {
+    "prompt": "Wat is het onderscheid tussen seeders en factories in Laravel?",
+    "options": [
+      "Seeders maken random data voor tests, factories vullen referentiedata",
+      "Seeders vullen referentiedata zoals rollen en categorieën, factories maken random data voor tests en demo's",
+      "Seeders en factories zijn functioneel identiek, alleen de bestandsnaam verschilt",
+      "Factories zijn uitsluitend bedoeld voor productie, seeders alleen voor development"
+    ],
+    "correct": 1,
+    "explanation": "Seeders vullen vaste referentiedata (rollen, categorieën, demo-cursus) terwijl factories via Faker random data genereren voor tests en demo's; optie a verwisselt de rollen en opties c en d beschrijven niet-bestaande beperkingen."
+  }
+]

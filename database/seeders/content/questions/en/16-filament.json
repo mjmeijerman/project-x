@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What happens if you forget to implement the `FilamentUser` interface on your `User` model?",
+    "options": [
+      "Filament logs a 403 error and blocks access.",
+      "Any logged-in user can open the admin panel without you receiving an error message.",
+      "The panel fails to load and you see a blank screen.",
+      "Filament automatically generates a `canAccessPanel()` method with a `true` return."
+    ],
+    "correct": 1,
+    "explanation": "The lesson emphasizes that forgetting the interface is a *silent* error: by default, any logged-in user can access the panel, while a 403 only occurs if you do implement the interface but are missing the method."
+  },
+  {
+    "prompt": "What is the purpose of `discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')` in the PanelProvider?",
+    "options": [
+      "It automatically generates database migrations for all resources in that directory.",
+      "It scans the directory so that adding a resource is as simple as creating a file, without manual registration.",
+      "It compiles the Livewire components of the resources into a static cache.",
+      "It binds each resource to its corresponding policy and middleware."
+    ],
+    "correct": 1,
+    "explanation": "The lesson explains that `discoverResources()` scans the directory, so you never need to register a resource: adding a resource is simply adding a file, while the other options are functions that Filament performs elsewhere (or not at all)."
+  },
+  {
+    "prompt": "What do `searchable()` and `sortable()` on a `TextColumn` actually do under the hood?",
+    "options": [
+      "They are purely cosmetic and only determine whether an icon appears in the table header.",
+      "They add a `where like` and an `order by` clause to the underlying query, meaning a missing index with 100,000 rows will make the panel slow.",
+      "They generate a separate Livewire component that handles the filter logic client-side in JavaScript.",
+      "They create a separate database table with the search terms for faster lookup."
+    ],
+    "correct": 1,
+    "explanation": "The lesson explicitly states that `searchable()` and `sortable()` are not cosmetic but add a `where like` and `order by` to the query, and warns that without an index the panel becomes slow with large datasets."
+  }
+]

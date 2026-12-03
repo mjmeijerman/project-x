@@ -6,6 +6,8 @@ namespace Vakproef\Enrollment\Application\Command;
 
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
 use Vakproef\Enrollment\Domain\Exception\EnrollmentNotFound;
+use Vakproef\Enrollment\Domain\Exception\LessonRequiresQuiz;
+use Vakproef\Enrollment\Domain\Quiz\QuizCatalog;
 use Vakproef\Shared\Application\CommandHandler;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Application\Exception\UnexpectedCommand;
@@ -19,6 +21,7 @@ final readonly class CompleteLessonHandler implements CommandHandler
 {
     public function __construct(
         private EnrollmentRepository $enrollments,
+        private QuizCatalog $quizzes,
         private Outbox $outbox,
         private TransactionManager $transactions,
         private EventDispatcher $events,
@@ -39,7 +42,17 @@ final readonly class CompleteLessonHandler implements CommandHandler
                 throw EnrollmentNotFound::withId($command->enrollmentId);
             }
 
-            $enrollment->completeLesson($command->lessonId, $this->clock->now());
+            // A lesson with questions is finished by answering them. The button that
+            // marks a lesson done stays available for the lessons that have none.
+            if ($this->quizzes->lessonQuiz($enrollment->courseId(), $command->lessonId) !== null) {
+                throw LessonRequiresQuiz::for($enrollment->id(), $command->lessonId);
+            }
+
+            $enrollment->completeLesson(
+                $command->lessonId,
+                $this->clock->now(),
+                $this->quizzes->finalExam($enrollment->courseId()) !== null,
+            );
 
             $this->enrollments->save($enrollment);
 

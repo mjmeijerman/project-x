@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What is the difference between `{{ $text }}` and `{!! $text !!}` in Blade?",
+    "options": [
+      "`{{ }}` prints raw HTML, `{!! !!}` escapes the text",
+      "`{{ }}` escapes the text with htmlspecialchars, `{!! !!}` prints raw HTML",
+      "Both escape the text, but `{!! !!}` uses ENT_NOQUOTES",
+      "`{{ }}` is only for strings, `{!! !!}` also works with arrays"
+    ],
+    "correct": 1,
+    "explanation": "`{{ }}` uses htmlspecialchars with ENT_QUOTES to escape the output (so `<script>` becomes text), while `{!! !!}` displays the content unprocessed; the other options obscure or deny this fundamental difference."
+  },
+  {
+    "prompt": "What is the advantage of `@forelse` over `@foreach` in Blade?",
+    "options": [
+      "`@forelse` is faster because it doesn't fully load the collection",
+      "`@forelse` has a built-in `@empty` block for empty collections",
+      "`@forelse` automatically supports pagination",
+      "`@forelse` can only be used with Eloquent relations"
+    ],
+    "correct": 1,
+    "explanation": "`@forelse` combines `@foreach` with an `@empty` block that is displayed when the collection is empty, while `@foreach` has no built-in empty state; the other options mention features that `@forelse` does not have."
+  },
+  {
+    "prompt": "In a Blade component `<x-card :title=\"$name\" class=\"wide\">`, what does the `:` prefix on `title` mean?",
+    "options": [
+      "It is a required attribute without a default",
+      "The value is evaluated as a PHP expression instead of as a string",
+      "The attribute is only passed to the parent",
+      "The attribute is automatically escaped"
+    ],
+    "correct": 1,
+    "explanation": "The `:` prefix in a Blade component means the value is evaluated as a PHP expression, while an attribute without `:` (such as `class=\"wide\"`) is passed as a literal string; the other options describe behavior that is not associated with the `:` prefix."
+  }
+]

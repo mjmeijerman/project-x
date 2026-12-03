@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Which cache driver does NOT support cache tags?",
+    "options": [
+      "Redis",
+      "Memcached",
+      "Database",
+      "Array"
+    ],
+    "correct": 2,
+    "explanation": "The database driver only implements the Store interface and cannot maintain a tag index, while Redis, Memcached, and Array do support tags."
+  },
+  {
+    "prompt": "What is the advantage of `withCount('enrollments')` over `$course->enrollments()->count()` in a loop over 20 courses?",
+    "options": [
+      "It loads all rows into memory for an exact count",
+      "It adds one subquery to the existing SQL query instead of one extra query per row",
+      "It automatically caches the result for the next request",
+      "It prevents the relationship from being lazily loaded"
+    ],
+    "correct": 1,
+    "explanation": "withCount adds one subquery to the same SQL query, while count() in a loop of 20 rows generates 20 extra queries."
+  },
+  {
+    "prompt": "Why should you use `scoped()` instead of `singleton()` in Octane for services that need to be fresh per request?",
+    "options": [
+      "Because Octane completely forbids singletons",
+      "Because Octane keeps the application in memory between requests, causing singleton state from a previous request to persist",
+      "Because scoped() is always faster than singleton()",
+      "Because singleton() only works in a production environment"
+    ],
+    "correct": 1,
+    "explanation": "Octane keeps the application in memory between requests, so a singleton property retains data from a previous request, while scoped() creates a new instance per request."
+  }
+]

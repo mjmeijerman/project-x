@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat voegt PHPStan level 8 toe ten opzichte van level 7?",
+    "options": [
+      "Alle methoden moeten een expliciet retourtype hebben",
+      "Null mag niet meer stilzwijgend gebruikt worden; elke nullable retourwaarde moet expliciet afgevangen worden",
+      "Elke array moet een waardetype specificeren in de iterable type",
+      "Elk bestand moet `declare(strict_types=1);` bevatten"
+    ],
+    "correct": 1,
+    "explanation": "Level 8 voegt precies één regel toe boven level 7: null mag niet meer stilzwijgend worden gebruikt, terwijl de andere opties regels zijn van lagere levels of van Pint."
+  },
+  {
+    "prompt": "Wat is de aanbevolen volgorde van checks in CI volgens de les?",
+    "options": [
+      "Tests → PHPStan → Pint",
+      "PHPStan → Pint → Tests",
+      "Pint → PHPStan → Tests",
+      "Pint → Tests → PHPStan"
+    ],
+    "correct": 2,
+    "explanation": "Pint staat eerst omdat formatteringsfouten de goedkoopste check zijn (seconden), dan PHPStan (ook seconden), en tot slot tests (minuten), zodat een verkeerde spatie geen twee minuten testtijd kost."
+  },
+  {
+    "prompt": "Welke generiek-annotatie is correct voor een `MorphTo`-relatie op level 8?",
+    "options": [
+      "/** @return MorphTo<Course, $this> */",
+      "/** @return MorphTo<Model, $this> */",
+      "/** @return MorphTo<mixed, $this> */",
+      "/** @return MorphTo<null, $this> */"
+    ],
+    "correct": 1,
+    "explanation": "Bij MorphTo is het doelmodel op het type-niveau echt onbekend, dus `Model` als eerste parameter is correct en niet vaag, terwijl `Course` een concreet model zou impliceeren en `mixed` of `null` geen geldige typeparameter zijn voor deze relatie."
+  }
+]

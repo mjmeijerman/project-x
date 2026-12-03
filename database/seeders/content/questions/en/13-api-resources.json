@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What does the `php artisan install:api` command do?",
+    "options": [
+      "It replaces routes/web.php with routes/api.php and removes the web middleware.",
+      "It creates routes/api.php, installs Sanctum, and publishes and runs the personal_access_tokens migration.",
+      "It installs a separate API framework with a serializer layer, similar to API Platform.",
+      "It automatically adds the HasApiTokens trait to your User model and generates an initial token."
+    ],
+    "correct": 1,
+    "explanation": "The command sets up the route file, installs Sanctum, and publishes/runs the migration, but it only reminds you to add HasApiTokens yourself; it does not replace web.php, does not install a separate framework, and does not automatically add the trait."
+  },
+  {
+    "prompt": "Why do you use `.withQueryString()` on the paginator in an API controller?",
+    "options": [
+      "To encrypt the query string so that the pagination links are not predictable.",
+      "To include the current filters in the pagination links, so that a client does not lose its filter when clicking through.",
+      "To limit the per_page value to a maximum of 50.",
+      "To compress the JSON response with gzip."
+    ],
+    "correct": 1,
+    "explanation": "Without withQueryString, a client loses its filter as soon as it clicks to the next page, because the pagination links then only contain the page number; it has nothing to do with encryption, per_page limits, or compression."
+  },
+  {
+    "prompt": "Why should you never pass `request()->all()` to `where()` in an API query?",
+    "options": [
+      "Because Laravel 13 marks this as deprecated and throws a BadMethodCallException.",
+      "Because it enables SQL injection and allows unauthorized columns or values in the query.",
+      "Because it corrupts the query strings in the pagination links.",
+      "Because it bypasses Sanctum token verification."
+    ],
+    "correct": 1,
+    "explanation": "request()->all() passes all parameters through, allowing an attacker to inject arbitrary columns or values into the query; it is not a deprecated function and has nothing to do with pagination links or token verification."
+  }
+]

@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Vakproef\Catalog\Domain\Content\ContentFields;
+use Vakproef\Catalog\Domain\Event\ContentTranslationRequested;
 use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
 use Vakproef\Catalog\Domain\Event\CoursePublicationRequested;
+use Vakproef\Catalog\Domain\Event\ExamConfiguredRequested;
 use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
+use Vakproef\Catalog\Domain\Event\QuestionAuthoredRequested;
+use Vakproef\Catalog\Domain\Quiz\SetOwner;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
@@ -48,6 +53,27 @@ final class E2eSeeder extends Seeder
 
     /** @var list<string> */
     public const LESSONS = ['De hulpverleningsketen', 'Reanimatie bij een volwassene'];
+
+    /**
+     * The one question every set in the journey asks, in both locales. The first option is
+     * the right one, so the browser test answers the way a trainee would: by reading labels.
+     *
+     * @var array{prompt: array<string, string>, explanation: array<string, string>, options: list<array<string, string>>}
+     */
+    public const LESSON_QUESTION = [
+        'prompt' => [
+            'nl' => 'Wat doe je eerst bij een slachtoffer?',
+            'en' => 'What do you do first with a casualty?',
+        ],
+        'explanation' => [
+            'nl' => 'Eerst kijk je of de plek veilig is, dan pas help je.',
+            'en' => 'You check that the place is safe first, and only then help.',
+        ],
+        'options' => [
+            ['nl' => 'De plek veilig maken.', 'en' => 'Make the place safe.'],
+            ['nl' => 'Direct beginnen met reanimeren.', 'en' => 'Start compressions straight away.'],
+        ],
+    ];
 
     public function run(EventDispatcher $events): void
     {
@@ -94,11 +120,81 @@ final class E2eSeeder extends Seeder
     {
         $events->dispatch(new CourseCreationRequested(Id::generate(), $now, $courseId, $code, $title));
 
-        foreach (self::LESSONS as $lesson) {
-            $events->dispatch(new LessonAdditionRequested(Id::generate(), $now, $courseId, Id::generate(), $lesson));
+        foreach (['nl', 'en'] as $locale) {
+            $events->dispatch(new ContentTranslationRequested(Id::generate(), $now, $courseId, ContentFields::COURSE, $courseId, 'title', $locale, $title));
+            $events->dispatch(new ContentTranslationRequested(Id::generate(), $now, $courseId, ContentFields::COURSE, $courseId, 'summary', $locale, sprintf('%s — %s', $title, $locale === 'nl' ? 'een korte cursus voor de journey.' : 'a short course for the journey.')));
         }
 
+        foreach (self::LESSONS as $lesson) {
+            $id = Id::generate();
+
+            $events->dispatch(new LessonAdditionRequested(Id::generate(), $now, $courseId, $id, $lesson));
+
+            foreach (['nl', 'en'] as $locale) {
+                $events->dispatch(new ContentTranslationRequested(Id::generate(), $now, $courseId, ContentFields::LESSON, $id, 'title', $locale, $lesson));
+                $events->dispatch(new ContentTranslationRequested(Id::generate(), $now, $courseId, ContentFields::LESSON, $id, 'body', $locale, $locale === 'nl' ? 'Korte uitleg voor de journey.' : 'A short explanation for the journey.'));
+            }
+
+            $this->question($events, $now, $courseId, SetOwner::LESSON, $id, self::LESSON_QUESTION, 'lesson');
+        }
+
+        // The exam asks the same question twice with its own ids, so two answers are
+        // needed to pass and one right answer alone is not enough.
+        foreach ([1, 2] as $number) {
+            $this->question($events, $now, $courseId, SetOwner::COURSE, $courseId, self::LESSON_QUESTION, 'exam '.$number);
+        }
+
+        $events->dispatch(new ExamConfiguredRequested(Id::generate(), $now, $courseId, 70));
+
         $events->dispatch(new CoursePublicationRequested(Id::generate(), $now, $courseId));
+    }
+
+    /**
+     * One question, two options, one of them right: enough for a journey that has to answer
+     * it, and small enough that a wrong answer is visible in the score.
+     *
+     * @param  array{prompt: array<string, string>, explanation: array<string, string>, options: list<array<string, string>>}  $question
+     */
+    private function question(EventDispatcher $events, \DateTimeImmutable $now, Id $courseId, string $ownerType, Id $ownerId, array $question, string $suffix): void
+    {
+        $options = [];
+
+        foreach ($question['options'] as $index => $labels) {
+            $options[] = [
+                'option_id' => self::deterministic(sprintf('e2e-option:%s:%s:%d', $ownerId->toString(), $suffix, $index))->toString(),
+                'label' => $labels,
+                'correct' => $index === 0,
+            ];
+        }
+
+        $events->dispatch(new QuestionAuthoredRequested(
+            Id::generate(),
+            $now,
+            $courseId,
+            $ownerType,
+            $ownerId,
+            self::deterministic(sprintf('e2e-question:%s:%s', $ownerId->toString(), $suffix)),
+            $question['prompt'],
+            $question['explanation'],
+            $options,
+        ));
+    }
+
+    private static function deterministic(string $seed): Id
+    {
+        $hex = substr(sha1(self::class.'|'.$seed), 0, 32);
+        // Version 4 and the RFC 4122 variant, because Id accepts only that shape; the rest
+        // of the id is derived from the seed, so a reseed produces the same ids.
+        $hex[12] = '4';
+        $hex[16] = '8';
+
+        return Id::fromString(vsprintf('%s-%s-%s-%s-%s', [
+            substr($hex, 0, 8),
+            substr($hex, 8, 4),
+            substr($hex, 12, 4),
+            substr($hex, 16, 4),
+            substr($hex, 20, 12),
+        ]));
     }
 
     private function invite(EventDispatcher $events, \DateTimeImmutable $now, int $number, string $name, string $email, ?string $courseId): void

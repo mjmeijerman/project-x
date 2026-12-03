@@ -83,6 +83,7 @@ it('does not offer add-lesson on an archived course, and answers a forced additi
     $admin = anAdmin();
     $courseId = draftCourse($admin);
     addLessonThroughThePanel($admin, $courseId, 'Reanimatie');
+    seedCourseContent($courseId);
 
     $course = CourseRecord::query()->findOrFail($courseId);
 
@@ -136,6 +137,7 @@ it('keeps add-lesson available on a published course, and drops publish', functi
     $admin = anAdmin();
     $courseId = draftCourse($admin);
     addLessonThroughThePanel($admin, $courseId, 'Reanimatie');
+    seedCourseContent($courseId);
 
     $course = CourseRecord::query()->findOrFail($courseId);
 

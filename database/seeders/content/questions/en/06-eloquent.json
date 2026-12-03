@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What is the effect of `Course::query()->with('modules')->get()` compared to `$course->modules` in a loop over 50 courses?",
+    "options": [
+      "Both perform 51 queries, but `with()` is faster because it loads in parallel",
+      "`with()` performs 2 queries (1 for courses, 1 for all modules), while the loop performs 51 queries",
+      "`with()` performs 1 query with a JOIN, while the loop performs 50 queries",
+      "`with()` performs 50 queries, but caches the results in memory"
+    ],
+    "correct": 1,
+    "explanation": "`with()` loads all modules in one additional query (total 2), while lazy loading in a loop executes a separate query per course (1 + 50 = 51); the other options describe behavior that does not match how Eloquent eager loading works."
+  },
+  {
+    "prompt": "What happens with `Course::create($request->all())` when `$fillable` is an empty array?",
+    "options": [
+      "All fields are written because Laravel allows everything by default",
+      "A `MassAssignmentException` is thrown",
+      "The method returns `null` without an error message",
+      "Only the fields that exist in the database are written"
+    ],
+    "correct": 1,
+    "explanation": "An empty `$fillable` whitelist means no field can be written, causing Laravel to throw a `MassAssignmentException`; the other options describe behavior that does not exist in Eloquent's mass-assignment protection."
+  },
+  {
+    "prompt": "What does `Model::preventLazyLoading(true)` do in the `AppServiceProvider`?",
+    "options": [
+      "It automatically replaces all lazy loads with eager loads using `with()`",
+      "It throws a `LazyLoadingViolationException` when a relation is lazy loaded",
+      "It caches all relation queries in Redis to prevent repeated queries",
+      "It limits the number of queries per request to a maximum of 10"
+    ],
+    "correct": 1,
+    "explanation": "`preventLazyLoading(true)` ensures that a lazy load throws a `LazyLoadingViolationException` instead of silently executing an extra query; it does not automatically replace anything, does not cache, and does not set a query limit."
+  }
+]

@@ -62,7 +62,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest e2e mail coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue guard reap
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest e2e mail demo coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue guard reap
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -152,8 +152,13 @@ e2e: ## Run the browser journey in the test stack (Playwright, no host browser n
 	@$(TEST_COMPOSE) --profile relay up -d --no-build --force-recreate relay
 	$(TEST_COMPOSE) --profile e2e run --rm e2e; status=$$?; $(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; $(TEST_COMPOSE) --profile relay stop relay >/dev/null 2>&1 || true; exit $$status
 
+demo: ## Seed the demo Laravel course, its lesson quizzes and its final exam (STACK=dev|test)
+	$(DC) php artisan db:seed --class=DemoCourseSeeder --force
+
 coverage: ## Run the suites once with coverage and enforce the coverage gates
-	@$(TEST_DC_COVERAGE) php artisan test --coverage --coverage-clover=/tmp/clover.xml
+	@# Coverage instruments every line the suites touch, and the arch tests parse the whole
+	@# source tree: the app's 256M is not the ceiling a measured run needs.
+	@$(TEST_DC_COVERAGE) php -d memory_limit=1G ./vendor/bin/pest --coverage --coverage-clover=/tmp/clover.xml
 	@$(TEST_DC_COVERAGE) php scripts/coverage-gate.php /tmp/clover.xml
 
 lint: ## Check code style with Pint
@@ -228,6 +233,8 @@ from-scratch: ## Prove the loop from empty: volumes gone, stack up, demo admin, 
 	@$(COMPOSE) down -v --remove-orphans
 	@$(MAKE) --no-print-directory up
 	@./docker/dev-loop-check.sh "http://localhost:$(APP_PORT)"
+	@echo "from-scratch: the demo course, bilingual, with a quiz per lesson and a final exam"
+	@$(DC) php artisan db:seed --class=DemoCourseSeeder --force
 	@echo "from-scratch: the panel answers and is styled; now the gate, which is the point"
 	@$(MAKE) --no-print-directory ci
 	@echo "from-scratch: and last, the housekeeping that keeps a machine with a worktree per change usable"

@@ -33,6 +33,8 @@ it('enrols a learner in the curriculum Catalog published', function (): void {
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Two rescuers'])
         ->assertStatus(201);
 
+    seedCourseContent($courseId);
+
     $this->actingAs($user)
         ->postJson(sprintf('/courses/%s/publish', $courseId))
         ->assertStatus(200);
@@ -107,6 +109,7 @@ it('refuses an enrollment in a course Catalog archived', function (): void {
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Hands only'])
         ->assertStatus(201);
 
+    seedCourseContent($courseId);
     $this->actingAs($user)->postJson(sprintf('/courses/%s/publish', $courseId))->assertStatus(200);
     Artisan::call('catalog:outbox:relay');
 
@@ -135,6 +138,7 @@ it('enrols in a lesson added after publication', function (): void {
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Hands only'])
         ->assertStatus(201);
 
+    seedCourseContent($courseId);
     $this->actingAs($user)->postJson(sprintf('/courses/%s/publish', $courseId))->assertStatus(200);
     Artisan::call('catalog:outbox:relay');
 

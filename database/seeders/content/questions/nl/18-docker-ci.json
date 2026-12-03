@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Waarom staat in de multi-stage Dockerfile `COPY composer.json composer.lock ./` vóór `COPY . .`?",
+    "options": [
+      "Om de uiteindelijke image kleiner te maken door minder bestanden te kopiëren",
+      "Om Docker's layer-cache te benutten: verandert alleen applicatiecode, dan hergebruikt Docker de vendor-laag zonder opnieuw te bouwen",
+      "Om Composer te laten weten welke bestanden het moet installeren in plaats van de hele map",
+      "Om de build sneller te maken door Composer en npm parallel te laten draaien"
+    ],
+    "correct": 1,
+    "explanation": "De cache-truc werkt omdat Docker per layer controleert of de input veranderd is; door de lock-bestanden apart te kopiëren blijft de vendor-laag geldig zolang alleen app-code wijzigt, terwijl de andere opties of onjuist zijn (de imagegrootte wordt bepaald door de stages, niet de volgorde van COPY) of ongerelateerd (parallelisme en Composer-argumenten hebben hier niets mee te maken)."
+  },
+  {
+    "prompt": "Waarom is `opcache.validate_timestamps=0` geschikt voor productie maar een val in development?",
+    "options": [
+      "In productie is PHP-FPM sneller, dus de opcache is overbodig en de instelling schakelt hem uit",
+      "In productie wil je geen stat-calls per request, maar in development blijft de oude versie van een gewijzigd bestand draaien tot je php-fpm herstart",
+      "In productie draait nginx vóór PHP, dus de opcache heeft geen effect en de instelling is puur cosmetisch",
+      "In development is de opcache-extensie niet geïnstalleerd, dus de instelling wordt genegeerd en veroorzaakt geen problemen"
+    ],
+    "correct": 1,
+    "explanation": "Met `validate_timestamps=0` kijkt PHP nooit of een bestand is gewijzigd, wat in productie de gewenste prestatiewinst geeft (geen stat-calls), maar in development betekent dat je code-wijzigingen pas zichtbaar zijn na een php-fpm-herstart; de andere opties zijn onjuist omdat de opcache in productie juist wél actief is, nginx de opcache niet beïnvloedt, en de extensie in beide omgevingen geïnstalleerd is."
+  },
+  {
+    "prompt": "Waarom draait de CI-pipeline Pint, dan PHPStan, dan Pest — in die volgorde?",
+    "options": [
+      "Omdat Pint de goedkoopste gate is (stijlfouten), PHPStan de duurste statische check is, en Pest het langzaamst draait — zo krijg je zo snel mogelijk feedback op de meest voorkomende fouten",
+      "Omdat PHPStan technisch afhangt van Pint's output en Pest weer afhangt van PHPStan's output",
+      "Omdat de GitHub Actions-syntax vereist dat lichte commando's vóór zware commando's staan",
+      "Omdat Pint de enige gate is die `--test` nodig heeft en de andere twee die vlag niet herkennen"
+    ],
+    "correct": 0,
+    "explanation": "De volgorde is gebaseerd op kost en snelheid: stijl is de goedkoopste fout, een typefout kost meer uitleg, en tests zijn het langzaamst — de volgorde bepaalt hoe snel je feedback krijgt, niet of de pipeline werkt; de andere opties zijn onjuist omdat er geen technische afhankelijkheid tussen de gates is, GitHub Actions geen volgorde-eis heeft, en `--test` een Pint-specifieke vlag is die de andere tools niet relevant maakt."
+  }
+]

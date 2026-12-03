@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat gebeurt er automatisch wanneer je een Eloquent-model typehint in een controller-methode (bijv. Course $course) en het bijbehorende record niet bestaat?",
+    "options": [
+      "Laravel gooit een RuntimeException die je zelf moet vangen",
+      "Laravel geeft automatisch een 404-respons terug",
+      "De methode ontvangt null en je moet zelf if (null === $course) controleren",
+      "Laravel geeft een 500-foutmelding met een stacktrace"
+    ],
+    "correct": 1,
+    "explanation": "Route-model binding levert automatisch een 404 op als het record ontbreekt, in tegenstelling tot Symfony waar je zelf null moet controleren; de andere opties beschrijven gedrag dat niet voorkomt bij impliciete model binding."
+  },
+  {
+    "prompt": "Waarom mag je in een productieproject geen closures gebruiken in routes/web.php?",
+    "options": [
+      "Closures zijn structureel langzamer dan controller-methoden bij het routeren",
+      "Laravel kan closures niet serialiseren, waardoor php artisan route:cache faalt",
+      "Closures worden sinds Laravel 11 niet meer ondersteund in routetabellen",
+      "Closures geven altijd een 405-fout wanneer de verkeerde HTTP-methode wordt gebruikt"
+    ],
+    "correct": 1,
+    "explanation": "Laravel kan closures niet serialiseren en weigert daardoor de route-cache te bouwen, waardoor een CI-build die route:cache controleert stukgaat; de andere opties zijn onjuist omdat closures wél functioneren, wél ondersteund worden en niets te maken hebben met 405-fouten."
+  },
+  {
+    "prompt": "Wat levert Route::resource('cursussen', CourseController::class) op?",
+    "options": [
+      "Drie routes: index, show en destroy",
+      "Zeven routes met de juiste HTTP-methods, waaronder create en edit",
+      "Zeven routes, maar zonder create en edit (alleen API-methods)",
+      "Vijf routes: index, store, show, update en destroy"
+    ],
+    "correct": 1,
+    "explanation": "Route::resource genereert zeven routes (index, create, store, show, edit, update, destroy) met de juiste HTTP-methods, terwijl Route::apiResource() juist de create- en edit-routes welaat; de andere opties noemen het verkeerde aantal of de verkeerde set routes."
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Sinds Laravel 11 wordt de configuratie van middleware, routing en exception handling centraal beheerd in `bootstrap/app.php`. Welk bestand heeft dit grotendeels vervangen?",
+    "options": [
+      "app/Providers/AppServiceProvider.php",
+      "app/Http/Kernel.php",
+      "config/app.php",
+      "app/Http/Controllers/Controller.php"
+    ],
+    "correct": 1,
+    "explanation": "Laravel 11 heeft `app/Http/Kernel.php` (en `app/Console/Kernel.php`) geschrapt en de arrays voor middleware, routing en aliases verplaatst naar `bootstrap/app.php`; de andere bestanden hadden nooit de rol van centrale middleware- en routingconfiguratie."
+  },
+  {
+    "prompt": "Wat is het fundamentele verschil tussen Laravel's service container en Symfony's container?",
+    "options": [
+      "Laravel compileert de container weg, Symfony lost classes lazy op via reflectie",
+      "Laravel lost classes lazy op via reflectie, Symfony compileert de container",
+      "Beide frameworks compileren de container weg bij de build",
+      "Laravel gebruikt een eventdispatcher voor resolutie, Symfony gebruikt een middleware-pipeline"
+    ],
+    "correct": 1,
+    "explanation": "Laravel lost een class op het moment dat je hem vraagt met reflectie en onthoudt het resultaat als singleton, terwijl Symfony's ContainerBuilder de container compileert; de andere opties verwisselen of verdraaien de resolutiemechanismen van beide frameworks."
+  },
+  {
+    "prompt": "Hoe behandelt Laravel exceptions anders dan Symfony?",
+    "options": [
+      "Laravel gebruikt een `kernel.exception`-event met meerdere listeners, net als Symfony",
+      "Laravel gebruikt één Handler die je configureert via `withExceptions()`, Symfony gebruikt een `kernel.exception`-event met losse listeners",
+      "Laravel heeft geen ingebouwde exception handling en laat alles aan de browser over",
+      "Symfony gebruikt een middleware-pipeline voor exceptions, Laravel gebruikt events"
+    ],
+    "correct": 1,
+    "explanation": "Laravel heeft één `Illuminate\\Foundation\\Exceptions\\Handler` die je in `bootstrap/app.php` met `withExceptions()` configureert, terwijl Symfony een `kernel.exception`-event met losse listeners gebruikt; de andere opties verwisselen of ontkennen de mechanismen van beide frameworks."
+  }
+]

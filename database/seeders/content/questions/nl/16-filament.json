@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat gebeurt er als je de `FilamentUser`-interface vergeten te implementeren op je `User`-model?",
+    "options": [
+      "Filament geeft een 403-foutmelding in de log en blokkeert toegang.",
+      "Elke ingelogde gebruiker kan het admin-panel openen, zonder dat je een foutmelding krijgt.",
+      "Het panel laadt niet en je ziet een wit scherm.",
+      "Filament genereert automatisch een `canAccessPanel()`-methode met een `true`-return."
+    ],
+    "correct": 1,
+    "explanation": "De les benadrukt dat het vergeten van de interface een *stille* fout is: standaard mag elke ingelogde gebruiker het panel in, terwijl een 403 pas optreedt als je de interface wél implementeert maar de methode mist."
+  },
+  {
+    "prompt": "Wat is het doel van `discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')` in de PanelProvider?",
+    "options": [
+      "Het genereert automatisch de database-migraties voor alle resources in die map.",
+      "Het scant de map zodat je een resource toevoegt door simpelweg een bestand aan te maken, zonder handmatige registratie.",
+      "Het compileert de Livewire-componenten van de resources naar een statische cache.",
+      "Het koppelt elke resource aan de bijbehorende policy en middleware."
+    ],
+    "correct": 1,
+    "explanation": "De les legt uit dat `discoverResources()` de map scant, waardoor je nooit een resource hoeft te registreren: een resource toevoegen is een bestand toevoegen, terwijl de andere opties functies zijn die Filament elders (of niet) uitvoert."
+  },
+  {
+    "prompt": "Wat doen `searchable()` en `sortable()` op een `TextColumn` daadwerkelijk onder de motorkap?",
+    "options": [
+      "Ze zijn puur cosmetisch en bepalen alleen of een icoon in de tabelkop verschijnt.",
+      "Ze voegen een `where like`- en een `order by`-clausule toe aan de onderliggende query, waardoor een ontbrekende index bij 100.000 rijen het panel traag maakt.",
+      "Ze genereren een aparte Livewire-component die de filterlogica client-side in JavaScript afhandelt.",
+      "Ze creëren een aparte database-tabel met de zoektermen voor snellere lookup."
+    ],
+    "correct": 1,
+    "explanation": "De les stelt expliciet dat `searchable()` en `sortable()` niet cosmetisch zijn maar een `where like` en `order by` op de query zetten, en waarschuwt dat zonder index het panel traag wordt bij grote datasets."
+  }
+]

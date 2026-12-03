@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What happens in a Laravel middleware if you don't call `$next($request)`?",
+    "options": [
+      "The request is automatically passed to the next middleware in the chain.",
+      "The request stops and the controller is never reached.",
+      "Laravel automatically throws a 500 error.",
+      "The middleware is re-executed until `$next` is called."
+    ],
+    "correct": 1,
+    "explanation": "If you don't call `$next($request)`, the request chain stops and the request never reaches the controller; the other options are incorrect because Laravel does not perform automatic pass-through, does not throw a 500 error, and does not re-execute the middleware."
+  },
+  {
+    "prompt": "What is the main difference between the `web` and `api` middleware groups in Laravel?",
+    "options": [
+      "The `api` group contains session and CSRF middleware, the `web` group does not.",
+      "The `web` group contains session and CSRF, the `api` group contains neither session nor CSRF.",
+      "The `web` group uses only token authentication, the `api` group only session.",
+      "There is no difference; both groups contain exactly the same middleware."
+    ],
+    "correct": 1,
+    "explanation": "The `web` group sets up session and CSRF while the `api` group does not (but does include throttle and SubstituteBindings); the other options swap or deny this fundamental difference."
+  },
+  {
+    "prompt": "Why do you call `$request->session()->regenerate()` after a successful `Auth::attempt()`?",
+    "options": [
+      "To refresh the CSRF token so the form can be resubmitted.",
+      "To replace the session ID and thus prevent session fixation.",
+      "To remove user data from the session and store it again.",
+      "To archive the session in the database for audit purposes."
+    ],
+    "correct": 1,
+    "explanation": "`session()->regenerate()` issues a new session ID and discards the old one, so an attacker with a stolen old session ID can no longer proceed; the other options describe other mechanisms (CSRF refresh, data clearing, archiving) that do not apply here."
+  }
+]

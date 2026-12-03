@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\TraineeLoginController;
 use App\Http\Controllers\Learner\LearnerCourseController;
+use App\Http\Controllers\Learner\LearnerExamController;
 use App\Http\Controllers\Learner\MyCertificatesController;
 use App\Http\Controllers\Learner\MyCoursesController;
 use Illuminate\Http\RedirectResponse;
@@ -97,5 +98,15 @@ Route::middleware('auth:trainee')->group(function (): void {
         ->whereUuid('course')
         ->whereUuid('lesson')
         ->name('learner.lessons.complete');
+    Route::post('/mijn-cursussen/{course}/lessen/{lesson}/quiz', [LearnerCourseController::class, 'attemptLessonQuiz'])
+        ->whereUuid('course')
+        ->whereUuid('lesson')
+        ->name('learner.lessons.quiz');
+    Route::get('/mijn-cursussen/{course}/examen', [LearnerExamController::class, 'show'])
+        ->whereUuid('course')
+        ->name('learner.exam.show');
+    Route::post('/mijn-cursussen/{course}/examen', [LearnerExamController::class, 'attempt'])
+        ->whereUuid('course')
+        ->name('learner.exam.attempt');
     Route::get('/mijn-certificaten', [MyCertificatesController::class, 'index'])->name('learner.certificates.index');
 });

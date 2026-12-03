@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What is the main difference between `migrate:fresh` and `migrate:refresh`?",
+    "options": [
+      "migrate:fresh is faster because it doesn't call down(), but it drops the entire database",
+      "migrate:refresh is faster because it doesn't call down()",
+      "Both commands call down(), but fresh does it in a single transaction",
+      "migrate:fresh is only intended for production, refresh for development"
+    ],
+    "correct": 0,
+    "explanation": "migrate:fresh drops all tables without calling down() (faster but dangerous), while migrate:refresh does use the down() methods to roll back; the other options swap the roles or mention a non-existent limitation."
+  },
+  {
+    "prompt": "What does `->constrained()` do on a foreignId column in a Laravel migration?",
+    "options": [
+      "It only creates an index on the column without a database constraint",
+      "It derives the table name from the column name (participant_id → participants) and the column (id)",
+      "It automatically adds cascadeOnDelete to every foreign key",
+      "It validates that the related table already exists before creating the column"
+    ],
+    "correct": 1,
+    "explanation": "->constrained() automatically derives the table name from the column name (participant_id → participants) and the column (id), while cascadeOnDelete must be specified separately and no extra validation or index-only behavior occurs."
+  },
+  {
+    "prompt": "What is the distinction between seeders and factories in Laravel?",
+    "options": [
+      "Seeders create random data for tests, factories populate reference data",
+      "Seeders populate reference data such as roles and categories, factories create random data for tests and demos",
+      "Seeders and factories are functionally identical, only the filename differs",
+      "Factories are exclusively intended for production, seeders only for development"
+    ],
+    "correct": 1,
+    "explanation": "Seeders populate fixed reference data (roles, categories, demo courses) while factories use Faker to generate random data for tests and demos; option a swaps the roles and options c and d describe non-existent limitations."
+  }
+]

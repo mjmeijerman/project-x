@@ -7,25 +7,43 @@ namespace Vakproef\Enrollment\Domain;
 use Vakproef\Enrollment\Domain\Event\EnrollmentCompleted;
 use Vakproef\Enrollment\Domain\Event\LearnerEnrolled;
 use Vakproef\Enrollment\Domain\Event\LessonCompleted;
+use Vakproef\Enrollment\Domain\Event\QuizAttempted;
+use Vakproef\Enrollment\Domain\Exception\AttemptTooSoon;
 use Vakproef\Enrollment\Domain\Exception\EnrollmentNotActive;
+use Vakproef\Enrollment\Domain\Exception\ExamNotYetAvailable;
 use Vakproef\Enrollment\Domain\Exception\LessonAlreadyCompleted;
 use Vakproef\Enrollment\Domain\Exception\LessonNotInCurriculum;
 use Vakproef\Enrollment\Domain\Exception\PrerequisitesNotMet;
+use Vakproef\Enrollment\Domain\Quiz\Attempt;
 use Vakproef\Shared\Domain\Event\DomainEvent;
 use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Quiz\Score;
 
 /**
  * One learner following one course.
  *
  * The aggregate owns its rules: no lesson in a cancelled enrollment, no lesson
  * twice, no lesson before its prerequisites, and completing the last lesson is
- * the fact that completes the enrollment. It records fact events; it never
- * dispatches them, so persistence and publication stay the caller's job.
+ * the fact that completes the enrollment - unless the course ends in an exam, in
+ * which case the last lesson opens the exam and passing it is the fact that
+ * completes the enrollment. It records fact events; it never dispatches them, so
+ * persistence and publication stay the caller's job.
  */
 final class Enrollment
 {
+    /**
+     * How long a trainee waits after a failed exam attempt before trying again.
+     *
+     * A domain constant, not a setting per course: retrying is a pace, not content, and
+     * the same fifteen minutes apply to every course in every instance.
+     */
+    public const RETRY_WAIT_MINUTES = 15;
+
     /** @var list<Progress> */
     private array $progress;
+
+    /** @var list<Attempt> */
+    private array $attempts;
 
     /** @var list<DomainEvent> */
     private array $events = [];
@@ -34,6 +52,7 @@ final class Enrollment
      * @param  list<Id>  $curriculum
      * @param  list<Prerequisite>  $prerequisites
      * @param  list<Progress>  $progress
+     * @param  list<Attempt>  $attempts
      */
     private function __construct(
         private readonly Id $id,
@@ -46,8 +65,10 @@ final class Enrollment
         private EnrollmentStatus $status,
         array $progress,
         private ?CompletionRecord $completion,
+        array $attempts = [],
     ) {
         $this->progress = $progress;
+        $this->attempts = array_values($attempts);
     }
 
     /**
@@ -91,6 +112,7 @@ final class Enrollment
      * @param  list<Id>  $curriculum
      * @param  list<Prerequisite>  $prerequisites
      * @param  list<Progress>  $progress
+     * @param  list<Attempt>  $attempts
      */
     public static function reconstitute(
         Id $id,
@@ -103,11 +125,16 @@ final class Enrollment
         EnrollmentStatus $status,
         array $progress,
         ?CompletionRecord $completion,
+        array $attempts = [],
     ): self {
-        return new self($id, $learnerId, $learnerName, $courseId, $curriculum, $prerequisites, $enrolledAt, $status, $progress, $completion);
+        return new self($id, $learnerId, $learnerName, $courseId, $curriculum, $prerequisites, $enrolledAt, $status, $progress, $completion, $attempts);
     }
 
-    public function completeLesson(Id $lessonId, \DateTimeImmutable $completedAt): void
+    /**
+     * @param  bool  $finalExamAwaits  true when the course has a final exam: the last lesson
+     *                                 then opens the exam instead of finishing the course
+     */
+    public function completeLesson(Id $lessonId, \DateTimeImmutable $completedAt, bool $finalExamAwaits = false): void
     {
         if (! $this->status->isActive()) {
             throw EnrollmentNotActive::for($this->id, $this->status);
@@ -130,18 +157,110 @@ final class Enrollment
         $this->progress[] = new Progress($this->id, $lessonId, $completedAt);
         $this->record(new LessonCompleted(Id::generate(), $completedAt, $this->id, $lessonId));
 
-        if (count($this->progress) === count($this->curriculum)) {
-            $this->status = EnrollmentStatus::Completed;
-            $this->completion = new CompletionRecord($this->id, $completedAt, count($this->curriculum));
-            $this->record(new EnrollmentCompleted(
-                Id::generate(),
-                $completedAt,
-                $this->id,
-                $this->learnerId,
-                $this->courseId,
-                $this->learnerName->toString(),
-            ));
+        if (! $this->hasCompletedEveryLesson() || $finalExamAwaits) {
+            return;
         }
+
+        $this->finish($completedAt);
+    }
+
+    /**
+     * Records one submission of a lesson quiz or of the final exam.
+     *
+     * A lesson quiz is formative: it completes the lesson whatever the score. The exam is
+     * the opposite - only a score at or above the course's pass mark completes the course,
+     * and a failed attempt opens a pause before the next one.
+     */
+    public function recordAttempt(Attempt $attempt, \DateTimeImmutable $at): void
+    {
+        if (! $this->status->isActive()) {
+            throw EnrollmentNotActive::for($this->id, $this->status);
+        }
+
+        if ($attempt->isExam()) {
+            if (! $this->hasCompletedEveryLesson()) {
+                throw ExamNotYetAvailable::for($this->id, count($this->progress), count($this->curriculum));
+            }
+
+            $retryAt = $this->retryAt($at);
+
+            if ($retryAt !== null && $retryAt > $at) {
+                throw AttemptTooSoon::until($retryAt);
+            }
+        }
+
+        $this->attempts[] = $attempt;
+
+        $this->record(new QuizAttempted(
+            Id::generate(),
+            $at,
+            $this->id,
+            $attempt->ownerType(),
+            $attempt->ownerId(),
+            $attempt->score()->basisPoints(),
+            $attempt->passed(),
+        ));
+
+        if ($attempt->isExam() && $attempt->passed()) {
+            $this->finish($at);
+        }
+    }
+
+    /**
+     * The best exam score so far, which is the one the trainee's page and the admin's
+     * dashboard both show: a retry can lower an attempt, never the record.
+     */
+    public function bestExamScore(): ?Score
+    {
+        $best = null;
+
+        foreach ($this->attempts as $attempt) {
+            if (! $attempt->isExam()) {
+                continue;
+            }
+
+            if ($best === null || $attempt->score()->basisPoints() > $best->basisPoints()) {
+                $best = $attempt->score();
+            }
+        }
+
+        return $best;
+    }
+
+    public function hasPassedExam(): bool
+    {
+        foreach ($this->attempts as $attempt) {
+            if ($attempt->isExam() && $attempt->passed()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function hasCompletedEveryLesson(): bool
+    {
+        return count($this->progress) === count($this->curriculum);
+    }
+
+    /**
+     * When the next exam attempt opens, or null when nothing is waiting.
+     */
+    public function retryAt(\DateTimeImmutable $now): ?\DateTimeImmutable
+    {
+        $lastFailedExam = null;
+
+        foreach ($this->attempts as $attempt) {
+            if ($attempt->isExam() && ! $attempt->passed()) {
+                $lastFailedExam = $attempt;
+            }
+        }
+
+        if ($lastFailedExam === null) {
+            return null;
+        }
+
+        return $lastFailedExam->recordedAt()->modify(sprintf('+%d minutes', self::RETRY_WAIT_MINUTES));
     }
 
     public function cancel(): void
@@ -218,6 +337,14 @@ final class Enrollment
     }
 
     /**
+     * @return list<Attempt>
+     */
+    public function attempts(): array
+    {
+        return $this->attempts;
+    }
+
+    /**
      * @return list<Id>
      */
     public function completedLessonIds(): array
@@ -247,6 +374,20 @@ final class Enrollment
     private function record(DomainEvent $event): void
     {
         $this->events[] = $event;
+    }
+
+    private function finish(\DateTimeImmutable $at): void
+    {
+        $this->status = EnrollmentStatus::Completed;
+        $this->completion = new CompletionRecord($this->id, $at, count($this->curriculum));
+        $this->record(new EnrollmentCompleted(
+            Id::generate(),
+            $at,
+            $this->id,
+            $this->learnerId,
+            $this->courseId,
+            $this->learnerName->toString(),
+        ));
     }
 
     private function teaches(Id $lessonId): bool

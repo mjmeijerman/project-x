@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wanneer is een single-action controller (met __invoke) de voorkeur te geven boven een resource-controller?",
+    "options": [
+      "Altijd, omdat resource-controllers verouderd zijn in Laravel 11+",
+      "Wanneer de actie iets anders doet dan CRUD op één entiteit, zoals een CSV-export of een publicatie-actie",
+      "Alleen wanneer de controller geen middleware nodig heeft",
+      "Wanneer je meer dan drie dependencies in de constructor injecteert"
+    ],
+    "correct": 1,
+    "explanation": "Een single-action controller is beter leesbaar en te routeren wanneer de actie geen standaard CRUD-operatie is, terwijl resource-controllers juist bedoeld zijn voor de zeven standaardacties op één entiteit; de andere opties beschrijven geen geldig criterium uit de les."
+  },
+  {
+    "prompt": "Wat is het voordeel van de HasMiddleware-trait (Laravel 11+) ten opzichte van $this->middleware() in de constructor?",
+    "options": [
+      "Het maakt de middleware automatisch cached, waardoor requests sneller verlopen",
+      "De middleware-definitie is statisch en dus testbaar zonder de controller te instantiëren",
+      "Het vervangt de need voor een Controller-baseclass volledig",
+      "Het laat toe om middleware per request dynamisch te wijzigen via de route"
+    ],
+    "correct": 1,
+    "explanation": "De HasMiddleware-trait definieert middleware via een statische methode, waardoor je de controller niet hoeft te instantiëren om de middleware te testen, terwijl $this->middleware() een geïnstancieerde controller vereist; de andere opties beschrijven geen eigenschap die in de les wordt genoemd."
+  },
+  {
+    "prompt": "Waarom moet je na een geslaagde store()-actie een RedirectResponse teruggeven in plaats van een View?",
+    "options": [
+      "Omdat Laravel een View na een POST-request automatisch omzet in een 405-fout",
+      "Omdat de gebruiker anders bij het verversen van de pagina de POST opnieuw verstuurt en dubbele records krijgt",
+      "Omdat een View na een POST-request geen flash-messages kan bevatten",
+      "Omdat de router een View na een POST-request als JSON interpreteert"
+    ],
+    "correct": 1,
+    "explanation": "Het POST-redirect-GET-patroon voorkomt dat de gebruiker bij het verversen de POST opnieuw verstuurt en daardoor dubbele records aanmaakt, terwijl de andere opties geen geldig Laravel-gedrag beschrijven."
+  }
+]

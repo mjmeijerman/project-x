@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat betekent het als `Gate::before()` `null` teruggeeft?",
+    "options": [
+      "De gebruiker wordt geweigerd met een 403-fout",
+      "De gebruiker wordt onvoorwaardelijk toegelaten zonder verdere checks",
+      "Er is geen mening; de policy wordt alsnog uitgevoerd",
+      "De gate wordt ongedaan gemaakt en de route wordt verwijderd"
+    ],
+    "correct": 2,
+    "explanation": "`null` betekent expliciet 'geen mening, ga verder met de policy', terwijl `true` de policy overslaat en `false` de gebruiker juist blokkeert — de valkuil die de les benadrukt."
+  },
+  {
+    "prompt": "Waarom mag `public function create(User $user, Course $course)` niet in een policy staan?",
+    "options": [
+      "Omdat `create` een statische methode moet zijn in Laravel",
+      "Omdat `create` geen model-argument accepteert; er is nog geen rij om over te beslissen",
+      "Omdat `Course` in `create` vervangen moet worden door `Course::class`",
+      "Omdat Laravel `create` automatisch mapt naar `viewAny`"
+    ],
+    "correct": 1,
+    "explanation": "`viewAny` en `create` krijgen alleen de user omdat er nog geen rij is om over te beslissen; een extra model-argument levert een `ArgumentCountError` op zodra je `$this->authorize('create', Course::class)` aanroept."
+  },
+  {
+    "prompt": "Wat is het belangrijkste verschil tussen `$this->authorize('update', $course)` en `$user->can('update', $course)`?",
+    "options": [
+      "`authorize()` werkt alleen in Blade, `can()` alleen in controllers",
+      "`authorize()` gooit een `AuthorizationException` (403) bij weigering; `can()` geeft simpelweg `false` terug",
+      "`authorize()` controleert alleen gates, `can()` alleen policies",
+      "`authorize()` vereist een database-query, `can()` niet"
+    ],
+    "correct": 1,
+    "explanation": "`authorize()` gooit een `AuthorizationException` (403) bij weigering, terwijl `can()` en `cannot()` puur een boolean teruggeven zonder exception — de les benadrukt dat je `authorize()` gebruikt wanneer je direct wilt stoppen."
+  }
+]

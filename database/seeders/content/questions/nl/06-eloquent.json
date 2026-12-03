@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat is het effect van `Course::query()->with('modules')->get()` vergeleken met `$course->modules` in een loop over 50 cursussen?",
+    "options": [
+      "Beide doen 51 queries, maar `with()` is sneller omdat het parallel laadt",
+      "`with()` doet 2 queries (1 voor cursussen, 1 voor alle modules), terwijl de loop 51 queries doet",
+      "`with()` doet 1 query met een JOIN, terwijl de loop 50 queries doet",
+      "`with()` doet 50 queries, maar cache de resultaten in het geheugen"
+    ],
+    "correct": 1,
+    "explanation": "`with()` laadt alle modules in één extra query (totaal 2), terwijl lazy loading in een loop per cursus een aparte query uitvoert (1 + 50 = 51); de andere opties beschrijven gedrag dat niet overeenkomt met hoe Eloquent eager loading werkt."
+  },
+  {
+    "prompt": "Wat gebeurt er bij `Course::create($request->all())` als `$fillable` een lege array is?",
+    "options": [
+      "Alle velden worden geschreven omdat Laravel standaard alles toestaat",
+      "Er wordt een `MassAssignmentException` gegooid",
+      "De methode retourneert `null` zonder foutmelding",
+      "Alleen de velden die in de database bestaan worden geschreven"
+    ],
+    "correct": 1,
+    "explanation": "Een lege `$fillable`-whitelist betekent dat geen enkel veld mag worden geschreven, waardoor Laravel een `MassAssignmentException` gooit; de andere opties beschrijven gedrag dat niet bestaat in de mass-assignment-beveiliging van Eloquent."
+  },
+  {
+    "prompt": "Wat doet `Model::preventLazyLoading(true)` in de `AppServiceProvider`?",
+    "options": [
+      "Het vervangt alle lazy loads automatisch door eager loads met `with()`",
+      "Het gooit een `LazyLoadingViolationException` wanneer een relatie lazy wordt geladen",
+      "Het cache alle relatie-queries in Redis om herhaalde queries te voorkomen",
+      "Het beperkt het aantal queries per request tot maximaal 10"
+    ],
+    "correct": 1,
+    "explanation": "`preventLazyLoading(true)` zorgt ervoor dat een lazy load een `LazyLoadingViolationException` gooit in plaats van stilletjes een extra query uit te voeren; het vervangt niets automatisch, cache niet, en stelt geen query-limiet in."
+  }
+]

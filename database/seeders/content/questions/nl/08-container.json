@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat is het belangrijkste onderscheid tussen `register()` en `boot()` in een service provider?",
+    "options": [
+      "`register()` registreert routes en views, `boot()` maakt bindings",
+      "`register()` draait vóór alle andere providers en is bedoeld voor bindings; `boot()` draait daarna en is bedoeld voor routes, observers en het resolven van services",
+      "`register()` wordt alleen aangeroepen bij HTTP-requests, `boot()` ook bij console-commands",
+      "`register()` is optioneel, `boot()` is verplicht in elke provider"
+    ],
+    "correct": 1,
+    "explanation": "register() draait vóór alle andere providers en is uitsluitend bedoeld voor bindings (je mag hier geen services resolven), terwijl boot() daarna draait en geschikt is voor routes, observers en het opvragen van services; de andere opties verwissen de volgorde, de scope of de verplichting van de methods."
+  },
+  {
+    "prompt": "Wat is het functionele verschil tussen `$this->app->bind()` en `$this->app->singleton()`?",
+    "options": [
+      "`bind()` werkt alleen met interfaces, `singleton()` alleen met concrete classes",
+      "`bind()` creëert elke keer een nieuwe instantie, `singleton()` onthoudt één instantie per applicatie (per request onder PHP-FPM)",
+      "`bind()` is alleen beschikbaar in `boot()`, `singleton()` alleen in `register()`",
+      "Er is geen functioneel verschil; ze zijn synoniemen"
+    ],
+    "correct": 1,
+    "explanation": "bind() maakt bij elke opvraag een nieuwe instantie aan, terwijl singleton() één instantie per applicatie (per request onder PHP-FPM) onthoudt en hergebruikt; de andere opties verwarren de toepassing, de beschikbaarheid per methode of ontkennen het verschil."
+  },
+  {
+    "prompt": "Hoe werkt een Laravel facade intern?",
+    "options": [
+      "Een facade is een statische class die direct de methoden van de onderliggende service aanroept zonder de container",
+      "Een facade gebruikt `__callStatic` om de aanroep via de container door te geven naar het object dat op de sleutel uit `getFacadeAccessor()` staat",
+      "Een facade compileert bij het opstarten van de applicatie een proxy-class die de service direct instantieert",
+      "Een facade is een alias voor een service provider en registreert automatisch alle bindings"
+    ],
+    "correct": 1,
+    "explanation": "Een facade is een proxy die via `__callStatic` de aanroep doorgeeft naar het object in de container dat op de sleutel uit `getFacadeAccessor()` staat, waardoor je in tests een fake kunt injecteren; de andere opties negeren de rol van de container, verwarren facades met compilatie of met providers."
+  }
+]

@@ -103,11 +103,33 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
   await page.getByRole('link', { name: 'EHBO voor de praktijk', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'EHBO voor de praktijk' })).toBeVisible();
 
+  // A lesson ends in its own quiz, and answering it is what completes the lesson: there is
+  // no "mark as done" to click past the questions. The right answer is the first option.
   for (const lesson of ['De hulpverleningsketen', 'Reanimatie bij een volwassene']) {
-    const row = page.locator('li', { hasText: lesson });
-    await row.getByRole('button').click();
-    await expect(row).toContainText('Gedaan');
+    const row = page.locator('section.lesson', { hasText: lesson });
+
+    await row.getByLabel('De plek veilig maken.').check();
+    await row.getByRole('button', { name: 'Antwoorden controleren' }).click();
+
+    const answered = page.locator('section.lesson', { hasText: lesson });
+
+    await expect(answered).toContainText('goed');
+    await expect(answered).toContainText('Gedaan');
   }
+
+  // The certificate waits for the final exam, so the journey has to pass it: the exam asks
+  // the same question twice, and a pass is a score at or above the course's pass mark.
+  await page.getByRole('link', { name: 'Eindtoets maken' }).click();
+  await expect(page.getByRole('heading', { name: /Eindtoets$/ })).toBeVisible();
+
+  const questions = page.locator('fieldset.question');
+
+  for (let index = 0; index < (await questions.count()); index++) {
+    await questions.nth(index).getByLabel('De plek veilig maken.').check();
+  }
+
+  await page.getByRole('button', { name: 'Antwoorden controleren' }).click();
+  await expect(page.locator('p.alert', { hasText: 'Gehaald' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Mijn certificaten' }).click();
 

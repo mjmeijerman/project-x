@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Why do you use `@json($enrollments)` instead of `{{ json_encode($enrollments) }}` when passing data to a Vue island?",
+    "options": [
+      "Because `@json` minifies the JSON so the payload is smaller",
+      "Because `@json` applies `htmlspecialchars` with `JSON_HEX_APOS`, so apostrophes in the data don't break the HTML attribute",
+      "Because `@json` is the only directive allowed to place JSON in a data attribute",
+      "Because `@json` automatically generates the TypeScript types for the client"
+    ],
+    "correct": 1,
+    "explanation": "`@json` escapes the output for HTML attributes via `htmlspecialchars` with `JSON_HEX_APOS`, while `{{ json_encode(...) }}` does not, and an apostrophe in a name could break the attribute; the other options describe features that `@json` does not have."
+  },
+  {
+    "prompt": "What does the `@vite` directive do in a Blade template?",
+    "options": [
+      "It compiles the CSS and JS at the moment the page is rendered",
+      "It reads `public/build/manifest.json` and outputs the correct `<script>` and `<link>` tags with the hashed paths",
+      "It starts the Vite dev server on port 5173 and injects HMR into the page",
+      "It mounts the Vue component directly on the element where the directive is placed"
+    ],
+    "correct": 1,
+    "explanation": "`@vite` reads the manifest and generates the correct tags with hashed paths (or in dev, the Vite server URL); it does not compile anything itself, does not start a server, and does not mount a component — those are tasks of Vite, the dev server, and `createApp` respectively."
+  },
+  {
+    "prompt": "Why do you extract state and derived values from the Vue component into a composable like `useEnrollments`?",
+    "options": [
+      "Because TypeScript requires that all logic be in a separate function",
+      "Because you can test the logic with Vitest without having to set up a DOM",
+      "Because otherwise the component cannot communicate with the PHP server",
+      "Because otherwise Vue cannot apply reactivity to computed properties"
+    ],
+    "correct": 1,
+    "explanation": "A composable is a plain function with `ref`s that you can test with Vitest without a DOM, just like a service in your domain layer; TypeScript does not require this, server communication goes through Blade/JSON, and Vue reactivity also works within the component itself."
+  }
+]
