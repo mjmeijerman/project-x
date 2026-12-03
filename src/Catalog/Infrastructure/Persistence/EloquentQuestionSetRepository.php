@@ -52,42 +52,33 @@ final readonly class EloquentQuestionSetRepository implements QuestionSetReposit
 
         $setId = $set->id()->toString();
 
-        $keptQuestions = [];
-        $keptOptions = [];
-
-        foreach ($set->questions() as $question) {
-            $keptQuestions[] = $question->id()->toString();
-
-            QuestionRecord::query()->updateOrCreate(
-                ['id' => $question->id()->toString()],
-                [
-                    'set_id' => $setId,
-                    'position' => $question->position(),
-                    'correct_option_id' => $question->correctOptionId()->toString(),
-                ],
-            );
-
-            foreach ($question->options() as $option) {
-                $keptOptions[] = $option->id()->toString();
-
-                QuestionOptionRecord::query()->updateOrCreate(
-                    ['id' => $option->id()->toString()],
-                    [
-                        'question_id' => $question->id()->toString(),
-                        'position' => $option->position(),
-                    ],
-                );
-            }
-        }
-
-        $storedQuestions = QuestionRecord::query()->where('set_id', $setId)->pluck('id')->all();
-
+        // The child rows are replaced, not edited in place: (set_id, position) and
+        // (question_id, position) are unique, so moving a question to the position its
+        // neighbour still holds would collide with that neighbour. The ids are kept, so
+        // the text of a question and of an option survives the renumbering.
         QuestionOptionRecord::query()
-            ->whereIn('question_id', $storedQuestions)
-            ->whereNotIn('id', $keptOptions === [] ? [''] : $keptOptions)
+            ->whereIn('question_id', QuestionRecord::query()->where('set_id', $setId)->pluck('id')->all())
             ->delete();
 
-        QuestionRecord::query()->where('set_id', $setId)->whereNotIn('id', $keptQuestions === [] ? [''] : $keptQuestions)->delete();
+        QuestionRecord::query()->where('set_id', $setId)->delete();
+
+        foreach ($set->questions() as $question) {
+
+            QuestionRecord::query()->create([
+                'id' => $question->id()->toString(),
+                'set_id' => $setId,
+                'position' => $question->position(),
+                'correct_option_id' => $question->correctOptionId()->toString(),
+            ]);
+
+            foreach ($question->options() as $option) {
+                QuestionOptionRecord::query()->create([
+                    'id' => $option->id()->toString(),
+                    'question_id' => $question->id()->toString(),
+                    'position' => $option->position(),
+                ]);
+            }
+        }
     }
 
     public function forCourse(Id $courseId): array

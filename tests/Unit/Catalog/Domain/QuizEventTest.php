@@ -9,6 +9,7 @@ use Vakproef\Catalog\Domain\Event\ExamConfiguredRequested;
 use Vakproef\Catalog\Domain\Event\LessonDetailed;
 use Vakproef\Catalog\Domain\Event\LessonDetailRequested;
 use Vakproef\Catalog\Domain\Event\QuestionAuthoredRequested;
+use Vakproef\Catalog\Domain\Event\QuestionRemovalRequested;
 use Vakproef\Catalog\Domain\Event\QuestionSetChanged;
 use Vakproef\Catalog\Domain\Event\QuestionSetPayload;
 use Vakproef\Catalog\Domain\Event\QuestionsReorderedRequested;
@@ -159,6 +160,32 @@ it('describes a reorder and an exam pass mark as intents', function (): void {
         ->and($exam->payload())->toBe([
             'course_id' => uuid(1)->toString(),
             'pass_mark' => 70,
+            'occurred_at' => '2026-01-01T09:00:00+00:00',
+        ]);
+});
+
+it('names the question to take out as an intent of its own', function (): void {
+    $removal = new QuestionRemovalRequested(
+        uuid(92),
+        at('2026-01-01 09:00:00'),
+        uuid(1),
+        SetOwner::LESSON,
+        uuid(10),
+        uuid(5),
+    );
+
+    expect($removal->eventName())->toBe('catalog.question_removal_requested')
+        ->and($removal->eventId()->equals(uuid(92)))->toBeTrue()
+        ->and($removal->occurredAt())->toEqual(at('2026-01-01 09:00:00'))
+        ->and($removal->courseId()->equals(uuid(1)))->toBeTrue()
+        ->and($removal->ownerType())->toBe('lesson')
+        ->and($removal->ownerId()->equals(uuid(10)))->toBeTrue()
+        ->and($removal->questionId()->equals(uuid(5)))->toBeTrue()
+        ->and($removal->payload())->toBe([
+            'course_id' => uuid(1)->toString(),
+            'owner_type' => 'lesson',
+            'owner_id' => uuid(10)->toString(),
+            'question_id' => uuid(5)->toString(),
             'occurred_at' => '2026-01-01T09:00:00+00:00',
         ]);
 });

@@ -19,6 +19,8 @@ use Vakproef\Catalog\Application\Command\CreateCourse;
 use Vakproef\Catalog\Application\Command\CreateCourseHandler;
 use Vakproef\Catalog\Application\Command\PublishCourse;
 use Vakproef\Catalog\Application\Command\PublishCourseHandler;
+use Vakproef\Catalog\Application\Command\RemoveQuestion;
+use Vakproef\Catalog\Application\Command\RemoveQuestionHandler;
 use Vakproef\Catalog\Application\Command\ReorderQuestions;
 use Vakproef\Catalog\Application\Command\ReorderQuestionsHandler;
 use Vakproef\Catalog\Application\Command\SetContentTranslation;
@@ -31,6 +33,7 @@ use Vakproef\Catalog\Application\Listener\AuthorQuestionOnQuestionAuthoredReques
 use Vakproef\Catalog\Application\Listener\ConfigureExamOnExamConfiguredRequested;
 use Vakproef\Catalog\Application\Listener\CreateCourseOnCourseCreationRequested;
 use Vakproef\Catalog\Application\Listener\PublishCourseOnCoursePublicationRequested;
+use Vakproef\Catalog\Application\Listener\RemoveQuestionOnQuestionRemovalRequested;
 use Vakproef\Catalog\Application\Listener\ReorderQuestionsOnQuestionsReorderedRequested;
 use Vakproef\Catalog\Application\Listener\SetContentTranslationOnContentTranslationRequested;
 use Vakproef\Catalog\Application\Listener\SetLessonDetailOnLessonDetailRequested;
@@ -47,6 +50,7 @@ use Vakproef\Catalog\Domain\Event\ExamConfiguredRequested;
 use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
 use Vakproef\Catalog\Domain\Event\LessonDetailRequested;
 use Vakproef\Catalog\Domain\Event\QuestionAuthoredRequested;
+use Vakproef\Catalog\Domain\Event\QuestionRemovalRequested;
 use Vakproef\Catalog\Domain\Event\QuestionsReorderedRequested;
 use Vakproef\Catalog\Domain\Quiz\QuestionSetRepository;
 use Vakproef\Catalog\Infrastructure\Console\RelayOutboxCommand;
@@ -86,6 +90,7 @@ final class CatalogServiceProvider extends ServiceProvider
         AuthorQuestionHandler::class,
         ReorderQuestionsHandler::class,
         ConfigureExamHandler::class,
+        RemoveQuestionHandler::class,
     ];
 
     public function register(): void
@@ -100,6 +105,7 @@ final class CatalogServiceProvider extends ServiceProvider
             $registry->register(AuthorQuestion::class, AuthorQuestionHandler::class);
             $registry->register(ReorderQuestions::class, ReorderQuestionsHandler::class);
             $registry->register(ConfigureExam::class, ConfigureExamHandler::class);
+            $registry->register(RemoveQuestion::class, RemoveQuestionHandler::class);
         });
 
         $this->app->bind(CourseRepository::class, EloquentCourseRepository::class);
@@ -125,6 +131,7 @@ final class CatalogServiceProvider extends ServiceProvider
         $this->app->make(Dispatcher::class)->listen(QuestionAuthoredRequested::class, AuthorQuestionOnQuestionAuthoredRequested::class);
         $this->app->make(Dispatcher::class)->listen(QuestionsReorderedRequested::class, ReorderQuestionsOnQuestionsReorderedRequested::class);
         $this->app->make(Dispatcher::class)->listen(ExamConfiguredRequested::class, ConfigureExamOnExamConfiguredRequested::class);
+        $this->app->make(Dispatcher::class)->listen(QuestionRemovalRequested::class, RemoveQuestionOnQuestionRemovalRequested::class);
 
         Gate::policy(Course::class, CoursePolicy::class);
 
