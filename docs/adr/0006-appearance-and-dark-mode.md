@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Deciders:** Mark Meijerman
+- **Amended by:** [ADR-0007](0007-per-mode-tokens-and-live-preview.md) — tokens became shared *and* per mode, mode became an instance default with a visitor override, and the logo is served by the application instead of a disk URL.
 
 ## Context
 
