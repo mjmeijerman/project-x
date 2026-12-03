@@ -180,7 +180,15 @@ final class AppearanceSettings extends Page
                         ->live(onBlur: true),
                     Select::make('density')
                         ->label(__('panel.shape.density'))
-                        ->options(array_combine(ThemeTokens::DENSITIES, ThemeTokens::DENSITIES))
+                        ->helperText(__('panel.shape.density_help'))
+                        // The three settings are three spacings the shell and the panel
+                        // actually render, so the label names the effect and not the
+                        // stored word.
+                        ->options([
+                            'compact' => __('panel.shape.density_compact'),
+                            'normal' => __('panel.shape.density_normal'),
+                            'roomy' => __('panel.shape.density_roomy'),
+                        ])
                         ->required()
                         ->live(),
                     Select::make('font_stack')
@@ -206,7 +214,14 @@ final class AppearanceSettings extends Page
             Section::make(__('panel.brand.current_logo'))
                 ->description(__('panel.brand.current_logo_help'))
                 ->schema([
-                    View::make('filament.logo-cropper'),
+                    View::make('filament.logo-cropper')
+                        ->viewData(fn (): array => [
+                            // The cropper paints the frame an out-zoomed logo sits on and the
+                            // renditions beside it with the draft tokens, so what it shows is
+                            // what saving would produce.
+                            'tokens' => $this->draft(),
+                            'mode' => $this->defaultMode(),
+                        ]),
                     View::make('filament.current-logo')
                         ->viewData(fn (): array => [
                             'url' => app(PublicLogo::class)->url($this->current()->tokens()->logo),
@@ -260,7 +275,9 @@ final class AppearanceSettings extends Page
             try {
                 $tokens = ThemeTokens::fromArray([
                     ...$tokens->toArray(),
-                    'logo' => app(LogoRenditions::class)->store($logo, $instance->slug),
+                    // The square renditions are painted in the brand colour, so the stored
+                    // icons match the skin the instance saved rather than a guess.
+                    'logo' => app(LogoRenditions::class)->store($logo, $instance->slug, $tokens->brandColour('primary', 'light')),
                 ]);
             } catch (InvalidLogo $error) {
                 $this->refuse($error->getMessage());
@@ -324,6 +341,24 @@ final class AppearanceSettings extends Page
     }
 
     /**
+     * "Gedeelde merkkleur": this mode stops overriding one brand colour.
+     *
+     * The field is set back to the shared value *and* to the comparison base, because
+     * inheritance is "unchanged since the tab opened": showing the shared colour while
+     * still recording an override of it would be the same lie in the other direction.
+     */
+    public function clearOverride(string $mode, string $token): void
+    {
+        if (! in_array($mode, ThemeTokens::MODES, true) || ! in_array($token, ThemeTokens::BRAND_COLOURS, true)) {
+            return;
+        }
+
+        $shared = $this->current()->tokens()->brandColour($token, 'light');
+        $this->data[$mode][$token] = $shared;
+        $this->origin[$mode][$token] = $shared;
+    }
+
+    /**
      * "Gelijk aan licht": copy the light value into the dark draft, which is the only
      * way a per-mode override means "the same as the other mode".
      */
@@ -357,14 +392,28 @@ final class AppearanceSettings extends Page
         return $mode === 'dark' ? 'dark' : 'light';
     }
 
+    /**
+     * The mode a page renders by default: the admin's choice, with "system" resolved the
+     * way the shell resolves it for a visitor who has not chosen, which is light.
+     */
+    public function defaultMode(): string
+    {
+        return ($this->data['mode'] ?? 'system') === 'dark' ? 'dark' : 'light';
+    }
+
     protected static function feature(): Feature
     {
         return Feature::Appearance;
     }
 
     /**
-     * One mode's tab: its five surfaces, its six brand colours and the preview of that
-     * mode, so an admin editing dark sees dark.
+     * One mode's tab: its five surfaces, the brand colours it may *override*, and the
+     * specimen of that mode, so an admin editing dark sees dark.
+     *
+     * The shared brand colours are rendered once, at the top level, and never here - the
+     * page used to draw the same six fields twice, which read as "why are these here
+     * again" and left two fields bound to one key. What a tab holds is an override, and
+     * it says so in its title and in its helper text.
      */
     private function modeTab(string $mode): Tab
     {
@@ -373,9 +422,9 @@ final class AppearanceSettings extends Page
                 Section::make(__('panel.colours.surfaces'))
                     ->schema(array_map(fn (string $token): ColorPicker => $this->colour($mode, $token), ThemeTokens::SURFACE_TOKENS))
                     ->columns(3),
-                Section::make(__('panel.colours.shared'))
-                    ->description(__('panel.colours.per_mode'))
-                    ->schema(array_map(fn (string $token): ColorPicker => $this->colour($mode, $token), ThemeTokens::BRAND_COLOURS))
+                Section::make(__('panel.colours.override'))
+                    ->description(__('panel.colours.override_help'))
+                    ->schema(array_map(fn (string $token): ColorPicker => $this->override($mode, $token), ThemeTokens::BRAND_COLOURS))
                     ->columns(3),
                 Actions::make([
                     Action::make('reset-'.$mode)
@@ -383,14 +432,15 @@ final class AppearanceSettings extends Page
                         ->icon('heroicon-m-arrow-uturn-left')
                         ->action(fn () => $this->resetMode($mode)),
                 ]),
-                Section::make(__('panel.appearance.preview'))
+                Section::make(__('panel.specimen.title', ['mode' => __('panel.mode.'.$mode)]))
                     ->description(__('panel.appearance.preview_help'))
                     ->schema([
-                        View::make('filament.appearance-preview')
+                        View::make('filament.appearance-specimen')
                             ->viewData(fn (): array => [
                                 'tokens' => $this->draft(),
                                 'mode' => $this->previewMode($mode),
                                 'label' => __('panel.mode.'.$mode),
+                                'logoUrl' => app(PublicLogo::class)->url($this->current()->tokens()->logo),
                             ]),
                     ]),
                 View::make('filament.appearance-contrast')
@@ -403,11 +453,16 @@ final class AppearanceSettings extends Page
 
     /**
      * One shared brand colour: the value both modes use unless one of them overrides it.
+     *
+     * The label is the token's translated name and the helper says where it shows up: the
+     * field used to be labelled with the raw custom property (`--vakproef-primary`), which
+     * is a CSS name, not a word a person reads.
      */
     private function sharedColour(string $token): ColorPicker
     {
         return ColorPicker::make($token)
-            ->label($token)
+            ->label(__('panel.colour.'.$token))
+            ->helperText(__('panel.colour.'.$token.'_where'))
             ->format('hex')
             ->required()
             ->rules(['regex:/^#[0-9a-f]{6}$/'])
@@ -432,8 +487,9 @@ final class AppearanceSettings extends Page
      */
     private function colour(string $mode, string $token): ColorPicker
     {
-        $field = ColorPicker::make($mode.'.'.$token)
-            ->label($token)
+        return ColorPicker::make($mode.'.'.$token)
+            ->label(__('panel.colour.'.$token))
+            ->helperText(__('panel.colour.'.$token.'_where'))
             ->format('hex')
             ->required()
             ->rules(['regex:/^#[0-9a-f]{6}$/'])
@@ -444,11 +500,36 @@ final class AppearanceSettings extends Page
                     ->tooltip(__('panel.colours.reset'))
                     ->action(fn () => $this->resetToken($mode, $token)),
             );
+    }
+
+    /**
+     * One brand colour as this mode may override it.
+     *
+     * It opens on the value this mode renders *now* - the override when there is one, the
+     * shared colour otherwise - and the rule is the one the page has always used: changed
+     * since the tab opened is an override, unchanged is inheritance. The reset action
+     * makes it inheritance again without guessing which value that is.
+     */
+    private function override(string $mode, string $token): ColorPicker
+    {
+        $field = ColorPicker::make($mode.'.'.$token)
+            ->label(__('panel.colour.'.$token))
+            ->helperText(__('panel.colours.override_field'))
+            ->format('hex')
+            ->required()
+            ->rules(['regex:/^#[0-9a-f]{6}$/'])
+            ->live(onBlur: true)
+            ->suffixAction(
+                Action::make('sameAsShared')
+                    ->icon('heroicon-m-arrow-uturn-left')
+                    ->tooltip(__('panel.colours.same_as_shared'))
+                    ->action(fn () => $this->clearOverride($mode, $token)),
+            );
 
         // Only dark can copy from light; offering it on light would be a no-op button.
         if ($mode === 'dark') {
             $field->prefixAction(
-                Action::make('sameAsLight')
+                Action::make('copyFromLight')
                     ->icon('heroicon-m-clipboard')
                     ->tooltip(__('panel.colours.copy_from_light'))
                     ->action(fn () => $this->copyFromLight($token)),

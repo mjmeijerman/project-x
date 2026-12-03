@@ -59,9 +59,15 @@ it('previews the appearance with the same components the site uses, not a second
     // ADR-0007: the panel preview *is* the shell. A preview that re-implements a card or
     // a header is a promise the site can quietly stop keeping, and the settings page is
     // exactly where nobody notices until a customer does.
-    $preview = File::get(base_path('resources/views/filament/appearance-preview.blade.php'));
+    //
+    // The list is the specimen sheet's parts, not the mock page it replaced: the specimen
+    // shows one of each shape a person meets (top bar, course card, button, alert, field,
+    // progress, token block) instead of a copy of the front page, which was the complaint
+    // that started this change. What the rule holds is unchanged - every shape rendered
+    // is a component the site renders.
+    $preview = File::get(base_path('resources/views/filament/appearance-specimen.blade.php'));
 
-    foreach (['x-shell.header', 'x-shell.landing', 'x-shell.course-card', 'x-shell.field', 'x-shell.certificate', 'x-theme-tokens'] as $component) {
+    foreach (['x-shell.header', 'x-shell.course-card', 'x-shell.button', 'x-shell.alert', 'x-shell.field', 'x-shell.progress', 'x-theme-tokens'] as $component) {
         expect($preview)->toContain('<'.$component);
     }
 

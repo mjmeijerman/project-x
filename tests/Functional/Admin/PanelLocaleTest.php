@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationManager;
+use Illuminate\Support\Arr;
 
 /*
  * The panel's language, per admin.
@@ -87,4 +88,22 @@ it('does not let a learner change an admin language, or an anonymous visitor', f
         ->assertRedirect();
 
     expect($admin->refresh()->language())->toBeNull();
+});
+
+it('keeps the panel translations in step, key for key', function (): void {
+    // A missing key is a bug, and a key that exists in one locale only is the bug that
+    // ships a screen half in Dutch. The panel's own file is compared here because the
+    // appearance page is the one an operator sees while translating.
+    $nl = Arr::dot(require lang_path('nl/panel.php'));
+    $en = Arr::dot(require lang_path('en/panel.php'));
+
+    expect(array_keys($nl))->toBe(array_keys($en));
+
+    foreach ([$nl, $en] as $locale) {
+        foreach ($locale as $key => $value) {
+            expect(trim((string) $value))->not->toBe('', $key)
+                // A value identical to its key is a forgotten translation, not a word.
+                ->and($value)->not->toBe($key);
+        }
+    }
 });

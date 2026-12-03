@@ -6,6 +6,7 @@ use App\Filament\Pages\AppearanceSettings;
 use Filament\Facades\Filament;
 use Illuminate\Support\Arr;
 use Livewire\Livewire;
+use Vakproef\Shared\Domain\Theme\ThemeTokens;
 use Vakproef\Shared\Infrastructure\Appearance\AppearanceRecord;
 use Vakproef\Shared\Infrastructure\Appearance\SharedOutboxMessageRecord;
 
@@ -29,8 +30,8 @@ it('previews the real shell in the draft, and writes nothing until Save', functi
     Livewire::actingAs(anAdmin(), 'admin')
         ->test(AppearanceSettings::class)
         ->assertSee('id="appearance-preview"', false)
-        // The same components the site uses, not a mock-up: the landing block, a course
-        // card, a form field and the certificate all come from x-shell.*.
+        // The same components the site uses, not a mock-up: the top bar, a course card, a
+        // button, an alert and a form field all come from x-shell.*.
         ->assertSee('Vakproef')
         ->assertSee(__('trainee.courses.title'))
         ->set('data.light.background', '#fdf6e3')
@@ -133,4 +134,44 @@ it('copies a light token into dark as an explicit override', function (): void {
 
     expect(Arr::get($row->per_mode ?? [], 'dark.surface'))->toBe('#fafafa')
         ->and($page)->not->toBeNull();
+});
+
+it('exercises every colour token in the specimen, named in Dutch, with the draft value', function (): void {
+    $page = Livewire::actingAs(anAdmin(), 'admin')->test(AppearanceSettings::class)
+        ->set('data.light.primary', '#123456');
+
+    $html = (string) $page->html();
+
+    // The light specimen alone: the dark one sits after it in the same page, and a token
+    // checked against the wrong mode would pass while showing the wrong colour.
+    $light = explode('data-theme="dark"', $html)[0];
+
+    // The names the specimen uses: the twelve colour tokens, where the page's own
+    // background is called bg and the rest of the surfaces keep their names.
+    $tokens = [...ThemeTokens::BRAND_COLOURS, 'on-primary', 'bg', 'surface', 'text', 'muted', 'border'];
+
+    // A token added to the palette without a swatch would leave the sheet lying about how
+    // many colours an instance has.
+    expect(count($tokens))->toBe(count(ThemeTokens::BRAND_COLOURS) + 1 + count(ThemeTokens::SURFACE_TOKENS))
+        ->and(substr_count($light, 'class="specimen-swatch"'))->toBe(count($tokens));
+
+    foreach ($tokens as $token) {
+        expect($light)->toContain('specimen-chip--'.$token)
+            ->and($light)->toContain(__('panel.colour.'.$token))
+            ->and($light)->toContain(__('panel.colour.'.$token.'_where'));
+    }
+
+    // The swatch shows the value in the form, not the saved one: typing a colour and
+    // reading it back is the whole point of the sheet.
+    expect($light)->toContain('#123456');
+
+    // The shapes a person meets on the site, each labelled with the tokens it spends.
+    foreach ([__('panel.specimen.header'), __('panel.specimen.card'), __('panel.specimen.buttons'), __('panel.specimen.link_and_table'), __('panel.specimen.states'), __('panel.specimen.field'), __('panel.specimen.rows'), __('panel.specimen.type')] as $section) {
+        expect($light)->toContain($section);
+    }
+
+    // The three tones and the density are exercised, not only named.
+    expect($light)->toContain('class="badge badge--warning"')
+        ->and($light)->toContain('class="alert warning"')
+        ->and($light)->toContain('class="lessons"');
 });
