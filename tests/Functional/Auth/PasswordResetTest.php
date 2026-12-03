@@ -107,7 +107,16 @@ it('offers the eye on every password field it ships', function (): void {
         ->assertOk()
         ->assertSee('data-reveal="password"', false)
         ->assertSee('aria-pressed="false"', false)
-        ->assertSee(__('app.password_show'));
+        ->assertSee(__('app.password_show'))
+        // The eye is a drawing, not the word "Toon": an inline SVG in currentColor that
+        // takes its size from the stylesheet (20px) and carries two states - open, and
+        // struck through while the password is visible. The words are the button's name.
+        ->assertSee('class="reveal-icon reveal-eye"', false)
+        ->assertSee('class="reveal-icon reveal-eye-off"', false)
+        ->assertSee('stroke="currentColor"', false)
+        ->assertSee('aria-hidden="true"', false)
+        ->assertSee('aria-label="'.__('app.password_show').'"', false)
+        ->assertSee('focusable="false"', false);
 
     $this->get(route('password.request.show'))->assertOk();
 

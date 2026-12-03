@@ -144,6 +144,33 @@
     }
 
     .vp .field { margin-bottom: 1.1rem; }
+
+    /* The password reveal: an icon in the field's corner, 44x44 so a thumb hits it, and
+       free of layout: the input reserves the space, so flipping the eye never moves it. */
+    .vp .field-control { position: relative; }
+    .vp .field-control input { padding-right: 3rem; }
+    .vp .field-control .reveal {
+        position: absolute;
+        top: 50%;
+        inset-inline-end: .25rem;
+        transform: translateY(-50%);
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 0;
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: none;
+        color: var(--vakproef-muted);
+        cursor: pointer;
+    }
+    .vp .field-control .reveal:hover { color: var(--vakproef-text); }
+    .vp .field-control .reveal:focus-visible { outline: 2px solid var(--vakproef-primary); outline-offset: 2px; }
+    .vp .field-control .reveal .reveal-icon { width: 20px; height: 20px; display: block; }
+    .vp .field-control .reveal .reveal-eye-off { display: none; }
+    .vp .field-control .reveal.is-shown .reveal-eye { display: none; }
+    .vp .field-control .reveal.is-shown .reveal-eye-off { display: block; }
     .vp .note { margin: 1.5rem 0 0; font-size: .9rem; color: var(--vakproef-muted); }
 
     .vp .alert {
