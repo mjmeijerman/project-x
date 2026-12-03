@@ -65,4 +65,59 @@ if [ "${pending}" != "0" ]; then
 fi
 
 echo "  [ok] no migration is pending"
+
+# The scheduler, and the one hop that was missing without it.
+#
+# What happened before: routes/console.php scheduled the relays and no process in this
+# stack ran the schedule, so a published course never reached the Enrollment projection
+# and a trainee who accepted an invitation saw "je hebt nog geen cursus". A container
+# that exists but is not running is the same as no container, so both are checked.
+if ! compose ps --status running --services | grep -qx scheduler; then
+    echo "dev-loop-check: the scheduler is not running; run 'make up' so the schedule is executed" >&2
+    exit 1
+fi
+
+echo "  [ok] the scheduler is running"
+
+# Poll for one scheduler tick: the schedule wakes every minute, and a fact written a
+# second after a tick waits for the next one. A minute and a half covers a full turn
+# plus the work itself; anything longer is a broken loop, not a slow one.
+projected() {
+    compose exec -T app php artisan tinker --execute='
+        $published = DB::connection("catalog")->table("courses")->where("status", "published")->pluck("id");
+        $projected = DB::connection("enrollment")->table("course_curriculum")->whereIn("course_id", $published)->count();
+        echo $projected . "/" . $published->count();
+    ' 2>/dev/null | tr -d '[:space:]'
+}
+
+wait_for_projection() {
+    local attempt value seen total
+
+    for attempt in $(seq 1 18); do
+        value="$(projected)"
+        seen="${value%%/*}"
+        total="${value##*/}"
+
+        case "${seen}:${total}" in
+            *[!0-9:]* | :* | *:) sleep 5; continue ;;
+        esac
+
+        if [ "${seen}" = "${total}" ] && [ "${total}" -gt 0 ]; then
+            echo "${value}"
+            return 0
+        fi
+
+        sleep 5
+    done
+
+    echo "${value:-0/0}"
+    return 1
+}
+
+if projection="$(wait_for_projection)"; then
+    echo "  [ok] ${projection} published course(s) reached the learner projection by itself"
+else
+    echo "dev-loop-check: only ${projection} published course(s) reached Enrollment - the catalog outbox is not being relayed; check 'docker compose logs scheduler'" >&2
+    exit 1
+fi
 echo "dev-loop-check: the loop works from empty"

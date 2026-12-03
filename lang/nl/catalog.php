@@ -27,4 +27,12 @@ return [
     'question_needs_options' => 'Een vraag heeft twee tot vijf antwoorden.',
     'question_needs_one_correct' => 'Precies één antwoord per vraag is het goede.',
     'minutes' => 'Duur in minuten',
+    // The panel action that invites somebody. Deliberately not the mail's CTA: that one
+    // says what the trainee does ("Wachtwoord kiezen"), this one says what the admin does.
+    'invite' => 'Uitnodigen voor deze cursus',
+    'invite_submit' => 'Uitnodiging versturen',
+    'invite_name' => 'Naam van de deelnemer',
+    'invite_email' => 'E-mailadres van de deelnemer',
+    'invite_sent' => 'Uitnodiging verstuurd naar :email.',
+    'invite_already_enrolled' => 'Deze deelnemer zit al in deze cursus.',
 ];

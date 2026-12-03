@@ -144,18 +144,23 @@ pest: ## Run every Pest suite in the current stack (STACK=dev|test)
 # The browser journey: invitation, password, sign-in, two lessons, a certificate.
 #
 # It runs in the test stack because it writes: a fresh database, the demo admin, the
-# journey seeder, and the relays on a loop, so a fact recorded in one request is
-# published a second later and the certificate the journey waits for actually appears.
-# A development stack with somebody's work in it is not the place for a test that
-# migrates:fresh.
+# journey seeder and the scheduler. The seeded catalog is relayed once after seeding,
+# because the seed is not a request and there is no response to wait for; from then on
+# every hop the browser looks at - the reserved seat after an invitation, the certificate
+# after a pass - is published inside the request that causes it, so the journey does not
+# wait for a scheduler tick.
 e2e: ## Run the browser journey in the test stack (Playwright, no host browser needed)
 	@$(MAKE) --no-print-directory test-up
 	@$(TEST_DC) php artisan migrate:fresh --force
 	@$(TEST_DC) php artisan vakproef:dev-admin
 	@$(TEST_DC) php artisan db:seed --class=E2eSeeder --force
+	@$(TEST_DC) php artisan catalog:outbox:relay --limit=1000
+	@$(TEST_DC) php artisan trainee:outbox:relay --limit=1000
+	@$(TEST_DC) php artisan outbox:relay --limit=1000
+	@$(TEST_DC) php artisan certification:outbox:relay --limit=1000
 	@$(TEST_COMPOSE) --profile e2e up -d --no-build --force-recreate nginx
-	@$(TEST_COMPOSE) --profile relay up -d --no-build --force-recreate relay
-	$(TEST_COMPOSE) --profile e2e run --rm e2e; status=$$?; $(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; $(TEST_COMPOSE) --profile relay stop relay >/dev/null 2>&1 || true; exit $$status
+	@$(TEST_COMPOSE) --profile scheduler up -d --no-build --force-recreate scheduler
+	$(TEST_COMPOSE) --profile e2e run --rm e2e; status=$$?; $(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; $(TEST_COMPOSE) --profile scheduler stop scheduler >/dev/null 2>&1 || true; exit $$status
 
 demo: ## Seed the demo Laravel course, its lesson quizzes and its final exam (STACK=dev|test)
 	$(DC) php artisan db:seed --class=DemoCourseSeeder --force
@@ -246,9 +251,11 @@ from-scratch: ## Prove the loop from empty: volumes gone, stack up, demo admin, 
 	@echo "from-scratch: removing $(COMPOSE_PROJECT), its volumes and its database"
 	@$(COMPOSE) down -v --remove-orphans
 	@$(MAKE) --no-print-directory up
-	@./docker/dev-loop-check.sh "http://localhost:$(APP_PORT)"
 	@echo "from-scratch: the demo course, bilingual, with a quiz per lesson and a final exam"
 	@$(DC) php artisan db:seed --class=DemoCourseSeeder --force
+	@# The check runs after the seed on purpose: it proves a published course reaches the
+	@# learner side without anyone typing a relay command, which needs a course to exist.
+	@./docker/dev-loop-check.sh "http://localhost:$(APP_PORT)"
 	@echo "from-scratch: the panel answers and is styled; now the gate, which is the point"
 	@$(MAKE) --no-print-directory ci
 	@echo "from-scratch: and last, the housekeeping that keeps a machine with a worktree per change usable"
