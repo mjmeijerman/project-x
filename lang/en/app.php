@@ -16,4 +16,6 @@ return [
     'appearance' => 'Appearance',
     'light' => 'light',
     'dark' => 'dark',
+    // The third state of the switch: the visitor's own operating system decides.
+    'system' => 'system',
 ];

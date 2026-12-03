@@ -17,4 +17,6 @@ return [
     'appearance' => 'Weergave',
     'light' => 'licht',
     'dark' => 'donker',
+    // The third state of the switch: the visitor's own operating system decides.
+    'system' => 'systeem',
 ];

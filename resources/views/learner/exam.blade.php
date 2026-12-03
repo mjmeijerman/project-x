@@ -3,9 +3,12 @@
 @section('title', __('trainee.quiz.exam_title'))
 
 @section('content')
-    <p class="meta"><a href="{{ route('learner.courses.show', ['course' => $course->courseId]) }}">{{ __('trainee.courses.back') }}</a></p>
-    <h1>{{ $course->title }} — {{ __('trainee.quiz.exam_title') }}</h1>
-    <p class="lede">{{ __('trainee.quiz.exam_intro', ['pass_mark' => $exam->passMarkLabel()]) }}</p>
+    <x-shell.head
+        :title="$course->title.' — '.__('trainee.quiz.exam_title')"
+        :lede="__('trainee.quiz.exam_intro', ['pass_mark' => $exam->passMarkLabel()])"
+        :back="route('learner.courses.show', ['course' => $course->courseId])"
+        :back-label="__('trainee.courses.back')"
+    />
 
     @if ($exam->bestScoreBasisPoints !== null)
         <p class="meta">
@@ -15,34 +18,32 @@
     @endif
 
     @if ($errors->any())
-        <p class="alert alert-error">{{ $errors->first() }}</p>
+        <x-shell.alert tone="error">{{ $errors->first() }}</x-shell.alert>
     @endif
 
     @if ($exam->passed)
-        <p class="alert">{{ __('trainee.quiz.passed') }}</p>
-        <p><a href="{{ route('learner.certificates.index') }}">{{ __('trainee.quiz.certificate') }}</a></p>
+        <x-shell.alert>{{ __('trainee.quiz.passed') }}</x-shell.alert>
+
+        <div class="card-actions">
+            <x-shell.button :href="route('learner.certificates.index')">{{ __('trainee.quiz.certificate') }}</x-shell.button>
+        </div>
     @elseif (! $everyLessonDone)
-        <p class="alert">{{ __('trainee.quiz.exam_locked') }}</p>
+        <x-shell.alert>{{ __('trainee.quiz.exam_locked') }}</x-shell.alert>
+
+        <div class="card-actions">
+            <x-shell.button :href="route('learner.courses.show', ['course' => $course->courseId])">
+                {{ __('trainee.courses.lessons') }}
+            </x-shell.button>
+        </div>
     @elseif ($exam->retryAt !== null)
-        <p class="alert">{{ __('trainee.quiz.retry_at', ['time' => $exam->retryAt]) }}</p>
+        <x-shell.alert>{{ __('trainee.quiz.retry_at', ['time' => $exam->retryAt]) }}</x-shell.alert>
     @else
-        <form method="POST" action="{{ route('learner.exam.attempt', ['course' => $course->courseId]) }}">
-            @csrf
-
-            @foreach ($exam->questions as $question)
-                <fieldset class="card question">
-                    <legend>{{ $question->position }}. {{ $question->prompt }}</legend>
-
-                    @foreach ($question->options as $option)
-                        <label class="option">
-                            <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->id }}" required>
-                            {{ $option->label }}
-                        </label>
-                    @endforeach
-                </fieldset>
-            @endforeach
-
-            <button class="primary" type="submit">{{ __('trainee.quiz.submit') }}</button>
-        </form>
+        <div class="card">
+            <x-shell.quiz
+                :questions="$exam->questions"
+                :action="route('learner.exam.attempt', ['course' => $course->courseId])"
+                :submit="__('trainee.quiz.submit')"
+            />
+        </div>
     @endif
 @endsection

@@ -3,19 +3,33 @@
 @section('title', __('trainee.courses.title'))
 
 @section('content')
-    <h1>{{ __('trainee.courses.title') }}</h1>
-    <p class="lede">{{ __('trainee.shell.greeting', ['name' => $name]) }}</p>
+    <x-shell.head
+        :title="__('trainee.courses.title')"
+        :lede="__('trainee.shell.greeting', ['name' => $name])"
+    />
 
     @if ($courses === [])
         <p class="empty">{{ __('trainee.courses.empty') }}</p>
     @else
-        @foreach ($courses as $course)
-            <div class="card">
-                <h2><a href="{{ route('learner.courses.show', ['course' => $course->courseId]) }}">{{ $course->title }}</a></h2>
-                <p class="meta">{{ __('trainee.courses.progress', ['done' => $course->completedCount, 'total' => $course->lessonCount]) }}</p>
-                <div class="progress"><span style="width: {{ $course->lessonCount === 0 ? 0 : (int) round($course->completedCount / $course->lessonCount * 100) }}%"></span></div>
-                <a href="{{ route('learner.courses.show', ['course' => $course->courseId]) }}">{{ __('trainee.courses.open') }}</a>
-            </div>
-        @endforeach
+        <div class="grid">
+            {{-- The course that is under way carries the one primary button; the rest are
+                 secondary, so the screen has a next step instead of three equal guesses. --}}
+            @php($current = collect($courses)->first(fn ($course): bool => $course->completedCount < $course->lessonCount))
+
+            @foreach ($courses as $course)
+                @php($isCurrent = $current !== null && $course->courseId === $current->courseId)
+
+                <x-shell.course-card
+                    :title="$course->title"
+                    :done="$course->completedCount"
+                    :total="$course->lessonCount"
+                    :href="route('learner.courses.show', ['course' => $course->courseId])"
+                    :label="__('trainee.courses.progress_line', ['done' => $course->completedCount, 'total' => $course->lessonCount])"
+                    :action="$isCurrent ? __('trainee.courses.continue') : __('trainee.courses.open')"
+                    :variant="$isCurrent ? 'primary' : 'secondary'"
+                    :current="$isCurrent"
+                />
+            @endforeach
+        </div>
     @endif
 @endsection

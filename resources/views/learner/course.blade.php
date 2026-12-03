@@ -3,127 +3,142 @@
 @section('title', $material->title !== '' ? $material->title : $course->title)
 
 @section('content')
-    <p class="meta"><a href="{{ route('learner.courses.index') }}">{{ __('trainee.courses.back') }}</a></p>
-    <h1>{{ $material->title !== '' ? $material->title : $course->title }}</h1>
+    @php($total = $course->lessonCount())
+    @php($done = $course->completedCount)
+    @php($currentIndex = collect($lessonOrder)->keys()->first(fn (int $index): bool => ! $course->lessons[$index]->completed))
 
-    @if ($material->summary !== '')
-        <p class="lede">{{ $material->summary }}</p>
-    @endif
+    <x-shell.head
+        :title="$material->title !== '' ? $material->title : $course->title"
+        :lede="$material->summary !== '' ? $material->summary : null"
+        :back="route('learner.courses.index')"
+        :back-label="__('trainee.courses.back')"
+    />
 
-    <p class="lede">{{ __('trainee.courses.progress', ['done' => $course->completedCount, 'total' => $course->lessonCount()]) }}</p>
-
-    <div class="progress"><span style="width: {{ $course->lessonCount() === 0 ? 0 : (int) round($course->completedCount / $course->lessonCount() * 100) }}%"></span></div>
+    <x-shell.progress
+        :done="$done"
+        :total="$total"
+        :label="__('trainee.courses.progress_line', ['done' => $done, 'total' => $total])"
+    />
 
     @if ($course->isCompleted())
-        <p class="alert">{{ __('trainee.courses.completed') }}</p>
+        <x-shell.alert>{{ __('trainee.courses.completed') }}</x-shell.alert>
     @endif
 
     @if ($errors->any())
-        <p class="alert alert-error">{{ $errors->first() }}</p>
+        <x-shell.alert tone="error">{{ $errors->first() }}</x-shell.alert>
     @endif
 
-    @foreach ($lessonOrder as $index => $lessonId)
-        @php($lesson = $material->lesson($lessonId))
-        @php($quiz = $quizzes[$lessonId] ?? null)
-        @php($completed = $course->lessons[$index]->completed)
+    <div class="stack">
+        @foreach ($lessonOrder as $index => $lessonId)
+            @php($lesson = $material->lesson($lessonId))
+            @php($quiz = $quizzes[$lessonId] ?? null)
+            @php($completed = $course->lessons[$index]->completed)
+            @php($isCurrent = $index === $currentIndex)
 
-        <section class="card lesson" id="les-{{ $lessonId }}">
-            <h2>
-                {{ $index + 1 }}. {{ $lesson?->title ?? $course->lessons[$index]->title }}
-                @if ($lesson?->minutes !== null)
-                    <small class="meta">{{ __('trainee.quiz.minutes', ['minutes' => $lesson->minutes]) }}</small>
-                @endif
-                @if ($completed)
-                    <small class="done">{{ __('trainee.courses.done') }}</small>
-                @endif
-            </h2>
+            <section class="card lesson{{ $isCurrent ? ' current' : '' }}" id="les-{{ $lessonId }}">
+                <div class="card-head">
+                    <h2>
+                        {{ $index + 1 }}. {{ $lesson?->title ?? $course->lessons[$index]->title }}
+                        @if ($lesson?->minutes !== null)
+                            <small class="meta">{{ __('trainee.quiz.minutes', ['minutes' => $lesson->minutes]) }}</small>
+                        @endif
+                    </h2>
 
-            @if ($lesson !== null && $lesson->objectives !== [])
-                <h3>{{ __('trainee.quiz.objectives') }}</h3>
-                <ul>
-                    @foreach ($lesson->objectives as $objective)
-                        <li>{{ $objective }}</li>
-                    @endforeach
-                </ul>
-            @endif
+                    @if ($completed)
+                        <span class="done">{{ __('trainee.courses.done') }}</span>
+                    @endif
+                </div>
 
-            @if ($lesson !== null && $lesson->body !== '')
-                <div class="lesson-body">{{ \App\Support\Markdown::html($lesson->body) }}</div>
-            @endif
-
-            @if ($lesson !== null && $lesson->doneWhen !== [])
-                <h3>{{ __('trainee.quiz.done_when') }}</h3>
-                <ul class="checks">
-                    @foreach ($lesson->doneWhen as $check)
-                        <li>{{ $check }}</li>
-                    @endforeach
-                </ul>
-            @endif
-
-            @php($lessonFeedback = $feedback[$lessonId] ?? [])
-
-            @if ($lessonFeedback !== [])
-                @php($correctCount = count(array_filter($lessonFeedback, static fn ($entry): bool => $entry->correct)))
-                <p class="alert">{{ __('trainee.quiz.score', ['correct' => $correctCount, 'total' => count($lessonFeedback)]) }}</p>
-                <ol class="feedback">
-                    @foreach ($lessonFeedback as $entry)
-                        <li class="{{ $entry->correct ? 'feedback-good' : 'feedback-bad' }}">
-                            <p>{{ $entry->prompt }} — <strong>{{ $entry->correct ? __('trainee.quiz.correct') : __('trainee.quiz.incorrect') }}</strong></p>
-                            <p class="meta">{{ __('trainee.quiz.your_answer') }}: {{ $entry->chosenLabel }}</p>
-                            @unless ($entry->correct)
-                                <p class="meta">{{ __('trainee.quiz.right_answer') }}: {{ $entry->correctLabel }}</p>
-                                <p>{{ $entry->explanation }}</p>
-                            @endunless
-                        </li>
-                    @endforeach
-                </ol>
-            @endif
-
-            @if ($quiz !== null && ! $quiz->isEmpty())
-                @unless ($completed)
-                    <form method="POST" action="{{ route('learner.lessons.quiz', ['course' => $course->courseId, 'lesson' => $lessonId]) }}">
-                        @csrf
-                        <h3>{{ __('trainee.quiz.lesson_questions') }}</h3>
-
-                        @foreach ($quiz->questions as $question)
-                            <fieldset class="question">
-                                <legend>{{ $question->position }}. {{ $question->prompt }}</legend>
-
-                                @foreach ($question->options as $option)
-                                    <label class="option">
-                                        <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option->id }}" required>
-                                        {{ $option->label }}
-                                    </label>
-                                @endforeach
-                            </fieldset>
+                @if ($lesson !== null && $lesson->objectives !== [])
+                    <h3>{{ __('trainee.quiz.objectives') }}</h3>
+                    <ul>
+                        @foreach ($lesson->objectives as $objective)
+                            <li>{{ $objective }}</li>
                         @endforeach
+                    </ul>
+                @endif
 
-                        <button class="primary" type="submit">{{ __('trainee.quiz.submit') }}</button>
-                    </form>
-                @endunless
-            @elseif (! $completed)
-                <form method="POST" action="{{ route('learner.lessons.complete', ['course' => $course->courseId, 'lesson' => $lessonId]) }}">
-                    @csrf
-                    <button class="primary" type="submit">{{ __('trainee.courses.mark_done') }}</button>
-                </form>
-            @endif
-        </section>
-    @endforeach
+                @if ($lesson !== null && $lesson->body !== '')
+                    <div class="lesson-body">{{ \App\Support\Markdown::html($lesson->body) }}</div>
+                @endif
+
+                @if ($lesson !== null && $lesson->doneWhen !== [])
+                    <h3>{{ __('trainee.quiz.done_when') }}</h3>
+                    <ul class="checks">
+                        @foreach ($lesson->doneWhen as $check)
+                            <li>{{ $check }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @php($lessonFeedback = $feedback[$lessonId] ?? [])
+
+                @if ($lessonFeedback !== [])
+                    @php($correctCount = count(array_filter($lessonFeedback, static fn ($entry): bool => $entry->correct)))
+                    <x-shell.alert>{{ __('trainee.quiz.score', ['correct' => $correctCount, 'total' => count($lessonFeedback)]) }}</x-shell.alert>
+                    <ol class="feedback">
+                        @foreach ($lessonFeedback as $entry)
+                            <li class="{{ $entry->correct ? 'feedback-good' : 'feedback-bad' }}">
+                                <p>{{ $entry->prompt }} — <strong>{{ $entry->correct ? __('trainee.quiz.correct') : __('trainee.quiz.incorrect') }}</strong></p>
+                                <p class="meta">{{ __('trainee.quiz.your_answer') }}: {{ $entry->chosenLabel }}</p>
+                                @unless ($entry->correct)
+                                    <p class="meta">{{ __('trainee.quiz.right_answer') }}: {{ $entry->correctLabel }}</p>
+                                    <p>{{ $entry->explanation }}</p>
+                                @endunless
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
+
+                @if ($quiz !== null && ! $quiz->isEmpty())
+                    @unless ($completed)
+                        {{-- The lesson ends in its quiz: this is the primary action of the
+                             screen while this is the lesson somebody is on. --}}
+                        <x-shell.quiz
+                            :questions="$quiz->questions"
+                            :action="route('learner.lessons.quiz', ['course' => $course->courseId, 'lesson' => $lessonId])"
+                            :submit="__('trainee.quiz.submit')"
+                            :variant="$isCurrent ? 'primary' : 'secondary'"
+                        />
+                    @endunless
+                @elseif (! $completed)
+                    <div class="card-actions">
+                        <form method="POST" action="{{ route('learner.lessons.complete', ['course' => $course->courseId, 'lesson' => $lessonId]) }}">
+                            @csrf
+                            <x-shell.button :variant="$isCurrent ? 'primary' : 'secondary'">{{ __('trainee.courses.mark_done') }}</x-shell.button>
+                        </form>
+                    </div>
+                @endif
+            </section>
+        @endforeach
+    </div>
 
     @if ($exam !== null && ! $exam->isEmpty())
         <section class="card exam">
-            <h2>{{ __('trainee.quiz.exam_title') }}</h2>
-            <p>{{ __('trainee.quiz.exam_intro', ['pass_mark' => $exam->passMarkLabel()]) }}</p>
+            <div class="card-head">
+                <h2>{{ __('trainee.quiz.exam_title') }}</h2>
+
+                @if ($exam->passed)
+                    <span class="done">{{ __('trainee.quiz.passed') }}</span>
+                @endif
+            </div>
+
+            <p class="meta">{{ __('trainee.quiz.exam_intro', ['pass_mark' => $exam->passMarkLabel()]) }}</p>
 
             @if ($exam->bestScoreBasisPoints !== null)
                 <p class="meta">{{ __('trainee.quiz.best') }}: {{ (int) round($exam->bestScoreBasisPoints / 100) }}% &middot; {{ __('trainee.quiz.attempts') }}: {{ $exam->attempts }}</p>
             @endif
 
             @if ($exam->passed)
-                <p class="alert">{{ __('trainee.quiz.passed') }}</p>
-                <p><a href="{{ route('learner.certificates.index') }}">{{ __('trainee.quiz.certificate') }}</a></p>
+                <x-shell.alert>{{ __('trainee.quiz.passed') }}</x-shell.alert>
+
+                <div class="card-actions">
+                    <x-shell.button :href="route('learner.certificates.index')">{{ __('trainee.quiz.certificate') }}</x-shell.button>
+                </div>
             @else
-                <p><a class="primary" href="{{ route('learner.exam.show', ['course' => $course->courseId]) }}">{{ __('trainee.quiz.exam_start') }}</a></p>
+                <div class="card-actions">
+                    <x-shell.button :href="route('learner.exam.show', ['course' => $course->courseId])" variant="secondary">{{ __('trainee.quiz.exam_start') }}</x-shell.button>
+                </div>
             @endif
         </section>
     @endif
