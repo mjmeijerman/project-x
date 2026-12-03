@@ -351,8 +351,18 @@
     .vp .specimen-heading { margin: 0 0 .15rem; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; color: var(--vakproef-muted); }
     .vp .specimen-shows { margin: 0 0 .75rem; font-size: .85rem; color: var(--vakproef-muted); }
     .vp .specimen-swatches { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
-    .vp .specimen-swatch { display: grid; grid-template-columns: 2.25rem minmax(6rem, 10rem) 1fr; gap: .5rem .75rem; align-items: center; padding: .45rem 0; border-bottom: 1px solid var(--vakproef-border); }
-    .vp .specimen-chip { width: 2.25rem; height: 1.5rem; border-radius: calc(var(--vakproef-radius) / 2); border: 1px solid var(--vakproef-border); display: block; }
+    /* Named areas, not four children in three columns: the "where" sentence belongs
+       under the name and the value, not in the chip's column on the next row. */
+    .vp .specimen-swatch {
+        display: grid;
+        grid-template-columns: 2.25rem minmax(6rem, 9rem) 1fr;
+        grid-template-areas: 'chip name value' 'chip where where';
+        gap: .2rem .75rem;
+        align-items: center;
+        padding: .45rem 0;
+        border-bottom: 1px solid var(--vakproef-border);
+    }
+    .vp .specimen-chip { grid-area: chip; width: 2.25rem; height: 1.5rem; border-radius: calc(var(--vakproef-radius) / 2); border: 1px solid var(--vakproef-border); display: block; }
     .vp .specimen-chip--primary { background: var(--vakproef-primary); }
     .vp .specimen-chip--secondary { background: var(--vakproef-secondary); }
     .vp .specimen-chip--accent { background: var(--vakproef-accent); }
@@ -366,9 +376,9 @@
     .vp .specimen-chip--text { background: var(--vakproef-text); }
     .vp .specimen-chip--muted { background: var(--vakproef-muted); }
     .vp .specimen-chip--border { background: var(--vakproef-border); }
-    .vp .specimen-name { font-weight: 600; }
-    .vp .specimen-value { font-family: ui-monospace, "SFMono-Regular", monospace; font-size: .85rem; color: var(--vakproef-muted); }
-    .vp .specimen-where { font-size: .88rem; color: var(--vakproef-muted); }
+    .vp .specimen-name { grid-area: name; font-weight: 600; }
+    .vp .specimen-value { grid-area: value; justify-self: end; font-family: ui-monospace, "SFMono-Regular", monospace; font-size: .85rem; color: var(--vakproef-muted); }
+    .vp .specimen-where { grid-area: where; font-size: .88rem; color: var(--vakproef-muted); }
     .vp .specimen-badges { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
     .vp .specimen-type-display { margin: 0 0 .5rem; font-size: 1.6rem; letter-spacing: -.01em; }
     /* The focus ring, shown without asking the admin to tab into it. */
@@ -408,8 +418,12 @@
         .vp h1 { font-size: 1.65rem; }
         .vp .lede { font-size: 1rem; }
         .vp .card { padding: var(--vakproef-density-row) 1rem; }
-        .vp .specimen-swatch { grid-template-columns: 2.25rem 1fr; }
-        .vp .specimen-where { grid-column: 1 / -1; }
+        .vp .specimen-swatch {
+            grid-template-columns: 2.25rem 1fr;
+            grid-template-areas: 'chip name' 'chip value' 'where where';
+        }
+
+        .vp .specimen-value { justify-self: start; }
         .vp .grid { grid-template-columns: 1fr; }
         .vp .actions, .vp .card-actions { gap: .5rem; }
         .vp .actions .button, .vp .quiz-submit .button { width: 100%; }

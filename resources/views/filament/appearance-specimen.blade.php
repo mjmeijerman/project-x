@@ -19,14 +19,25 @@
     $mode = $mode ?? 'light';
     $label = $label ?? __('panel.mode.'.$mode);
     $colours = $tokens->variablesForMode($mode);
+    // Token name => the custom property it lands in. They differ once: the surface token is
+    // called `background` (the field label and the aggregate agree) and the property is
+    // --vakproef-bg.
     $colourTokens = [
-        'primary', 'secondary', 'accent', 'success', 'warning', 'danger',
-        'on-primary', 'bg', 'surface', 'text', 'muted', 'border',
+        'primary' => 'primary', 'secondary' => 'secondary', 'accent' => 'accent',
+        'success' => 'success', 'warning' => 'warning', 'danger' => 'danger',
+        'on-primary' => 'on-primary', 'background' => 'bg', 'surface' => 'surface',
+        'text' => 'text', 'muted' => 'muted', 'border' => 'border',
     ];
 @endphp
 
 <div id="appearance-preview" class="vp" data-theme="{{ $mode }}">
     <x-theme-tokens :tokens="$tokens" :media="true" :scope="'#appearance-preview'" />
+
+    {{-- The shell's own stylesheet, once, however many specimens the page renders: the
+         sheet is only a sheet if the rules that read the tokens are on the page too. --}}
+    @once
+        <x-shell.styles :tokens="$tokens" />
+    @endonce
 
     <x-shell.header :brand="$tokens->brand" :logo-url="$logoUrl ?? null" :interactive="false" :mode="$mode" />
 
@@ -41,11 +52,11 @@
             <h2 class="specimen-heading">{{ __('panel.specimen.swatches') }}</h2>
 
             <ul class="specimen-swatches">
-                @foreach ($colourTokens as $token)
+                @foreach ($colourTokens as $token => $property)
                     <li class="specimen-swatch">
-                        <span class="specimen-chip specimen-chip--{{ $token }}" aria-hidden="true"></span>
+                        <span class="specimen-chip specimen-chip--{{ $property }}" aria-hidden="true"></span>
                         <span class="specimen-name">{{ __('panel.colour.'.$token) }}</span>
-                        <code class="specimen-value">{{ $colours['--vakproef-'.$token] }}</code>
+                        <code class="specimen-value">{{ $colours['--vakproef-'.$property] }}</code>
                         <span class="specimen-where">{{ __('panel.colour.'.$token.'_where') }}</span>
                     </li>
                 @endforeach
@@ -154,7 +165,11 @@
             <p class="specimen-shows">{{ __('panel.specimen.shows', ['tokens' => __('panel.colour.border').' + '.__('panel.colour.text').' + '.__('panel.colour.accent')]) }}</p>
 
             <x-shell.field :label="__('panel.specimen.field_label')" name="specimen-email" type="email" value="anna@example.com" />
-            <x-shell.field :label="__('panel.specimen.field_focus_label')" name="specimen-focus" type="text" value="{{ __('panel.specimen.field_focus_value') }}" class="specimen-focus" />
+            {{-- x-shell.field does not merge extra attributes, so the ring is a wrapper:
+                 its rule is `.vp .specimen-focus input` in the shell stylesheet. --}}
+            <div class="specimen-focus">
+                <x-shell.field :label="__('panel.specimen.field_focus_label')" name="specimen-focus" type="text" value="{{ __('panel.specimen.field_focus_value') }}" />
+            </div>
         </section>
 
         {{-- 8. Rows: the density token at work. Three densities are three spacings. --}}

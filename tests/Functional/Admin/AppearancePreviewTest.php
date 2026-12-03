@@ -146,19 +146,29 @@ it('exercises every colour token in the specimen, named in Dutch, with the draft
     // checked against the wrong mode would pass while showing the wrong colour.
     $light = explode('data-theme="dark"', $html)[0];
 
-    // The names the specimen uses: the twelve colour tokens, where the page's own
-    // background is called bg and the rest of the surfaces keep their names.
-    $tokens = [...ThemeTokens::BRAND_COLOURS, 'on-primary', 'bg', 'surface', 'text', 'muted', 'border'];
+    // The twelve colour tokens, each with the custom property it lands in: the surface
+    // token is called background and the property is --vakproef-bg.
+    $tokens = [
+        ...array_map(fn (string $token): array => [$token, $token], ThemeTokens::BRAND_COLOURS),
+        ['on-primary', 'on-primary'],
+        ['background', 'bg'],
+        ...array_map(fn (string $token): array => [$token, $token], array_values(array_diff(ThemeTokens::SURFACE_TOKENS, ['background']))),
+    ];
 
     // A token added to the palette without a swatch would leave the sheet lying about how
     // many colours an instance has.
     expect(count($tokens))->toBe(count(ThemeTokens::BRAND_COLOURS) + 1 + count(ThemeTokens::SURFACE_TOKENS))
         ->and(substr_count($light, 'class="specimen-swatch"'))->toBe(count($tokens));
 
-    foreach ($tokens as $token) {
-        expect($light)->toContain('specimen-chip--'.$token)
-            ->and($light)->toContain(__('panel.colour.'.$token))
-            ->and($light)->toContain(__('panel.colour.'.$token.'_where'));
+    // The swatch list alone: the shell stylesheet in the same HTML also carries
+    // specimen-chip--* selectors, so a search over the whole page would pass on the CSS.
+    $swatches = substr($light, (int) strpos($light, 'class="specimen-swatches"'));
+    $swatches = substr($swatches, 0, (int) strpos($swatches, '</ul>'));
+
+    foreach ($tokens as [$token, $property]) {
+        expect($swatches)->toContain('specimen-chip specimen-chip--'.$property.'"')
+            ->and($swatches)->toContain(__('panel.colour.'.$token))
+            ->and($swatches)->toContain(__('panel.colour.'.$token.'_where'));
     }
 
     // The swatch shows the value in the form, not the saved one: typing a colour and

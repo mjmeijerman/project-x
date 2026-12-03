@@ -107,7 +107,21 @@
     #logo-cropper .cropper-canvas { display: block; width: 100%; height: auto; border-radius: .5rem; touch-action: none; cursor: grab; background: var(--gray-200); }
     #logo-cropper .cropper-canvas:active { cursor: grabbing; }
     #logo-cropper .cropper-canvas:focus-visible { outline: 3px solid var(--primary-500); outline-offset: 2px; }
-    #logo-cropper .cropper-size { margin: .5rem 0 0; font-size: .85rem; font-variant-numeric: tabular-nums; }
+    /* Over the stage, because the stage is the canvas: a caption in the flow either
+       lands above it or is scrolled out of sight, and the readout is the thing an admin
+       looks at while dragging. */
+    #logo-cropper .cropper-size {
+        position: absolute;
+        top: .6rem;
+        left: .75rem;
+        margin: 0;
+        padding: .2rem .6rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--gray-50) 88%, transparent);
+        color: var(--gray-950);
+        font-size: .8rem;
+        font-variant-numeric: tabular-nums;
+    }
     #logo-cropper .cropper-side { display: grid; gap: .5rem; font-size: .85rem; }
     #logo-cropper .cropper-zoom { display: flex; gap: .5rem; align-items: center; }
     #logo-cropper .cropper-zoom input { flex: 1; min-width: 0; }
@@ -121,7 +135,9 @@
     #logo-cropper .cropper-renditions canvas { max-width: 100%; height: auto; border: 1px solid var(--gray-300); border-radius: .35rem; }
     #logo-cropper .cropper-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
     #logo-cropper .cropper-actions button { border-radius: .375rem; padding: .5rem .9rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--gray-400); background: transparent; }
-    #logo-cropper .cropper-use { background: var(--primary-600); border-color: var(--primary-600); color: var(--gray-50); font-weight: 600; }
+    /* The actions rule carries an element in its selector, so this one repeats it: the
+       primary button was white text on a transparent background until it did. */
+    #logo-cropper .cropper-actions .cropper-use { background: var(--primary-600); border-color: var(--primary-600); color: var(--gray-50); font-weight: 600; }
     @media (max-width: 50rem) {
         #logo-cropper .cropper-layout { grid-template-columns: 1fr; }
         #logo-cropper .cropper-renditions { grid-template-columns: 1fr 1fr; }
@@ -130,13 +146,18 @@
 
 <script>
     (() => {
-        const root = document.getElementById('logo-cropper');
+        // Bound more than once on purpose: a Livewire render can swap this subtree for a
+        // fresh copy, and the marker on the root element is what keeps a second pass from
+        // binding the same element twice. A stale pass cannot act either - every document
+        // handler below checks that its root is still in the document.
+        const boot = () => {
+            const root = document.getElementById('logo-cropper');
 
-        if (!root || root.dataset.bound === 'yes') {
-            return;
-        }
+            if (!root || root.dataset.bound === 'yes') {
+                return;
+            }
 
-        root.dataset.bound = 'yes';
+            root.dataset.bound = 'yes';
 
         const ratio = Number(root.dataset.cropRatio) || 4;
         const dialog = root.querySelector('.cropper-dialog');
@@ -412,18 +433,27 @@
         const open = (file) => {
             const reader = new FileReader();
 
+            // Shown before the image decodes: a dialog that appears only once a decode
+            // finished is a dialog the admin waits for after picking a file.
+            root.hidden = false;
+            canvas.focus();
+
             reader.onload = () => {
                 const loaded = new Image();
 
                 loaded.onload = () => {
                     image = loaded;
                     fit();
-                    root.hidden = false;
-                    canvas.focus();
                 };
+
+                // A file the browser cannot decode (a renamed PDF, a broken download) goes
+                // back to the field untouched rather than leaving an empty frame.
+                loaded.onerror = close;
 
                 loaded.src = String(reader.result);
             };
+
+            reader.onerror = close;
 
             reader.readAsDataURL(file);
         };
@@ -459,7 +489,7 @@
         document.addEventListener('change', (event) => {
             const input = event.target;
 
-            if (bypass || !(input instanceof HTMLInputElement) || input.type !== 'file' || !input.closest('.fi-fo-file-upload')) {
+            if (!root.isConnected || bypass || !(input instanceof HTMLInputElement) || input.type !== 'file' || !input.closest('.fi-fo-file-upload')) {
                 return;
             }
 
@@ -596,7 +626,7 @@
         document.addEventListener('click', async (event) => {
             const button = event.target instanceof Element ? event.target.closest('[data-logo-cropper-current]') : null;
 
-            if (!button) {
+            if (!button || !root.isConnected) {
                 return;
             }
 
@@ -613,9 +643,14 @@
         });
 
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && !root.hidden) {
+            if (root.isConnected && event.key === 'Escape' && !root.hidden) {
                 close();
             }
         });
+        };
+
+        boot();
+        document.addEventListener('DOMContentLoaded', boot);
+        document.addEventListener('livewire:navigated', boot);
     })();
 </script>
