@@ -35,6 +35,13 @@ final class AdminUser extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
+        // While a learner's session is borrowed the panel is closed: the admin guard is
+        // still signed in, so without this the borrowed session could walk back into
+        // /admin. Ending the impersonation is the only way in, and that is one click.
+        if (session()->has('impersonator_id')) {
+            return false;
+        }
+
         // One instance, one admin account, created on the server by `make admin`:
         // there is nobody else the guard could let in.
         return true;

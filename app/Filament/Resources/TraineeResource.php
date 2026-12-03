@@ -69,6 +69,16 @@ final class TraineeResource extends Resource
                         new \DateTimeImmutable('now'),
                         (string) $record->email,
                     ))),
+                // Inloggen als: a POST, never a link someone could prefetch, and the
+                // session work stays in the controller that owns it.
+                Action::make('impersonate')
+                    ->label(__('panel.trainees.impersonate'))
+                    ->icon('heroicon-o-user')
+                    ->requiresConfirmation()
+                    ->modalHeading(__('panel.trainees.impersonate_heading'))
+                    ->modalDescription(__('panel.trainees.impersonate_explain'))
+                    ->modalSubmitActionLabel(__('panel.trainees.impersonate'))
+                    ->action(fn (TraineeRecord $record) => redirect()->route('admin.impersonate.start', ['trainee' => (string) $record->getKey()])),
                 Action::make('revoke')
                     ->label(__('trainee.courses.cancelled'))
                     ->color('danger')
