@@ -14,7 +14,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Vakproef\Shared\Application\Feature\EnabledFeatures;
 use Vakproef\Shared\Application\Translation\ShippedTranslations;
+use Vakproef\Shared\Domain\Feature\Feature;
 use Vakproef\Shared\Domain\Translation\Locale;
 use Vakproef\Shared\Domain\Translation\TranslationKey;
 use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
@@ -52,6 +54,11 @@ final class TranslationResource extends Resource
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return app(EnabledFeatures::class)->isEnabled(Feature::Translations);
     }
 
     public static function table(Table $table): Table

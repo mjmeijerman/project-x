@@ -8,6 +8,21 @@ declare(strict_types=1);
  * instead of a raw key on screen.
  */
 return [
+    // One row per feature on /admin/features: what it is called, what it does, what a
+    // fresh instance does with it, and the two states. Nothing an admin has to infer.
+    'features.name' => 'Name',
+    'features.description' => 'Description',
+    'features.state' => 'Enabled',
+    'features.default' => 'Default',
+    'features.default_on' => 'On by default',
+    'features.default_off' => 'Off by default',
+    'features.on' => 'On',
+    'features.off' => 'Off',
+    'features.toggle' => 'Change',
+    'features.appearance.label' => 'Appearance',
+    'features.appearance.description' => 'What this installation looks like: brand colours, logo and dark mode.',
+    'features.translations.label' => 'Translations',
+    'features.translations.description' => 'Adjust this installation\'s copy without changing code.',
     'appearance.title' => 'Appearance',
     'appearance.navigation' => 'Appearance',
     'appearance.save' => 'Save',
