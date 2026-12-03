@@ -183,6 +183,40 @@ it('refuses visueel for text it cannot keep, and says so in one sentence', funct
     expect(editorStoredBody())->toBe("Kijk naar de kaart.\n\n<div class=\"kaart\">inzet</div>");
 });
 
+it('carries the text from one mode to the other when the author switches', function (): void {
+    $course = editorCourse();
+    editorLesson($course, "## Opdrachten\n\nDertig keer drukken.");
+
+    // Markdown to visueel: the editor opens on what the textarea says right now, not on
+    // whatever the page was loaded with.
+    Livewire::actingAs($this->admin, 'admin')
+        ->test(ViewCourse::class, ['record' => $course->id])
+        ->mountAction('lessonContent')
+        ->setActionData(['body_nl' => "## Opdrachten\n\nVijf keer drukken."])
+        ->setActionData(['body_nl_mode' => 'visueel'])
+        ->assertActionDataSet(['body_nl_visual' => '<h2>Opdrachten</h2><p>Vijf keer drukken.</p>'])
+        ->setActionData(['body_nl_visual' => '<h2>Opdrachten</h2><p>Zes keer drukken.</p>'])
+        ->setActionData(['body_nl_mode' => 'markdown'])
+        // ... and back again: the sentence typed in the editor is in the textarea before
+        // the author saves, so leaving the mode is not a way to lose it.
+        ->assertActionDataSet(['body_nl' => "## Opdrachten\n\nZes keer drukken."]);
+});
+
+it('keeps inline code a code span in both modes, byte for byte', function (): void {
+    $course = editorCourse();
+    editorLesson($course, 'Typ `php artisan migrate` in de terminal.');
+
+    Livewire::actingAs($this->admin, 'admin')
+        ->test(ViewCourse::class, ['record' => $course->id])
+        ->mountAction('lessonContent')
+        ->setActionData(['body_nl_mode' => 'visueel'])
+        // The mark the visual editor has to show: one element, not text between
+        // backticks. The toolbar's code button writes the same mark.
+        ->assertActionDataSet(['body_nl_visual' => '<p>Typ <code>php artisan migrate</code> in de terminal.</p>'])
+        ->setActionData(['body_nl_mode' => 'markdown'])
+        ->assertActionDataSet(['body_nl' => 'Typ `php artisan migrate` in de terminal.']);
+});
+
 it('refuses a body that renders to nothing in both modes', function (): void {
     $course = editorCourse();
     editorLesson($course, 'Dertig keer drukken.');

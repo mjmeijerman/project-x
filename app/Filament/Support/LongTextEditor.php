@@ -14,6 +14,7 @@ use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -78,11 +79,17 @@ final class LongTextEditor
                 ->default(static fn (): string => self::rememberedMode())
                 ->inline()
                 ->live()
-                ->afterStateUpdated(static function (?string $state): void {
+                ->afterStateUpdated(static function (?string $state, Get $get, Set $set) use ($name): void {
                     // Remember the choice where the next field will look for it.
                     if ($state !== null && $state !== '') {
                         session()->put(self::MODE_SESSION_KEY, $state);
                     }
+
+                    // The switch carries the text with it, in both directions: the mode
+                    // that is opened is filled from the one that is left behind. Without
+                    // this an author who writes in markdown and glances at the visual
+                    // editor saw the text as it was when the page loaded.
+                    self::carry($get, $set, $name, $state === 'visueel');
                 }),
             Textarea::make($name)
                 ->label($label)
@@ -247,6 +254,29 @@ final class LongTextEditor
         }
 
         return $tools;
+    }
+
+    /**
+     * One document, two editors: what the author just left is folded into the one being
+     * opened, so switching mode never costs a sentence.
+     *
+     * A text the visual editor refuses is left exactly as it is: it was never opened
+     * there, so the editor holds no copy of it and writing its empty state back would
+     * blank the field (collapse() guards the same way, for the same reason).
+     */
+    private static function carry(Get $get, Set $set, string $name, bool $visual): void
+    {
+        if (MarkdownRoundTrip::refuses(self::source($get, $name))) {
+            return;
+        }
+
+        if ($visual) {
+            $set($name.'_visual', Markdown::html(self::source($get, $name))->toHtml());
+
+            return;
+        }
+
+        $set($name, HtmlToMarkdown::convert(self::visualHtml($get($name.'_visual'))));
     }
 
     private static function isLongText(string $key): bool
