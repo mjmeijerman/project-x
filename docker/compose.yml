@@ -23,6 +23,9 @@ x-app: &app
   # container user (see the volumes below).
   environment:
     APP_ENV: local
+    # The url the application puts in a mail must be the one a browser on this machine
+    # can open: the development stack's own published port, not the compose service name.
+    APP_URL: http://localhost:${APP_PORT:-8080}
     DB_CONNECTION: mysql
     DB_HOST: mariadb
     DB_PORT: "3306"
@@ -34,6 +37,17 @@ x-app: &app
     CACHE_STORE: redis
     SESSION_DRIVER: redis
     QUEUE_CONNECTION: redis
+    # Mail never leaves this machine: everything the application sends lands in the
+    # mailpit service below, and `make mail` prints the newest message with its
+    # links. Production is the only place that uses the server's own sendmail, and
+    # that is the production compose file's business, not this one's.
+    MAIL_MAILER: smtp
+    MAIL_SCHEME: "null"
+    MAIL_HOST: mailpit
+    MAIL_PORT: "1025"
+    MAIL_USERNAME: "null"
+    MAIL_PASSWORD: "null"
+    MAIL_FROM_ADDRESS: noreply@vakproef.markmeijerman.nl
     XDEBUG_MODE: ${XDEBUG_MODE:-develop}
   volumes:
     # The checkout is mounted for reading. Everything the application writes goes
@@ -56,6 +70,8 @@ services:
       mariadb:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
@@ -95,6 +111,29 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
+    restart: unless-stopped
+
+  # Every message the application sends is caught here instead of leaving the
+  # machine: an invitation, a resend, whatever comes next. SMTP is internal only
+  # (1025, reachable as mailpit:1025 from the app container); the web UI is
+  # published on the loopback interface, with a port a second checkout overrides:
+  #   make up MAILPIT_PORT=8026
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    environment:
+      # The catcher is on the loopback interface and inside one compose network, so
+      # there is no login for it to check and nothing to leak: a password here
+      # would protect nothing and would have to live in the repository.
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
     restart: unless-stopped
 
   mariadb:

@@ -18,10 +18,12 @@ CREATE DATABASE IF NOT EXISTS `vakproef_shared` CHARACTER SET utf8mb4 COLLATE ut
 CREATE DATABASE IF NOT EXISTS `vakproef_catalog` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE IF NOT EXISTS `vakproef_enrollment` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE IF NOT EXISTS `vakproef_certification` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `vakproef_trainee` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE IF NOT EXISTS `vakproef_testing_shared` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE IF NOT EXISTS `vakproef_testing_catalog` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE IF NOT EXISTS `vakproef_testing_enrollment` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE DATABASE IF NOT EXISTS `vakproef_testing_certification` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `vakproef_testing_trainee` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- One grant for every schema above: the wildcard is what keeps a schema added later
 -- from failing with a permission error, and it is the same database user the app

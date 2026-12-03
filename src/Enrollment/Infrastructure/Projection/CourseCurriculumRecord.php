@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $course_id
  * @property int $version
  * @property string $status
+ * @property string|null $title
  * @property list<array{lesson_id: string, title: string, position: int}> $lessons
  * @property list<array{lesson_id: string, required_lesson_ids: list<string>}> $prerequisites
  * @property string $source_event_id

@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+// The name in front of the from address. An unresolved placeholder - .env.example used
+// to carry MAIL_FROM_NAME="${APP_NAME}" with nothing setting APP_NAME - is not a name a
+// customer should see, so it counts as unset.
+$mailerName = trim((string) env('MAIL_FROM_NAME', ''));
+
 return [
 
     /*
@@ -117,7 +122,15 @@ return [
         // set MAIL_FROM_ADDRESS still sends from the product's address instead of
         // from a placeholder nobody answers.
         'address' => env('MAIL_FROM_ADDRESS', 'noreply@vakproef.markmeijerman.nl'),
-        'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+        // The name in front of the address is the instance's brand, not a variable a
+        // development file is expected to fill in. .env.example used to carry
+        // MAIL_FROM_NAME="${APP_NAME}" while nothing set APP_NAME, so every instance
+        // mailed as the literal "${APP_NAME}" - which is what a captured mail showed,
+        // and what a checkout with an .env from before the fix still has. An unresolved
+        // placeholder is treated as unset instead of being printed to a customer.
+        'name' => $mailerName !== '' && ! str_starts_with($mailerName, '${')
+            ? $mailerName
+            : (string) config('instance.brand', 'Vakproef'),
     ],
 
 ];

@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\TraineeResource\Pages\ListTrainees;
+use App\Filament\Resources\TraineeResource\Pages\ViewTrainee;
+use Filament\Actions\Action;
+use Filament\Actions\ViewAction;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Resources\Pages\PageRegistration;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Vakproef\Enrollment\Domain\Event\EnrollmentCancellationRequested;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Trainee\Domain\Event\InvitationResendRequested;
+use Vakproef\Trainee\Infrastructure\Persistence\TraineeRecord;
+
+/**
+ * Trainees: who was invited, whether they came, and the two decisions an admin takes
+ * about them - send the link again, or take the course away.
+ *
+ * Both are intent events; the panel never writes a row. Resending is the same event
+ * the invitation page dispatches when a link has expired, so there is one path to a
+ * token and one place where an old link stops working.
+ */
+final class TraineeResource extends Resource
+{
+    protected static ?string $model = TraineeRecord::class;
+
+    protected static ?string $slug = 'trainees';
+
+    public static function getModelLabel(): string
+    {
+        return __('trainee.title');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('trainee.title');
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('invited_at', 'desc')
+            ->columns([
+                TextColumn::make('name')->label(__('trainee.shell.greeting'))->searchable(),
+                TextColumn::make('email')->label(__('trainee.login.email'))->searchable(),
+                TextColumn::make('status')->label('Status')->badge(),
+                TextColumn::make('course_id')->label(__('trainee.certificates.course'))->searchable()->placeholder('-'),
+                TextColumn::make('invited_at')->label(__('trainee.invitation.title'))->dateTime(),
+                TextColumn::make('activated_at')->label(__('trainee.invitation.chosen'))->dateTime()->placeholder('-'),
+            ])
+            ->recordActions([
+                ViewAction::make(),
+                Action::make('resend')
+                    ->label(__('trainee.invitation.resend'))
+                    ->requiresConfirmation()
+                    // An account that is already in use gets no second link; the command
+                    // refuses it quietly, and hiding the action says so before the click.
+                    ->visible(fn (TraineeRecord $record): bool => $record->status === 'invited')
+                    ->action(fn (TraineeRecord $record) => app(EventDispatcher::class)->dispatch(new InvitationResendRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        (string) $record->email,
+                    ))),
+                Action::make('revoke')
+                    ->label(__('trainee.courses.cancelled'))
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->visible(fn (TraineeRecord $record): bool => $record->enrollment_id !== null)
+                    ->action(fn (TraineeRecord $record) => app(EventDispatcher::class)->dispatch(new EnrollmentCancellationRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        Id::fromString((string) $record->enrollment_id),
+                    ))),
+            ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextEntry::make('id')->label('Id'),
+            TextEntry::make('name')->label(__('trainee.shell.greeting')),
+            TextEntry::make('email')->label(__('trainee.login.email')),
+            TextEntry::make('status')->label('Status'),
+            TextEntry::make('course_id')->label(__('trainee.certificates.course'))->placeholder('-'),
+            TextEntry::make('enrollment_id')->label('Enrollment')->placeholder('-'),
+            TextEntry::make('invited_at')->label(__('trainee.invitation.title')),
+            TextEntry::make('invitation_expires_at')->label(__('trainee.invitation.expires')),
+            TextEntry::make('activated_at')->label(__('trainee.invitation.chosen'))->placeholder('-'),
+        ]);
+    }
+
+    /**
+     * @return array<string, PageRegistration>
+     */
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListTrainees::route('/'),
+            'view' => ViewTrainee::route('/{record}'),
+        ];
+    }
+}

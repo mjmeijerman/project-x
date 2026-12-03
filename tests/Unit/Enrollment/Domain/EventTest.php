@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Vakproef\Enrollment\Domain\Event\EnrollmentCancellationRequested;
 use Vakproef\Enrollment\Domain\Event\EnrollmentCompleted;
 use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
 use Vakproef\Enrollment\Domain\Event\LearnerEnrolled;
@@ -121,4 +122,19 @@ it('rehydrates an event that already left its context', function (): void {
         ->and($event->occurredAt())->toEqual(at('2026-01-01 09:00:00'))
         ->and($event->eventName())->toBe('enrollment.learner_enrolled')
         ->and($event->payload())->toBe(['enrollment_id' => uuid(1)->toString()]);
+});
+
+it('describes the cancellation intent the panel dispatches', function (): void {
+    $event = new EnrollmentCancellationRequested(uuid(90), at('2026-01-01 09:00:00'), uuid(1));
+
+    expect($event->eventName())->toBe('enrollment.enrollment_cancellation_requested')
+        ->and($event->eventId()->equals(uuid(90)))->toBeTrue()
+        ->and($event->occurredAt())->toEqual(at('2026-01-01 09:00:00'))
+        ->and($event->enrollmentId()->equals(uuid(1)))->toBeTrue()
+        // One id and nothing else: the command cancels that enrollment, and restating the
+        // learner or the course here would invite a consumer to trust a copy.
+        ->and($event->payload())->toBe([
+            'enrollment_id' => uuid(1)->toString(),
+            'occurred_at' => '2026-01-01T09:00:00+00:00',
+        ]);
 });

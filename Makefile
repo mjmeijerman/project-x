@@ -27,6 +27,9 @@ COMPOSE := docker compose -f docker/compose.yml $(if $(COMPOSE_OVERRIDE),-f $(CO
 TEST_COMPOSE := docker compose -p $(TEST_PROJECT) -f docker/compose.test.yml $(if $(COMPOSE_OVERRIDE),-f $(COMPOSE_OVERRIDE),)
 DC := $(COMPOSE) exec -T app
 TEST_DC := $(TEST_COMPOSE) exec -T app
+# For the targets that need a service *started* (the mail catcher), not a command in a
+# running container: `make mail STACK=test` reads the catcher the gate just filled.
+STACK_COMPOSE := $(if $(filter test,$(STACK)),$(TEST_COMPOSE),$(COMPOSE))
 # The coverage run needs xdebug in coverage mode; docker/compose.test.yml sets it
 # to "off" for the plain suite runs, so this target overrides it for its own command.
 TEST_DC_COVERAGE := $(TEST_COMPOSE) exec -T -e XDEBUG_MODE=coverage app
@@ -59,7 +62,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue guard reap
+.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest e2e mail coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue guard reap
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -126,8 +129,28 @@ test: ## Run every Pest suite in the test stack, which is removed afterwards
 	@$(MAKE) --no-print-directory test-up
 	@$(TEST_DC) php artisan test; status=$$?; $(TEST_COMPOSE) down -v --remove-orphans; exit $$status
 
+mail: ## Print the newest mail Mailpit caught, links and all (STACK=dev|test)
+	@$(STACK_COMPOSE) up -d --wait mailpit
+	@$(STACK_COMPOSE) run --rm --no-deps -e MAILPIT_API=http://mailpit:8025 app php scripts/mail.php
+
 pest: ## Run every Pest suite in the current stack (STACK=dev|test)
 	$(DC) php artisan test
+
+# The browser journey: invitation, password, sign-in, two lessons, a certificate.
+#
+# It runs in the test stack because it writes: a fresh database, the demo admin, the
+# journey seeder, and the relays on a loop, so a fact recorded in one request is
+# published a second later and the certificate the journey waits for actually appears.
+# A development stack with somebody's work in it is not the place for a test that
+# migrates:fresh.
+e2e: ## Run the browser journey in the test stack (Playwright, no host browser needed)
+	@$(MAKE) --no-print-directory test-up
+	@$(TEST_DC) php artisan migrate:fresh --force
+	@$(TEST_DC) php artisan vakproef:dev-admin
+	@$(TEST_DC) php artisan db:seed --class=E2eSeeder --force
+	@$(TEST_COMPOSE) --profile e2e up -d --no-build --force-recreate nginx
+	@$(TEST_COMPOSE) --profile relay up -d --no-build --force-recreate relay
+	$(TEST_COMPOSE) --profile e2e run --rm e2e; status=$$?; $(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; $(TEST_COMPOSE) --profile relay stop relay >/dev/null 2>&1 || true; exit $$status
 
 coverage: ## Run the suites once with coverage and enforce the coverage gates
 	@$(TEST_DC_COVERAGE) php artisan test --coverage --coverage-clover=/tmp/clover.xml
@@ -167,6 +190,7 @@ ci: ## The quality gate: identical locally and in CI, on the test stack
 	@$(MAKE) --no-print-directory stan STACK=test
 	@$(MAKE) --no-print-directory coverage
 	@$(MAKE) --no-print-directory assets STACK=test
+	@$(MAKE) --no-print-directory e2e
 	@$(MAKE) --no-print-directory image
 	@$(MAKE) --no-print-directory smoke
 	@$(MAKE) --no-print-directory test-down

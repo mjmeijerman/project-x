@@ -16,7 +16,7 @@ use ReflectionClass;
 final class DomainExceptions
 {
     /** @var list<string> */
-    private const CONTEXTS = ['Catalog', 'Certification', 'Enrollment', 'Shared'];
+    private const CONTEXTS = ['Catalog', 'Certification', 'Enrollment', 'Shared', 'Trainee'];
 
     /**
      * @return list<class-string>

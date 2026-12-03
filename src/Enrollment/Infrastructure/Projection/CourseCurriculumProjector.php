@@ -33,6 +33,13 @@ final readonly class CourseCurriculumProjector
         'catalog.course_archived',
     ];
 
+    /**
+     * The one event that carries a title and nothing else worth projecting. It is
+     * handled apart from the curricula above: it must not overwrite a lesson list
+     * with an empty one, and a re-ordered delivery must not blank a title either.
+     */
+    private const TITLE_EVENT = 'catalog.course_drafted';
+
     public function __construct(
         private TransactionManager $transactions,
         private Clock $clock,
@@ -40,6 +47,12 @@ final readonly class CourseCurriculumProjector
 
     public function handle(RehydratedEvent $event): void
     {
+        if ($event->eventName() === self::TITLE_EVENT) {
+            $this->title($event);
+
+            return;
+        }
+
         if (! in_array($event->eventName(), self::NAMES, true)) {
             return;
         }
@@ -79,6 +92,50 @@ final readonly class CourseCurriculumProjector
                     'updated_at' => $this->clock->now()->format('Y-m-d H:i:s'),
                 ],
             );
+        });
+    }
+
+    /**
+     * A drafted course is not enrollable, so it writes a title and no curriculum: the
+     * row keeps version 0 and status "draft" until Catalog says it is published, which
+     * wins on version like any other fact.
+     */
+    private function title(RehydratedEvent $event): void
+    {
+        $payload = $event->payload();
+
+        $courseId = self::text($payload, 'course_id');
+        $title = self::text($payload, 'title');
+
+        $this->transactions->transactional(function () use ($event, $courseId, $title): void {
+            $fresh = ProcessedEventRecord::query()->insertOrIgnore([
+                'event_id' => $event->eventId()->toString(),
+                'processed_at' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ]);
+
+            if ($fresh === 0) {
+                return;
+            }
+
+            $stored = CourseCurriculumRecord::query()->find($courseId);
+
+            if ($stored instanceof CourseCurriculumRecord) {
+                // Never clobber a curriculum that already arrived: only the name.
+                CourseCurriculumRecord::query()->where('course_id', $courseId)->update(['title' => $title]);
+
+                return;
+            }
+
+            CourseCurriculumRecord::query()->create([
+                'course_id' => $courseId,
+                'version' => 0,
+                'status' => 'draft',
+                'title' => $title,
+                'lessons' => [],
+                'prerequisites' => [],
+                'source_event_id' => $event->eventId()->toString(),
+                'updated_at' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ]);
         });
     }
 

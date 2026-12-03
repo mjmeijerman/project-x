@@ -9,6 +9,7 @@ use Vakproef\Catalog\Infrastructure\CatalogServiceProvider;
 use Vakproef\Certification\Infrastructure\CertificationServiceProvider;
 use Vakproef\Enrollment\Infrastructure\EnrollmentServiceProvider;
 use Vakproef\Shared\Infrastructure\SharedServiceProvider;
+use Vakproef\Trainee\Infrastructure\TraineeServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -24,6 +25,9 @@ return [
     // Certification hears a finished enrollment only through the outbox, and is wired
     // after both contexts for that reason: it binds nothing they resolve.
     CertificationServiceProvider::class,
+    // Trainees: their own guard, their own schema, and an outbox Enrollment reads
+    // so a reserved seat becomes an enrollment without a call across contexts.
+    TraineeServiceProvider::class,
     HorizonServiceProvider::class,
     // The admin panel last: it consumes what the providers above bind (theme tokens,
     // translations, the event dispatcher its actions use).

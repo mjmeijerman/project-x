@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vakproef\Trainee\Infrastructure\Persistence;
+
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * @property string $event_id
+ * @property string $event_name
+ * @property array<string, mixed> $payload
+ * @property string $occurred_at
+ * @property string|null $correlation_id
+ * @property string $status
+ * @property int $attempts
+ * @property string|null $last_error
+ */
+final class OutboxMessageRecord extends Model
+{
+    public const PENDING = 'pending';
+
+    public const DISPATCHED = 'dispatched';
+
+    public $incrementing = false;
+
+    protected $connection = 'trainee';
+
+    protected $table = 'trainee_outbox_messages';
+
+    protected $primaryKey = 'event_id';
+
+    protected $keyType = 'string';
+
+    /** @var list<string> */
+    protected $guarded = [];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['payload' => 'array'];
+    }
+}

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\AdminUser;
+use App\Models\TraineeUser;
 use App\Models\User;
 
 return [
@@ -52,6 +53,14 @@ return [
             'driver' => 'session',
             'provider' => 'admins',
         ],
+
+        // The learners have their own guard too, and their own table in the
+        // trainee schema. A trainee session opens the learner shell and nothing
+        // else: not the panel (403) and not the JSON API (which stays on 'web').
+        'trainee' => [
+            'driver' => 'session',
+            'provider' => 'trainees',
+        ],
     ],
 
     /*
@@ -80,6 +89,11 @@ return [
         'admins' => [
             'driver' => 'eloquent',
             'model' => AdminUser::class,
+        ],
+
+        'trainees' => [
+            'driver' => 'eloquent',
+            'model' => TraineeUser::class,
         ],
 
         // 'users' => [

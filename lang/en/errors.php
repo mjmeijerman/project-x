@@ -42,6 +42,15 @@ return [
     'invalid_certificate_number' => 'This certificate number is not valid.',
     'invalid_revocation_reason' => 'Give a reason for revoking this certificate.',
 
+    // Trainee
+    'email_already_in_use' => 'A trainee with this email address already exists. Use "invite again" instead of a new invitation.',
+    'invalid_email' => 'This email address is not valid.',
+    'invalid_trainee_name' => 'A trainee needs a name of 2 to 120 characters.',
+    'invitation_already_used' => 'This invitation has already been used. Ask for a new link.',
+    'invitation_expired' => 'This invitation has expired. Ask for a new link.',
+    'invitation_not_found' => 'This invitation link no longer works. Ask for a new link.',
+    'trainee_already_active' => 'This trainee already has an account and needs no new invitation.',
+
     // Shared
     'event_chain_too_deep' => 'Handling this event nests too deep.',
     'invalid_theme' => 'The theme of this instance is invalid.',

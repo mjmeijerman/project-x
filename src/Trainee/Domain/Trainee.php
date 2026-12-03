@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Vakproef\Trainee\Domain;
+
+use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Trainee\Domain\Event\InvitationAccepted;
+use Vakproef\Trainee\Domain\Event\InvitationReissued;
+use Vakproef\Trainee\Domain\Event\TraineeInvited;
+use Vakproef\Trainee\Domain\Exception\InvalidTraineeName;
+use Vakproef\Trainee\Domain\Exception\InvitationAlreadyUsed;
+use Vakproef\Trainee\Domain\Exception\InvitationExpired;
+use Vakproef\Trainee\Domain\Exception\InvitationNotFound;
+use Vakproef\Trainee\Domain\Exception\TraineeAlreadyActive;
+
+/**
+ * A trainee's account: who they are, whether they may sign in, and the invitation that
+ * is currently outstanding for them.
+ *
+ * The account and its invitation are one aggregate on purpose. "Invited", "the token
+ * works" and "the account is active" are three answers about the same row, and a
+ * separate invitation table would let them disagree - an active account with a usable
+ * token is exactly the hole a single table cannot have.
+ *
+ * It records fact events and never dispatches them: persistence and publication stay
+ * the caller's job.
+ */
+final class Trainee
+{
+    /**
+     * How long an invitation link works: 48 hours.
+     *
+     * Long enough for a mail that arrives on a Friday evening to be answered on Sunday,
+     * short enough that a forwarded link stops working within the week. There is no
+     * setting: an instance that wants another window changes this number and its test.
+     */
+    public const INVITATION_LIFETIME_HOURS = 48;
+
+    /** @var list<DomainEvent> */
+    private array $events = [];
+
+    private function __construct(
+        private readonly Id $id,
+        private readonly Email $email,
+        private string $name,
+        private ?string $passwordHash,
+        private TraineeStatus $status,
+        private ?string $invitationTokenHash,
+        private ?\DateTimeImmutable $invitationExpiresAt,
+        private ?\DateTimeImmutable $invitedAt,
+        private ?\DateTimeImmutable $activatedAt,
+        private readonly ?Id $courseId,
+        private readonly ?Id $enrollmentId,
+    ) {}
+
+    /**
+     * The seat is reserved before the person has a password: `$enrollmentId` and
+     * `$courseId` are what Enrollment needs to enrol them from the fact event.
+     */
+    public static function invite(
+        Id $id,
+        string $name,
+        Email $email,
+        ?Id $courseId,
+        ?Id $enrollmentId,
+        InvitationToken $token,
+        \DateTimeImmutable $invitedAt,
+    ): self {
+        $trainee = new self(
+            $id,
+            $email,
+            self::validName($name),
+            null,
+            TraineeStatus::Invited,
+            $token->hash(),
+            self::expiryFrom($invitedAt),
+            $invitedAt,
+            null,
+            $courseId,
+            $enrollmentId,
+        );
+
+        $trainee->record(new TraineeInvited(
+            Id::generate(),
+            $invitedAt,
+            $id,
+            $trainee->name,
+            $email->toString(),
+            $trainee->invitationExpiresAt ?? self::expiryFrom($invitedAt),
+            $courseId,
+            $enrollmentId,
+        ));
+
+        return $trainee;
+    }
+
+    public static function reconstitute(
+        Id $id,
+        Email $email,
+        string $name,
+        ?string $passwordHash,
+        TraineeStatus $status,
+        ?string $invitationTokenHash,
+        ?\DateTimeImmutable $invitationExpiresAt,
+        ?\DateTimeImmutable $invitedAt,
+        ?\DateTimeImmutable $activatedAt,
+        ?Id $courseId,
+        ?Id $enrollmentId,
+    ): self {
+        return new self($id, $email, $name, $passwordHash, $status, $invitationTokenHash, $invitationExpiresAt, $invitedAt, $activatedAt, $courseId, $enrollmentId);
+    }
+
+    /**
+     * Mails a new link; the previous token stops working because there is exactly one
+     * token hash per account and this replaces it.
+     */
+    public function reissue(InvitationToken $token, \DateTimeImmutable $at): void
+    {
+        if ($this->status->isActive()) {
+            throw TraineeAlreadyActive::for($this->email);
+        }
+
+        $this->invitationTokenHash = $token->hash();
+        $this->invitationExpiresAt = self::expiryFrom($at);
+
+        $this->record(new InvitationReissued(Id::generate(), $at, $this->id, $this->email->toString(), $this->invitationExpiresAt));
+    }
+
+    /**
+     * The one way an account becomes usable. Single-use: an account that is already
+     * active refuses every token, including its own.
+     */
+    public function accept(InvitationToken $token, string $passwordHash, \DateTimeImmutable $at): void
+    {
+        if ($this->status->isActive()) {
+            throw InvitationAlreadyUsed::for($this->email);
+        }
+
+        if ($this->invitationTokenHash === null || ! hash_equals($this->invitationTokenHash, $token->hash())) {
+            throw InvitationNotFound::forToken($token->hash());
+        }
+
+        if ($this->isExpiredAt($at)) {
+            throw InvitationExpired::for($this->email);
+        }
+
+        if (trim($passwordHash) === '') {
+            throw new \InvalidArgumentException('An accepted invitation needs a password hash.');
+        }
+
+        $this->passwordHash = $passwordHash;
+        $this->status = TraineeStatus::Active;
+        $this->activatedAt = $at;
+
+        $this->record(new InvitationAccepted(Id::generate(), $at, $this->id, $this->email->toString()));
+    }
+
+    public function isExpiredAt(\DateTimeImmutable $at): bool
+    {
+        return $this->invitationExpiresAt === null || $this->invitationExpiresAt <= $at;
+    }
+
+    public function id(): Id
+    {
+        return $this->id;
+    }
+
+    public function email(): Email
+    {
+        return $this->email;
+    }
+
+    public function name(): string
+    {
+        return $this->name;
+    }
+
+    public function status(): TraineeStatus
+    {
+        return $this->status;
+    }
+
+    public function passwordHash(): ?string
+    {
+        return $this->passwordHash;
+    }
+
+    public function invitationTokenHash(): ?string
+    {
+        return $this->invitationTokenHash;
+    }
+
+    public function invitationExpiresAt(): ?\DateTimeImmutable
+    {
+        return $this->invitationExpiresAt;
+    }
+
+    public function invitedAt(): ?\DateTimeImmutable
+    {
+        return $this->invitedAt;
+    }
+
+    public function activatedAt(): ?\DateTimeImmutable
+    {
+        return $this->activatedAt;
+    }
+
+    public function courseId(): ?Id
+    {
+        return $this->courseId;
+    }
+
+    public function enrollmentId(): ?Id
+    {
+        return $this->enrollmentId;
+    }
+
+    /**
+     * Hands the recorded fact events to the caller, and forgets them.
+     *
+     * @return list<DomainEvent>
+     */
+    public function pullEvents(): array
+    {
+        $events = $this->events;
+        $this->events = [];
+
+        return $events;
+    }
+
+    private static function expiryFrom(\DateTimeImmutable $at): \DateTimeImmutable
+    {
+        return $at->add(new \DateInterval(sprintf('PT%dH', self::INVITATION_LIFETIME_HOURS)));
+    }
+
+    private static function validName(string $name): string
+    {
+        $trimmed = trim($name);
+
+        if (mb_strlen($trimmed) < 2) {
+            throw InvalidTraineeName::becauseItIsTooShort($name);
+        }
+
+        if (mb_strlen($trimmed) > 120) {
+            throw InvalidTraineeName::becauseItIsTooLong($name);
+        }
+
+        return $trimmed;
+    }
+
+    private function record(DomainEvent $event): void
+    {
+        $this->events[] = $event;
+    }
+}

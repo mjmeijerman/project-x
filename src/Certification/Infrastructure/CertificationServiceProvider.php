@@ -16,6 +16,7 @@ use Vakproef\Certification\Application\EventLedger;
 use Vakproef\Certification\Application\Listener\IssueCertificateOnEnrollmentCompleted;
 use Vakproef\Certification\Application\Listener\RevokeCertificateOnCertificateRevocationRequested;
 use Vakproef\Certification\Application\Query\FindCertificate;
+use Vakproef\Certification\Application\Query\FindLearnerCertificates;
 use Vakproef\Certification\Domain\Certificate;
 use Vakproef\Certification\Domain\CertificateNumbers;
 use Vakproef\Certification\Domain\CertificateRepository;
@@ -26,6 +27,7 @@ use Vakproef\Certification\Infrastructure\Persistence\CertificationTransactionMa
 use Vakproef\Certification\Infrastructure\Persistence\DatabaseOutbox;
 use Vakproef\Certification\Infrastructure\Persistence\EloquentCertificateRepository;
 use Vakproef\Certification\Infrastructure\Persistence\RepositoryCertificateFinder;
+use Vakproef\Certification\Infrastructure\Persistence\RepositoryLearnerCertificates;
 use Vakproef\Certification\Infrastructure\Persistence\SequenceCertificateNumbers;
 use Vakproef\Certification\Infrastructure\Persistence\TableEventLedger;
 use Vakproef\Certification\Infrastructure\Projection\CourseTitleProjector;
@@ -60,6 +62,7 @@ final class CertificationServiceProvider extends ServiceProvider
         $this->app->bind(CertificateRepository::class, EloquentCertificateRepository::class);
         $this->app->bind(CertificateNumbers::class, SequenceCertificateNumbers::class);
         $this->app->bind(FindCertificate::class, RepositoryCertificateFinder::class);
+        $this->app->bind(FindLearnerCertificates::class, RepositoryLearnerCertificates::class);
         $this->app->bind(CourseTitles::class, ProjectionCourseTitles::class);
         $this->app->bind(EventLedger::class, TableEventLedger::class);
     }

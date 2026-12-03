@@ -47,7 +47,11 @@
         <env name="ENROLLMENT_DB_DATABASE" value="vakproef_testing" force="true"/>
         <env name="CERTIFICATION_DB_DATABASE" value="vakproef_testing" force="true"/>
         <env name="SHARED_DB_DATABASE" value="vakproef_testing" force="true"/>
-        <env name="MAIL_MAILER" value="array"/>
+        <env name="TRAINEE_DB_DATABASE" value="vakproef_testing" force="true"/>
+        <!-- Forced, like every other test setting: the test stack's container sets
+             MAIL_MAILER=smtp so the browser journey can deliver into Mailpit, and a
+             suite must never inherit that and post real mail. -->
+        <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
     </php>

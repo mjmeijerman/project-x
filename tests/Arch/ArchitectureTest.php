@@ -15,6 +15,7 @@ arch('domain layers do not use the framework')
         'Vakproef\Catalog\Domain',
         'Vakproef\Enrollment\Domain',
         'Vakproef\Certification\Domain',
+        'Vakproef\Trainee\Domain',
     ])
     ->not->toUse(['Illuminate', 'Laravel', 'Carbon', 'App']);
 
@@ -99,6 +100,7 @@ arch('the application layers are framework free')
         'Vakproef\Catalog\Application',
         'Vakproef\Enrollment\Application',
         'Vakproef\Certification\Application',
+        'Vakproef\Trainee\Application',
     ])
     ->not->toUse(['Illuminate', 'Laravel', 'Carbon', 'App']);
 
@@ -107,11 +109,13 @@ arch('http never touches a command or the command bus')
         'Vakproef\Catalog\Infrastructure\Http',
         'Vakproef\Enrollment\Infrastructure\Http',
         'Vakproef\Certification\Infrastructure\Http',
+        'Vakproef\Trainee\Infrastructure\Http',
     ])
     ->not->toUse([
         'Vakproef\Catalog\Application\Command',
         'Vakproef\Enrollment\Application\Command',
         'Vakproef\Certification\Application\Command',
+        'Vakproef\Trainee\Application\Command',
         'Vakproef\Shared\Application\CommandBus',
         'Vakproef\Shared\Domain\Command',
     ]);
@@ -176,7 +180,7 @@ it('documents every domain event in docs/events.md', function (): void {
         $names[] = $match[1];
     }
 
-    expect($names)->toHaveCount(19);
+    expect($names)->toHaveCount(26);
 
     foreach ($names as $name) {
         expect($documented)->toContain(sprintf('`%s`', $name));

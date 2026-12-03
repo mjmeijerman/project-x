@@ -44,6 +44,15 @@ return [
     'invalid_certificate_number' => 'Dit certificaatnummer is ongeldig.',
     'invalid_revocation_reason' => 'Geef een reden op waarom dit certificaat wordt ingetrokken.',
 
+    // Trainee
+    'email_already_in_use' => 'Er bestaat al een deelnemer met dit e-mailadres. Gebruik "opnieuw uitnodigen" in plaats van een nieuwe uitnodiging.',
+    'invalid_email' => 'Dit e-mailadres is ongeldig.',
+    'invalid_trainee_name' => 'Een deelnemer heeft een naam van 2 tot 120 tekens nodig.',
+    'invitation_already_used' => 'Deze uitnodiging is al gebruikt. Vraag een nieuwe link aan.',
+    'invitation_expired' => 'Deze uitnodiging is verlopen. Vraag een nieuwe link aan.',
+    'invitation_not_found' => 'Deze uitnodigingslink werkt niet meer. Vraag een nieuwe link aan.',
+    'trainee_already_active' => 'Deze deelnemer heeft al een account en hoeft geen nieuwe uitnodiging.',
+
     // Shared
     'event_chain_too_deep' => 'De afhandeling van deze gebeurtenis is te diep genest.',
     'invalid_theme' => 'De huisstijl van deze omgeving is ongeldig.',
