@@ -8,6 +8,7 @@ use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
 use Vakproef\Enrollment\Domain\Progress;
 use Vakproef\Enrollment\Domain\Quiz\Attempt;
+use Vakproef\Enrollment\Infrastructure\Projection\CourseCurriculumRecord;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Shared\Domain\Quiz\Score;
 
@@ -23,7 +24,15 @@ final readonly class EloquentEnrollmentRepository implements EnrollmentRepositor
             return null;
         }
 
-        return $this->mapper->toDomain($record, $this->progressFor($enrollmentId), $this->attemptsFor($enrollmentId));
+        // The lesson titles travel with the enrollment, from the curriculum this context
+        // projected: a refusal that says "Rond eerst les Routing af" needs the name, and
+        // the row that has it is the same row the enrollment was built from.
+        return $this->mapper->toDomain(
+            $record,
+            $this->progressFor($enrollmentId),
+            $this->attemptsFor($enrollmentId),
+            CourseCurriculumRecord::query()->find($record->course_id)?->lessonTitles() ?? [],
+        );
     }
 
     public function save(Enrollment $enrollment): void

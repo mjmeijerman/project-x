@@ -39,15 +39,21 @@ final readonly class AnswerSheet
     }
 
     /**
-     * @param  list<string>  $questionIds
+     * Refuses the first blank, by its position in the set: the list is the set's own
+     * order, so position 3 is the third question on the page and on the form.
+     *
+     * @param  list<string>  $questionIds  in the set's own order
      */
     public function assertComplete(array $questionIds): void
     {
-        $missing = array_values($this->missingAnswers($questionIds));
+        $ordered = array_values($questionIds);
+        $missing = $this->missingAnswers($ordered);
 
-        if ($missing !== []) {
-            throw AnswerIncomplete::forQuestions($missing);
+        if ($missing === []) {
+            return;
         }
+
+        throw AnswerIncomplete::forQuestion((int) array_search($missing[0], $ordered, true) + 1);
     }
 
     /**

@@ -61,8 +61,9 @@ final readonly class EnrollmentMapper
     /**
      * @param  list<Progress>  $progress
      * @param  list<Attempt>  $attempts
+     * @param  array<string, string>  $lessonTitles  lesson id => title, from the curriculum this context projected
      */
-    public function toDomain(EnrollmentRecord $record, array $progress, array $attempts = []): Enrollment
+    public function toDomain(EnrollmentRecord $record, array $progress, array $attempts = [], array $lessonTitles = []): Enrollment
     {
         $curriculum = [];
 
@@ -100,6 +101,7 @@ final readonly class EnrollmentMapper
                     (int) $record->completed_lesson_count,
                 ),
             $attempts,
+            $lessonTitles,
         );
     }
 }

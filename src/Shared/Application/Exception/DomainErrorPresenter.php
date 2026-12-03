@@ -7,6 +7,7 @@ namespace Vakproef\Shared\Application\Exception;
 use Vakproef\Shared\Application\Translation\TranslatesMessages;
 use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
 use Vakproef\Shared\Domain\Exception\MissingResource;
+use Vakproef\Shared\Domain\Exception\RefusalDetails;
 
 /**
  * The one mapping from a domain exception to something a caller can read.
@@ -44,7 +45,23 @@ final readonly class DomainErrorPresenter
     private function describe(DomainRuleViolation|MissingResource $error, int $status): DomainError
     {
         $code = $error->errorCode();
+        $sentence = $this->messages->trans(self::KEY_PREFIX.$code);
 
-        return new DomainError($code, $this->messages->trans(self::KEY_PREFIX.$code), $status);
+        // A refusal that knows which lesson or which question it is about replaces the
+        // placeholder in the same shipped sentence. One sentence per code, one place
+        // where the name goes in, and nothing that has no name leaves a placeholder.
+        if ($error instanceof RefusalDetails) {
+            $replace = [];
+
+            foreach ($error->details() as $name => $value) {
+                $replace[':'.$name] = $value;
+            }
+
+            if ($replace !== []) {
+                $sentence = strtr($sentence, $replace);
+            }
+        }
+
+        return new DomainError($code, $sentence, $status);
     }
 }

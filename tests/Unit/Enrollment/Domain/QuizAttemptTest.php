@@ -46,6 +46,26 @@ it('refuses a submission that leaves a question blank', function (): void {
     expect(fn () => $sheet->assertComplete(['q1', 'q2']))->toThrow(AnswerIncomplete::class);
 });
 
+it('names the blanks, and counts an empty answer as blank', function (): void {
+    $sheet = new AnswerSheet(['q1' => 'a', 'q2' => '']);
+
+    expect($sheet->missingAnswers(['q1', 'q2', 'q3']))->toBe(['q2', 'q3']);
+});
+
+it('counts a blank by its place on the page, not by how many were answered', function (): void {
+    // Question 3 in the set is the third fieldset a learner sees: the sentence has to say
+    // three, whatever the other answers are.
+    $sheet = new AnswerSheet(['q1' => 'a', 'q2' => 'b']);
+
+    try {
+        $sheet->assertComplete(['q1', 'q2', 'q3']);
+
+        $this->fail('A blank question got through.');
+    } catch (AnswerIncomplete $refusal) {
+        expect($refusal->details())->toBe(['question' => '3']);
+    }
+});
+
 it('refuses the exam until every lesson is done', function (): void {
     $enrollment = activeEnrollment();
     $enrollment->completeLesson(uuid(10), at('2026-01-02 09:00:00'));

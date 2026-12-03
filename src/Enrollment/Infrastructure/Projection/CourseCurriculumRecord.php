@@ -40,6 +40,29 @@ final class CourseCurriculumRecord extends Model
     protected $guarded = [];
 
     /**
+     * Lesson id => title, in the order Catalog published them.
+     *
+     * Read by the repository so a refusal can name the lesson that is still open; the
+     * curriculum's own titles are the only names a lesson has before its text arrives.
+     *
+     * @return array<string, string>
+     */
+    public function lessonTitles(): array
+    {
+        $titles = [];
+
+        foreach ($this->lessons ?? [] as $lesson) {
+            if (! is_array($lesson) || ! isset($lesson['lesson_id'])) {
+                continue;
+            }
+
+            $titles[(string) $lesson['lesson_id']] = (string) ($lesson['title'] ?? '');
+        }
+
+        return $titles;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

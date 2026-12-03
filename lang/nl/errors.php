@@ -38,7 +38,7 @@ return [
     'lesson_requires_quiz' => 'Deze les heeft vragen; beantwoord ze om de les af te ronden.',
     'exam_not_available' => 'De eindtoets opent zodra alle lessen gedaan zijn.',
     'quiz_not_found' => 'Deze vragenlijst bestaat niet.',
-    'answer_incomplete' => 'Beantwoord elke vraag voordat je controleert.',
+    'answer_incomplete' => 'Vraag :question is nog niet beantwoord.',
     'attempt_too_soon' => 'Je kunt het zo meteen opnieuw proberen.',
     'course_not_published' => 'Deze cursus is nog niet gepubliceerd, dus je kunt je er niet voor inschrijven.',
     'enrollment_not_active' => 'Deze inschrijving is niet meer actief.',
@@ -47,6 +47,7 @@ return [
     'invalid_learner_name' => 'Een deelnemer heeft een naam nodig, en die mag geen vreemde tekens bevatten.',
     'lesson_not_in_curriculum' => 'Deze les hoort niet bij de cursus van deze inschrijving.',
     'prerequisites_not_met' => 'De lessen die aan deze les voorafgaan zijn nog niet afgerond.',
+    'lesson_out_of_order' => 'Rond eerst les :lesson af.',
 
     // Certification
     'certificate_already_issued' => 'Deze deelnemer heeft al een certificaat voor deze cursus.',
