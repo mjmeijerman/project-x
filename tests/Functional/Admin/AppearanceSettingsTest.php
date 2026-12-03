@@ -80,16 +80,18 @@ it('refuses a colour that is not #rrggbb and keeps the previous one', function (
     $this->get('/')->assertOk()->assertSee('--vakproef-primary: #0a7c4a', false);
 });
 
-it('stores three renditions of an upload and keeps the largest as the logo', function (): void {
+it('crops an upload to the bar ratio, stores every rendition, and serves the display one', function (): void {
     Livewire::actingAs(anAdmin(), 'admin')
         ->test(AppearanceSettings::class)
-        ->set('data.logo', UploadedFile::fake()->image('logo.png', 400, 200))
+        // 2:1 in, 4:1 out: the server centre-crops so a logo can never stretch the bar,
+        // which is the same rule the browser-side cropper offers to do by hand.
+        ->set('data.logo', UploadedFile::fake()->image('logo.png', 800, 600))
         ->call('save')
         ->assertHasNoFormErrors();
 
     $files = Storage::disk('public')->allFiles('brand/demo');
 
-    expect($files)->toHaveCount(3);
+    expect($files)->toHaveCount(5);
 
     $heights = [];
 
@@ -99,13 +101,17 @@ it('stores three renditions of an upload and keeps the largest as the logo', fun
         expect($size)->not->toBeFalse();
 
         $heights[] = is_array($size) ? $size[1] : 0;
+
+        // Every rendition is 4:1: the stored shape is the shape the bar renders.
+        expect(is_array($size) ? $size[0] : 0)->toBe((is_array($size) ? $size[1] : 0) * 4);
     }
 
     sort($heights);
 
-    expect($heights)->toBe([32, 64, 128]);
+    expect($heights)->toBe([32, 64, 96, 128, 180]);
 
-    // The shell serves the largest rendition, and the upload itself is gone.
+    // The 128px rendition is the one the shell renders, so a saved logo shows up in the
+    // same request rather than after a restart.
     $this->get('/')->assertOk()->assertSee('logo-128.png', false);
 });
 
