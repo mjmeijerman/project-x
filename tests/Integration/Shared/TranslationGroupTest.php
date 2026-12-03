@@ -49,6 +49,27 @@ it('puts each part of the product in its own group', function (): void {
         ->and(TranslationGroup::of('errors.invitation_expired'))->toBe(TranslationGroup::Errors);
 });
 
+it('calls a group by the word a person reads, not by its key', function (): void {
+    // /admin/translations offered a Groep filter whose options were raw keys:
+    // `panel.translations.group.appearance`. Every group now resolves through the shipped
+    // sentence, in both locales, and a missing key would come back as the key itself.
+    $this->app->setLocale('nl');
+
+    foreach (TranslationGroup::cases() as $group) {
+        expect($group->label())
+            ->not->toContain('panel.')
+            ->not->toBe($group->value)
+            ->and(TranslationGroup::of('panel.translations.group.'.$group->value))->toBe(TranslationGroup::Appearance);
+    }
+
+    expect(TranslationGroup::Appearance->label())->toBe('Weergave');
+
+    $this->app->setLocale('en');
+
+    expect(TranslationGroup::Appearance->label())->toBe('Appearance')
+        ->and(TranslationGroup::Other->label())->toBe('Other');
+});
+
 it('names a group for every key it ships, with nothing quietly in Overig', function (): void {
     $residual = TranslationGroup::Other->keysIn(shippedTranslationKeys());
 

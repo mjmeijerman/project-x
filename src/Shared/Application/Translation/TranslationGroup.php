@@ -25,6 +25,7 @@ enum TranslationGroup: string
     case Courses = 'courses';
     case Certificates = 'certificates';
     case Errors = 'errors';
+    case Operations = 'operations';
     case Other = 'other';
 
     /**
@@ -56,6 +57,7 @@ enum TranslationGroup: string
         'password' => self::Login,
         'certification' => self::Certificates,
         'trainee.certificates' => self::Certificates,
+        'outbox' => self::Operations,
         'panel.features' => self::Appearance,
         'panel.' => self::Appearance,
         'app.appearance' => self::Appearance,
@@ -81,9 +83,15 @@ enum TranslationGroup: string
         return self::Other;
     }
 
+    /**
+     * The group's name as a person reads it, not as a key.
+     *
+     * The lookup lives here so every screen that offers a group filter says the same word;
+     * it is still one string per group per locale, editable as a translation override.
+     */
     public function label(): string
     {
-        return 'panel.translations.group.'.$this->value;
+        return __('panel.translations.group.'.$this->value);
     }
 
     /**
