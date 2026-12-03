@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What does `$tries = 3` mean in a Laravel job?",
+    "options": [
+      "The job is retried a maximum of 3 times after an initial failure.",
+      "The job is attempted a maximum of 3 times in total, including the first attempt.",
+      "The job is retried 3 times per minute until it succeeds.",
+      "The job has a 3-second timeout per individual attempt."
+    ],
+    "correct": 1,
+    "explanation": "$tries = 3 means the first attempt plus two retries (3 attempts total), not three retries after the first; the other options confuse tries with backoff, frequency, or timeout."
+  },
+  {
+    "prompt": "What is the main difference between a chain and a batch in Laravel?",
+    "options": [
+      "A chain runs jobs in parallel, a batch runs them in order.",
+      "A chain runs jobs in order and stops at the first error; a batch runs jobs in parallel with a final handler via then/catch.",
+      "A chain requires the Batchable trait, a batch does not.",
+      "A batch can never fail, a chain can."
+    ],
+    "correct": 1,
+    "explanation": "A chain is strictly sequential and stops at the first exception, while a batch runs in parallel and gets a final handler via then/catch; the other options swap or deny the core characteristics of chain and batch."
+  },
+  {
+    "prompt": "What does `onOneServer()` require for a scheduled task in Laravel?",
+    "options": [
+      "A Redis queue driver for the jobs the task dispatches.",
+      "A shared cache store such as Redis or database, not array.",
+      "Laravel Horizon being installed and running on the server.",
+      "A second worker process that actively checks the lock."
+    ],
+    "correct": 1,
+    "explanation": "onOneServer() places a lock in the cache to ensure the task runs on only one server, so the cache store must be shared (Redis or database) and cannot be array; the other options are not required for this specific functionality."
+  }
+]

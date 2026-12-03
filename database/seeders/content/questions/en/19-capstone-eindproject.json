@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "In the hexagonal architecture of het eindproject, what is the rule for the Domain layer?",
+    "options": [
+      "Domain may use Laravel facades as long as they are wrapped in a try-catch.",
+      "Domain knows nothing about Laravel: no Model, no Cache, no DB.",
+      "Domain may use Eloquent models but not HTTP.",
+      "Domain may use anything, but only through interfaces."
+    ],
+    "correct": 1,
+    "explanation": "The lesson explicitly states that Domain knows nothing about Laravel, while Application knows Laravel but not HTTP, and Infrastructure knows everything; the other options confuse the layers or weaken the dependency direction."
+  },
+  {
+    "prompt": "Why does the Score class use an exception in the constructor instead of a validate() method?",
+    "options": [
+      "Because exceptions are faster than method calls.",
+      "Because then no invalid Score can exist in the system; there is no 'not yet validated' state.",
+      "Because Laravel requires this for readonly classes.",
+      "Because validate() doesn't work with int types."
+    ],
+    "correct": 1,
+    "explanation": "The lesson explains that readonly plus an exception in the constructor guarantees that no invalid Score can exist, as opposed to a validate() method that someone might forget; the other options are technically incorrect or unrelated to the design."
+  },
+  {
+    "prompt": "Why is isExpiredOn(DateTimeImmutable $moment) the preferred choice over isExpired() in the Validity class?",
+    "options": [
+      "Because DateTimeImmutable is mandatory in Laravel 11.",
+      "Because the time is passed as a parameter, allowing you to test without Carbon::setTestNow or waiting.",
+      "Because isExpired() is a deprecated method in PHP.",
+      "Because the database cannot store the time otherwise."
+    ],
+    "correct": 1,
+    "explanation": "The lesson emphasizes that passing the time as a parameter makes the test deterministic without Carbon::setTestNow, while the other options are technically incorrect or unrelated to this architectural choice."
+  }
+]

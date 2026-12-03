@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat toont `php artisan about` in één scherm?",
+    "options": [
+      "Alleen de PHP-versie en de Composer-versie",
+      "PHP-versie, database-driver, cache-configuratie en queue-status",
+      "Alle gedefinieerde routes en hun bijbehorende controllers",
+      "De git-log van het project en de laatste migraties"
+    ],
+    "correct": 1,
+    "explanation": "De les stelt expliciet dat `php artisan about` de PHP-versie, database-driver, cache- en queue-status in één scherm toont, terwijl de andere opties respectievelijk te beperkt (alleen versies), onjuist (routes horen bij `artisan list`) of irrelevant (git-log en migraties) zijn."
+  },
+  {
+    "prompt": "Waarom is `public/` de document root in plaats van de projectroot?",
+    "options": [
+      "Omdat PHP de prestaties van static files alleen optimaliseert binnen `public/`",
+      "Omdat `public/index.php` het enige bestand is dat via HTTP uitgevoerd mag worden en alles daarbuiten onbereikbaar moet blijven",
+      "Omdat Symfony dat ook doet en Laravel de Symfony-conventie overneemt",
+      "Omdat de webserver anders de `.env`-bestanden zou indexeren"
+    ],
+    "correct": 1,
+    "explanation": "De les legt uit dat `public/index.php` het enige uitvoerbare bestand is en dat `.env`, `storage/` en broncode niet via HTTP bereikbaar mogen zijn; de andere opties verwarren prestaties, Symfony-conventies of een specifiek bestandslekkage-scenario met de kernredenering."
+  },
+  {
+    "prompt": "Wat is het belangrijkste verschil tussen `laravel new` en `composer create-project laravel/laravel`?",
+    "options": [
+      "`laravel new` genereert een andere projectstructuur dan `composer create-project`",
+      "`composer create-project` is uitsluitend bedoeld voor productie-omgevingen",
+      "`laravel new` is interactief en stelt vragen over starter kit, testframework en database; `composer create-project` levert hetzelfde skelet zonder interactie",
+      "`laravel new` creëert geen `.env`-bestand, terwijl `composer create-project` dat wel doet"
+    ],
+    "correct": 2,
+    "explanation": "De les benadrukt dat beide commando's hetzelfde skelet leveren en het verschil zit in de interactieve vragen (starter kit, Pest/PHPUnit, database) die `laravel new` stelt; de andere opties zijn onjuist omdat de structuur identiek is, `composer create-project` ook lokaal werkt, en beide een `.env` aanmaken."
+  }
+]

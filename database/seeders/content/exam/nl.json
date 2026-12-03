@@ -1,0 +1,222 @@
+[
+  {
+    "prompt": "Een collega wil een nieuwe PHP-bibliotheek toevoegen aan het Laravel-project. Welke aanpak is correct en waarom?",
+    "options": [
+      "De zip-download van de GitHub-repository uitpakken in de /vendor-map, zodat de bestanden direct beschikbaar zijn.",
+      "Het package toevoegen aan package.json en daarna npm install uitvoeren, omdat Laravel beide ecosystemen gebruikt.",
+      "composer require pakketnaam uitvoeren, zodat Composer de afhankelijkheid registreert, de bestanden in /vendor plaatst en de autoloader bijwerkt.",
+      "De broncode van de bibliotheek kopiëren naar /app/Services en daar een namespace voor aanmaken."
+    ],
+    "correct": 2,
+    "explanation": "Composer beheert PHP-afhankelijkheden: hij registreert het package in composer.json, installeert het in /vendor en genereert de autoloader. Handmatig kopiëren of npm gebruiken omzeit dit beheer en breekt bij updates."
+  },
+  {
+    "prompt": "Een HTTP-verzoek komt binnen op /orders/42. De route heeft twee middleware-klassen, een controller-methode en rendert een Blade-view. In welke volgorde worden de componenten afgehandeld?",
+    "options": [
+      "Controller → Middleware 1 → Middleware 2 → View",
+      "Route-resolutie → Middleware 1 → Middleware 2 → Controller → View",
+      "Middleware 1 → Route-resolutie → Controller → Middleware 2 → View",
+      "Route-resolutie → Controller → Middleware 1 → Middleware 2 → View"
+    ],
+    "correct": 1,
+    "explanation": "Laravel lost eerst de route op, doorloopt daarna de middleware-keten in de gespecificeerde volgorde, roept de controller-methode aan en rendert tenslotte de view. Middleware fungeert als poortwachter vóór de controller."
+  },
+  {
+    "prompt": "Je definieert de route GET /users/{user}/posts/{post} en wilt dat Laravel automatisch de bijbehorende User- en Post-modellen opvraagt. Wat is de meest idiomatische aanpak?",
+    "options": [
+      "In de controller-methode User::find($user) en Post::find($post) aanroepen en null-checks uitvoeren.",
+      "Route model binding toepassen door de parameter-namen in de route te laten overeenkomen met de argument-namen van de controller-methode.",
+      "Een closure in de route-definitie schrijven die de modellen opvraagt en ze als variabele doorgeeft.",
+      "Een middleware schrijven die de URL-patronen parseert en de modellen in de request injecteert."
+    ],
+    "correct": 1,
+    "explanation": "Route model binding (impliciet) koppelt automatisch een route-parameter aan een model op basis van de argumentnaam in de controller-methode. Dit elimineert handmatig opvragen en null-handling en is de Laravel-idiomatische oplossing."
+  },
+  {
+    "prompt": "Je bouwt een REST API met standaard CRUD-operaties voor een Product-resource. Welke aanpak past het beste bij de Laravel-conventies?",
+    "options": [
+      "Vijf losse routes met closures die elk een specifieke database-query uitvoeren.",
+      "Een resource-controller aanmaken via route:api resource en de standaard methoden (index, store, show, update, destroy) implementeren.",
+      "Eén controller-methode schrijven die op basis van request()->method() de juiste actie uitvoert.",
+      "Voor elke actie een aparte Form Request-class maken en de logica in de middleware plaatsen."
+    ],
+    "correct": 1,
+    "explanation": "route:api resource genereert de volledige set REST-routes en koppelt ze aan de conventionele controller-methoden. Dit geeft een consistente structuur, maakt het project overzichtelijk en past bij de Laravel-conventie voor CRUD."
+  },
+  {
+    "prompt": "Je wilt een herbruikbare 'productkaart' maken die een titel, prijs en een optionele badge accepteert. Welke Blade-aanpak is het meest onderhoudbaar?",
+    "options": [
+      "@include('partials.card', ['title' => $title, 'price' => $price, 'badge' => $badge]) gebruiken op elke plek.",
+      "Een Blade-component aanmaken met @props(['title', 'price', 'badge' => null]) en gebruiken als <x-product-card title=\"...\" price=\"...\" badge=\"...\" />.",
+      "@section('card') ... @endsection definiëren in een layout en de variabelen via @yield doorgeven.",
+      "Een helper-functie schrijven die een HTML-string retourneert en die in de views aanroepen met {{ productCard($p) }}."
+    ],
+    "correct": 1,
+    "explanation": "Blade-componenten met @props bieden getypeerde, documenteerbare parameters, hergebruik en een semantische <x-...>-syntax. @include werkt maar heeft geen parameter-validatie; @section is bedoeld voor layout-structuur, niet voor herbruikbare UI-elementen."
+  },
+  {
+    "prompt": "Voor de test-suite heb je 200 gebruikers met realistische willekeurige data nodig. Welke aanpak is het meest geschikt?",
+    "options": [
+      "Een seeder schrijven die in een for-loop 200 keer User::create() aanroept met handmatig opgebouwde arrays.",
+      "Een UserFactory definiëren met fake-data en in de test User::factory(200)->create() aanroepen.",
+      "Een migratie schrijven die in de up()-methode 200 rijen in de users-tabel insert.",
+      "In tinker 200 keer User::create([...]) typen en de sessie opslaan als script."
+    ],
+    "correct": 1,
+    "explanation": "Factories zijn ontworpen voor het genereren van willekeurige, realistische testdata. User::factory(200)->create() is declaratief, herbruikbaar en scheidt testdata van productcode. Seeders zijn voor een vaste dataset; migraties horen alleen schema-wijzigingen te bevatten."
+  },
+  {
+    "prompt": "Je moet op een overzichtspagina alle gebruikers tonen met het aantal posts per gebruiker. Welke Eloquent-aanpak voorkomt het N+1-probleem?",
+    "options": [
+      "In een foreach-loop over User::all() per gebruiker $user->posts->count() aanroepen.",
+      "User::with('posts')->get() gebruiken en in de view $user->posts->count() tonen.",
+      "User::withCount('posts')->get() gebruiken en in de view $user->posts_count tonen.",
+      "Een raw SQL-query schrijven met LEFT JOIN en GROUP BY en de resultaten in een collectie stoppen."
+    ],
+    "correct": 2,
+    "explanation": "withCount('posts') voert één extra query uit die per gebruiker het aantal posts telt, zonder de volledige posts-collectie te laden. Dit lost het N+1-probleem op en is efficiënter dan with('posts') als je alleen het aantal nodig hebt."
+  },
+  {
+    "prompt": "Je bouwt een registratieformulier met 15 velden, complexe cross-field-regels en een autorisatiecheck. Waar plaats je de validatie het meest idiomatisch?",
+    "options": [
+      "Direct in de store()-methode van de controller met $request->validate([...]) en de regels inline.",
+      "In een Form Request-class met rules(), authorize() en eventueel withValidator(), die je als type-hint in de controller-methode doorgeeft.",
+      "In een middleware die vóór de controller alle velden controleert en bij fout een 422-retourneert.",
+      "In de Blade-view met client-side JavaScript-validatie en een @error-blok per veld."
+    ],
+    "correct": 1,
+    "explanation": "Een Form Request scheidt validatie- en autorisatie-logica uit de controller, is herbruikbaar, testbaar en ondersteunt cross-field-regels en custom messages. Middleware is bedoeld voor cross-cutting concerns, niet voor veld-specifieke regels; client-side validatie is geen vervanging van server-side."
+  },
+  {
+    "prompt": "Je hebt een MailService die een ConfigService nodig heeft om de SMTP-instellingen op te vragen. Hoe injecteer je de afhankelijkheid het meest onderhoudbaar?",
+    "options": [
+      "Binnen elke methode van MailService app('App\\Services\\ConfigService') aanroepen.",
+      "ConfigService als type-hint in de constructor van MailService plaatsen, zodat de service container hem automatisch injecteert.",
+      "Een static property public static $config in MailService declareren en die in een service provider instellen.",
+      "ConfigService als parameter doorgeven aan elke methode van MailService die hem nodig heeft."
+    ],
+    "correct": 1,
+    "explanation": "Constructor-injectie via type-hinting is de kern van de Laravel service container: het maakt de afhankelijkheid expliciet, testbaar (mocken in tests) en los van de implementatie. app() in methoden of static properties verbergen de afhankelijkheid en bemoeilijken testing."
+  },
+  {
+    "prompt": "Je moet een route beschermen zodat alleen geauthenticeerde gebruikers er toegang toe hebben, én je wilt elk verzoek naar die route loggen. Wat is de meest idiomatische aanpak?",
+    "options": [
+      "In de controller-methode auth()->check() en Log::info() aanroepen vóór de business logic.",
+      "De 'auth'-middleware en een eigen 'log.request'-middleware op de route toepassen via Route::middleware(['auth', 'log.request'])->get(...).",
+      "Een enkele middleware schrijven die zowel de authenticatie als het loggen doet, om de keten kort te houden.",
+      "Een service provider schrijven die in boot() een global listener registreert die alle verwerken logt en de auth-check doet."
+    ],
+    "correct": 1,
+    "explanation": "Middleware is ontworpen voor composable, cross-cutting concerns. Door 'auth' en 'log.request' als aparte middleware op de route te combineren, houd je elke verantwoordelijkheid apart, herbruikbaar en in de juiste volgorde. Een alles-in-één middleware of een global listener is minder flexibel en lastiger te testen."
+  },
+  {
+    "prompt": "Een e-commerce-app heeft een regel: alleen de eigenaar van een bestelling mag die annuleren, en alleen een admin mag een willekeurige bestelling annuleren. Welke aanpak is het meest idiomatisch in Laravel?",
+    "options": [
+      "Een Gate 'cancel' die in AppServiceProvider wordt gedefinieerd met een closure die $user->id === $order->user_id of $user->is_admin controleert.",
+      "Een OrderPolicy met een cancel(User $user, Order $order) methode die de eigenaarschap- en admin-check bevat, geregistreerd via Order::policy().",
+      "Een middleware CancelOrderMiddleware die in de route wordt toegevoegd en de check in $request->user() doet.",
+      "Een Gate 'cancel' in de controller van de OrderController, zodat de logica dicht bij de actie zit."
+    ],
+    "correct": 1,
+    "explanation": "Een policy is bedoeld voor model-specifieke autorisatie (één model, meerdere acties). Gates zijn beter voor acties die niet aan één model gekoppeld zijn. Een policy met een cancel-methode op Order is het idiomatische patroon: de logica hangt aan het model, is herbruikbaar in Blade, controllers en API's, en is eenvoudig te testen."
+  },
+  {
+    "prompt": "In een Pest-test wil je verifiëren dat een API-endpoint 422 teruggeeft én dat de validatiefout voor het veld 'email' de Nederlandse boodschap 'Het e-mailadres is verplicht.' bevat. Welke structuur is correct?",
+    "options": [
+      "it('valideert email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email.0'))->toBe('Het e-mailadres is verplicht.'); });",
+      "it('valideert email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email'))->toContain('Het e-mailadres is verplicht.'); });",
+      "it('valideert email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email'))->toBe('Het e-mailadres is verplicht.'); });",
+      "it('valideert email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email.0'))->toContain('Het e-mailadres is verplicht.'); });"
+    ],
+    "correct": 1,
+    "explanation": "Laravel retourneert validatiefouten als een array van strings per veld: errors.email is ['Het e-mailadres is verplicht.']. Je gebruikt therefore toContain op de array, niet toBe op een individueel element. toBe zou falen omdat je een array vergeleekt met een string."
+  },
+  {
+    "prompt": "Je team gebruikt Larastan op level 8 en Pint. Een collega commit code waarin een methode void retourneert maar de return-typehint string heeft. Wat gebeurt er in de CI-pipeline?",
+    "options": [
+      "Pint detecteert de inconsistentie en herformatteert de return-typehint automatisch naar void.",
+      "Larastan level 8 meldt een typefout omdat de geretourneerde waarde (null/void) niet compatibel is met de aangegeven return-type string.",
+      "Larastan level 8 meldt niets, omdat level 8 alleen onbestaande methoden en properties controleert; level 10 zou dit vangen.",
+      "Geen van de twee tools meldt iets; dit is een runtime-fout die pas bij het uitvoeren van de code zichtbaar wordt."
+    ],
+    "correct": 1,
+    "explanation": "Larastan level 8 controleert onder andere return-types: als een methode void retourneert maar string als return-type aangeeft, is dat een type-incompatibiliteit die Larastan als fout rapporteert. Pint is een code-styler (whitespace, komma's, importvolgorde) en doet geen type-analyse."
+  },
+  {
+    "prompt": "Een API retourneert een User-model met velden id, name, email, password, remember_token en created_at. De client mag alleen id, name en email zien. Welke aanpak is het meest onderhoudbaar?",
+    "options": [
+      "In de controller: return $user->only(['id','name','email']);",
+      "Een Api\\UserResource met $this->whenLoaded en expliciete velden in toArray(), geretourneerd via UserResource::make($user).",
+      "Een API route met ->transform(function ($u) { return ['id'=>$u->id,'name'=>$u->name,'email'=>$u->email]; })",
+      "Een hidden-lijst op het model: $user->makeHidden(['password','remember_token','created_at']) en daarna return $user;"
+    ],
+    "correct": 1,
+    "explanation": "Een API Resource is het idiomatische Laravel-mechanisme: het scheidt presentatie van logica, is herbruikbaar over meerdere endpoints, ondersteunt nested resources en whenLoaded, en is eenvoudig te testen. makeHidden werkt, maar is fragiel (nieuwe velden worden per default wél getoond) en niet herbruikbaar per context."
+  },
+  {
+    "prompt": "Een 'rapport genereren'-knop moet 200 PDF-pagina's renderen, ze samenvoegen en een e-mail versturen. De operatie mag niet verloren gaan bij een servercrash op pagina 150. Welke queue-architectuur is het meest geschikt?",
+    "options": [
+      "Eén job RenderReport die alle 200 pagina's in een loop rendert, met $tries = 3 en een timeout van 300 seconden.",
+      "Een batch van 200 individuele RenderPage-jobs, gevolgd door een CombineAndSend-job die in $batch->then() wordt uitgevoerd; Horizon toont voortgang en je kunt de batch opnieuw afspelen.",
+      "200 individuele jobs zonder batch, waarbij de laatste job (pagina 200) de samenvoeging en e-mail doet.",
+      "Een sync job met DB-transactie rondom de hele operatie, zodat bij een crash alles wordt gerollbackt."
+    ],
+    "correct": 1,
+    "explanation": "Een batch van individuele jobs biedt granulaire retry's (alleen pagina 150 opnieuw), voortgang via Horizon, en een deterministische volgorde met then(). Eén grote job is kwetsbaar voor timeout en verliest bij crash al het werk. De 'laatste job doet het' aanpak is breekbaar (volgorde niet gegarandeerd). Een sync job met transactie lost het crash-probleem niet op."
+  },
+  {
+    "prompt": "Een productdetailpagina haalt 12 queries op (product, categorie, 5 reviews, 3 gerelateerde producten, voorraad). Je cache de pagina in Redis met TTL 10 min. Een voorraadwijziging moet direct zichtbaar zijn. Wat is de meest robuuste strategie?",
+    "options": [
+      "De TTL op 10 seconden zetten zodat de cache snel veroudert.",
+      "Bij elke voorraadwijziging de specifieke cache-key van het product invalideren (Cache::forget) en de pagina bij de volgende request opnieuw opbouwen.",
+      "Een event listener die bij StockUpdated een broadcast stuurt naar de browser, die de DOM bijwerkt zonder cache-invalidatie.",
+      "De cache-key per sessie-id maken zodat elke gebruiker een eigen cache heeft en voorraadwijzigingen per gebruiker worden afgehandeld."
+    ],
+    "correct": 1,
+    "explanation": "Cache-invalidatie op het moment van mutatie (write-through invalidation) is de standaardstrategie: je verijdert de specifieke key en de volgende read bouwt de verse pagina op. Een kortere TTL is een bandaid (nog steeds tot 10 s verouderd). Broadcasten lost de server-side cache niet op. Per-sessie caching verveelvoudigt het probleem en lost de consistentie niet op."
+  },
+  {
+    "prompt": "In het het eindproject-project moet je een admin-panel bouwen met CRUD op 'Cursussen', 'Docenten' en 'Inschrijvingen', inclusief een dashboard met grafieken. Het team heeft 2 developers en 3 weken. Waarom is Filament hier een betere keuze dan handmatig Blade + Livewire schrijven?",
+    "options": [
+      "Filament genereert automatisch de database-migraties en seeders, waardoor je de data-laag niet zelf hoeft te schrijven.",
+      "Filament levert declaratieve Resources, Forms en Tables die de CRUD-logica, validatie, filters en dashboard-widgets in een fractie van de tijd opleveren, zodat de developers zich kunnen richten op domeinlogica.",
+      "Filament vervangt Livewire en Alpine volledig, waardoor je minder JavaScript hoeft te schrijven en de bundle-kleiner wordt.",
+      "Filament integreert automatisch met Sanctum en geeft elke admin-gebruiker een API-token, waardoor je geen sessie-gebaseerde auth meer nodig hebt."
+    ],
+    "correct": 1,
+    "explanation": "De kernwaarde van Filament is productiviteit: Resources bundelen form, table, filters, actions en dashboard-widgets in één declaratieve laag. Dat bespaart weken aan boilerplate. Het genereert géén migraties (A), vervangt Livewire niet maar bouwt erop (C), en is onafhankelijk van Sanctum (D)."
+  },
+  {
+    "prompt": "Je wilt in een Blade-template een interactieve 'filterbalk' voor een productlijst bouwen met Vue 3 + TypeScript. De rest van de pagina is server-rendered met Livewire. Welke integratiepatroon is het meest geschikt?",
+    "options": [
+      "De hele pagina in Vue 3 bouwen en Livewire alleen voor de server-side mutaties gebruiken via Livewire::emit().",
+      "Een afgebakend <div id=\"filter-bar\">-eiland met een Vue 3 app die via window.dispatchEvent / addEventListener communiceert met Livewire, zodat de rest van de pagina server-rendered blijft.",
+      "Vue 3 als global bundle laden en in elke Livewire-component een Vue-component mounten via @push('scripts').",
+      "De filterbalk als aparte API-endpoint bouwen en in Blade een fetch()-call doen; Vue is dan niet nodig."
+    ],
+    "correct": 1,
+    "explanation": "Blade-eilanden (islands architecture) laten je een klein, afgebakend Vue 3 + TS component mounten binnen een overigens server-renderde Livewire-pagina. Communicatie via events of Livewire::emit houdt de architectuur los. De hele pagina in Vue bouwen (A) verliest de Livewire-voordelen. Globaal laden (C) verhoogt bundle-grootte en koppelt componenten. Een pure fetch (D) lost het probleem niet op en verliest de reactiviteit."
+  },
+  {
+    "prompt": "In je CI-pipeline (GitHub Actions) draait je: 1) Pint --test, 2) Larastan, 3) Pest, 4) Docker-build. Een developer meldt dat de pipeline 12 min duurt en de Docker-build 8 min is. Welke optimalisatie heeft de grootste impact op de developer-ervaring?",
+    "options": [
+      "Pint en Larastan parallel laten draaien in één job, zodat de totale lint-tijd halveert.",
+      "De Docker-build in een aparte job met cache (Docker layer cache + registry) en alleen draaien op main/PR-naar-main, zodat feature-branches alleen Pint + Larastan + Pest draaien.",
+      "Pest in parallel draaien met Larastan, omdat ze geen afhankelijkheid hebben.",
+      "De Docker-build vervangen door een lokale docker-compose-up instructie in de README."
+    ],
+    "correct": 1,
+    "explanation": "De grootste winst is de Docker-build (8 van 12 min) uit de hot-path van elke commit halen. Met Docker-layer-cache en een registry-cache wordt de build sneller én kun je hem beperken tot de branches die daadwerkelijk deployen. Feature-branches draaien dan alleen de snelle checks (< 2 min), wat de feedbackloop voor de developer drastisch verkort. Paralleliseren van Pint/Larastan (A, C) scheelt hooguit 30 s."
+  },
+  {
+    "prompt": "In het het eindproject-capstoneproject moet een 'Cursus' kunnen worden ingeschreven door een 'Student' en gegeven door een 'Docent'. Een cursus heeft een maximale capaciteit. Bij het inschrijven moet de capaciteit atomaal worden afgehandeld (geen overschrijding bij concurrente requests). Welke combinatie van Laravel-mechanismen is het meest robuust?",
+    "options": [
+      "Een transactie met lockForUpdate op de cursus-rij, een capaciteitscheck, en daarna de inschrijving inserten; bij overschrijding een custom exception gooien die de API als 409 retourneert.",
+      "Een database-trigger in MySQL die de capaciteit controleert en een error retourneert; Laravel vangt de QueryException op.",
+      "Een Redis-decrement met NX-flag op de capaciteit; bij succes de inschrijving in de DB schrijven, bij falen een 409.",
+      "Een queue-job die de inschrijving verwerkt, zodat concurrente requests in een wachtrij terechtkomen en sequentieel worden afgehandeld."
+    ],
+    "correct": 0,
+    "explanation": "Een pessimistische lock (lockForUpdate) binnen een DB-transactie garandeert atomaire lees-voor-gebruik-semantiek op de capaciteitskolom. De check en insert zijn in dezelfde transactie, dus er is geen race-condition. Een DB-trigger (B) is niet idiomatisch in Laravel en moeilijk te testen. Redis (C) introduceert een tweede data-bron en consistentieproblemen. Een queue (D) lost concurrentie niet op (jobs kunnen parallel draaien) en voegt onnodige latentie toe."
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "What happens automatically when you typehint an Eloquent model in a controller method (e.g. Course $course) and the corresponding record does not exist?",
+    "options": [
+      "Laravel throws a RuntimeException that you must catch yourself",
+      "Laravel automatically returns a 404 response",
+      "The method receives null and you must check if (null === $course) yourself",
+      "Laravel returns a 500 error with a stack trace"
+    ],
+    "correct": 1,
+    "explanation": "Route model binding automatically returns a 404 if the record is missing, unlike Symfony where you must check for null yourself; the other options describe behavior that does not occur with implicit model binding."
+  },
+  {
+    "prompt": "Why should you not use closures in routes/web.php in a production project?",
+    "options": [
+      "Closures are structurally slower than controller methods when routing",
+      "Laravel cannot serialize closures, causing php artisan route:cache to fail",
+      "Closures are no longer supported in route tables since Laravel 11",
+      "Closures always return a 405 error when the wrong HTTP method is used"
+    ],
+    "correct": 1,
+    "explanation": "Laravel cannot serialize closures and therefore refuses to build the route cache, causing a CI build that checks route:cache to fail; the other options are incorrect because closures do work, are supported, and have nothing to do with 405 errors."
+  },
+  {
+    "prompt": "What does Route::resource('cursussen', CourseController::class) produce?",
+    "options": [
+      "Three routes: index, show, and destroy",
+      "Seven routes with the correct HTTP methods, including create and edit",
+      "Seven routes, but without create and edit (API methods only)",
+      "Five routes: index, store, show, update, and destroy"
+    ],
+    "correct": 1,
+    "explanation": "Route::resource generates seven routes (index, create, store, show, edit, update, destroy) with the correct HTTP methods, while Route::apiResource() omits the create and edit routes; the other options state the wrong number or the wrong set of routes."
+  }
+]

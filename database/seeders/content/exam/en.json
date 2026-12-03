@@ -1,0 +1,222 @@
+[
+  {
+    "prompt": "A colleague wants to add a new PHP library to the Laravel project. Which approach is correct and why?",
+    "options": [
+      "Unzip the GitHub repository download into the /vendor directory so the files are immediately available.",
+      "Add the package to package.json and then run npm install, because Laravel uses both ecosystems.",
+      "Run composer require package-name so that Composer registers the dependency, places the files in /vendor, and updates the autoloader.",
+      "Copy the library's source code into /app/Services and create a namespace for it there."
+    ],
+    "correct": 2,
+    "explanation": "Composer manages PHP dependencies: it registers the package in composer.json, installs it in /vendor, and generates the autoloader. Manually copying files or using npm bypasses this management and breaks on updates."
+  },
+  {
+    "prompt": "An HTTP request comes in on /orders/42. The route has two middleware classes, a controller method, and renders a Blade view. In what order are the components handled?",
+    "options": [
+      "Controller → Middleware 1 → Middleware 2 → View",
+      "Route resolution → Middleware 1 → Middleware 2 → Controller → View",
+      "Middleware 1 → Route resolution → Controller → Middleware 2 → View",
+      "Route resolution → Controller → Middleware 1 → Middleware 2 → View"
+    ],
+    "correct": 1,
+    "explanation": "Laravel first resolves the route, then walks through the middleware chain in the specified order, invokes the controller method, and finally renders the view. Middleware acts as a gatekeeper before the controller."
+  },
+  {
+    "prompt": "You define the route GET /users/{user}/posts/{post} and want Laravel to automatically fetch the corresponding User and Post models. What is the most idiomatic approach?",
+    "options": [
+      "Call User::find($user) and Post::find($post) in the controller method and perform null checks.",
+      "Apply route model binding by making the parameter names in the route match the argument names of the controller method.",
+      "Write a closure in the route definition that fetches the models and passes them as variables.",
+      "Write a middleware that parses the URL patterns and injects the models into the request."
+    ],
+    "correct": 1,
+    "explanation": "Route model binding (implicit) automatically binds a route parameter to a model based on the argument name in the controller method. This eliminates manual fetching and null handling and is the Laravel-idiomatic solution."
+  },
+  {
+    "prompt": "You are building a REST API with standard CRUD operations for a Product resource. Which approach best fits Laravel conventions?",
+    "options": [
+      "Five separate routes with closures that each perform a specific database query.",
+      "Create a resource controller via route:api resource and implement the standard methods (index, store, show, update, destroy).",
+      "Write a single controller method that performs the correct action based on request()->method().",
+      "Create a separate Form Request class for each action and place the logic in middleware."
+    ],
+    "correct": 1,
+    "explanation": "route:api resource generates the full set of REST routes and maps them to the conventional controller methods. This provides a consistent structure, keeps the project organized, and follows the Laravel convention for CRUD."
+  },
+  {
+    "prompt": "You want to create a reusable 'product card' that accepts a title, a price, and an optional badge. Which Blade approach is the most maintainable?",
+    "options": [
+      "Use @include('partials.card', ['title' => $title, 'price' => $price, 'badge' => $badge]) in every place.",
+      "Create a Blade component with @props(['title', 'price', 'badge' => null]) and use it as <x-product-card title=\"...\" price=\"...\" badge=\"...\" />.",
+      "Define @section('card') ... @endsection in a layout and pass variables via @yield.",
+      "Write a helper function that returns an HTML string and call it in the views with {{ productCard($p) }}."
+    ],
+    "correct": 1,
+    "explanation": "Blade components with @props provide typed, documentable parameters, reusability, and a semantic <x-...> syntax. @include works but has no parameter validation; @section is intended for layout structure, not for reusable UI elements."
+  },
+  {
+    "prompt": "For the test suite you need 200 users with realistic random data. Which approach is most suitable?",
+    "options": [
+      "Write a seeder that calls User::create() 200 times in a for-loop with manually constructed arrays.",
+      "Define a UserFactory with fake data and call User::factory(200)->create() in the test.",
+      "Write a migration that inserts 200 rows into the users table in the up() method.",
+      "Type User::create([...]) 200 times in tinker and save the session as a script."
+    ],
+    "correct": 1,
+    "explanation": "Factories are designed for generating random, realistic test data. User::factory(200)->create() is declarative, reusable, and separates test data from production code. Seeders are for a fixed dataset; migrations should only contain schema changes."
+  },
+  {
+    "prompt": "You need to display all users on a listing page along with the number of posts per user. Which Eloquent approach avoids the N+1 problem?",
+    "options": [
+      "Call $user->posts->count() for each user in a foreach loop over User::all().",
+      "Use User::with('posts')->get() and display $user->posts->count() in the view.",
+      "Use User::withCount('posts')->get() and display $user->posts_count in the view.",
+      "Write a raw SQL query with LEFT JOIN and GROUP BY and store the results in a collection."
+    ],
+    "correct": 2,
+    "explanation": "withCount('posts') runs one additional query that counts posts per user without loading the full posts collection. This solves the N+1 problem and is more efficient than with('posts') when you only need the count."
+  },
+  {
+    "prompt": "You are building a registration form with 15 fields, complex cross-field rules, and an authorization check. Where do you place the validation most idiomatically?",
+    "options": [
+      "Directly in the store() method of the controller with $request->validate([...]) and the rules inline.",
+      "In a Form Request class with rules(), authorize(), and optionally withValidator(), which you pass as a type-hint in the controller method.",
+      "In a middleware that checks all fields before the controller and returns a 422 on failure.",
+      "In the Blade view with client-side JavaScript validation and an @error block per field."
+    ],
+    "correct": 1,
+    "explanation": "A Form Request separates validation and authorization logic from the controller, is reusable, testable, and supports cross-field rules and custom messages. Middleware is intended for cross-cutting concerns, not field-specific rules; client-side validation is no substitute for server-side validation."
+  },
+  {
+    "prompt": "You have a MailService that needs a ConfigService to retrieve SMTP settings. How do you inject the dependency in the most maintainable way?",
+    "options": [
+      "Call app('App\\Services\\ConfigService') inside every method of MailService.",
+      "Place ConfigService as a type-hint in the constructor of MailService so the service container injects it automatically.",
+      "Declare a static property public static $config in MailService and set it in a service provider.",
+      "Pass ConfigService as a parameter to every method of MailService that needs it."
+    ],
+    "correct": 1,
+    "explanation": "Constructor injection via type-hinting is the core of the Laravel service container: it makes the dependency explicit, testable (mocking in tests), and decoupled from the implementation. Using app() in methods or static properties hides the dependency and makes testing harder."
+  },
+  {
+    "prompt": "You need to protect a route so that only authenticated users can access it, and you also want to log every request to that route. What is the most idiomatic approach?",
+    "options": [
+      "Call auth()->check() and Log::info() in the controller method before the business logic.",
+      "Apply the 'auth' middleware and a custom 'log.request' middleware on the route via Route::middleware(['auth', 'log.request'])->get(...).",
+      "Write a single middleware that handles both authentication and logging to keep the chain short.",
+      "Write a service provider that registers a global listener in boot() that logs all requests and performs the auth check."
+    ],
+    "correct": 1,
+    "explanation": "Middleware is designed for composable, cross-cutting concerns. By combining 'auth' and 'log.request' as separate middleware on the route, you keep each responsibility separate, reusable, and in the correct order. An all-in-one middleware or a global listener is less flexible and harder to test."
+  },
+  {
+    "prompt": "An e-commerce app has a rule: only the owner of an order can cancel it, and only an admin can cancel any order. Which approach is the most idiomatic in Laravel?",
+    "options": [
+      "A Gate 'cancel' defined in AppServiceProvider with a closure that checks $user->id === $order->user_id or $user->is_admin.",
+      "An OrderPolicy with a cancel(User $user, Order $order) method containing the ownership and admin checks, registered via Order::policy().",
+      "A CancelOrderMiddleware added to the route that performs the check on $request->user().",
+      "A Gate 'cancel' defined inside the OrderController so the logic sits close to the action."
+    ],
+    "correct": 1,
+    "explanation": "A policy is intended for model-specific authorization (one model, multiple actions). Gates are better suited for actions not tied to a single model. A policy with a cancel method on Order is the idiomatic pattern: the logic is attached to the model, is reusable in Blade, controllers, and APIs, and is easy to test."
+  },
+  {
+    "prompt": "In a Pest test you want to verify that an API endpoint returns 422 AND that the validation error for the 'email' field contains the Dutch message 'Het e-mailadres is verplicht.' Which structure is correct?",
+    "options": [
+      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email.0'))->toBe('Het e-mailadres is verplicht.'); });",
+      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email'))->toContain('Het e-mailadres is verplicht.'); });",
+      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email'))->toBe('Het e-mailadres is verplicht.'); });",
+      "it('validates email', function () { $response = $this->postJson('/api/register', []); $response->assertStatus(422); expect($response->json('errors.email.0'))->toContain('Het e-mailadres is verplicht.'); });"
+    ],
+    "correct": 1,
+    "explanation": "Laravel returns validation errors as an array of strings per field: errors.email is ['Het e-mailadres is verplicht.']. You therefore use toContain on the array, not toBe on an individual element. toBe would fail because you are comparing an array to a string."
+  },
+  {
+    "prompt": "Your team uses Larastan at level 8 and Pint. A colleague commits code where a method returns void but has a return-typehint of string. What happens in the CI pipeline?",
+    "options": [
+      "Pint detects the inconsistency and automatically reformats the return-typehint to void.",
+      "Larastan level 8 reports a type error because the returned value (null/void) is not compatible with the declared return type string.",
+      "Larastan level 8 reports nothing, because level 8 only checks for non-existent methods and properties; level 10 would catch this.",
+      "Neither tool reports anything; this is a runtime error that only becomes visible when the code is executed."
+    ],
+    "correct": 1,
+    "explanation": "Larastan level 8 checks return types among other things: if a method returns void but declares string as its return type, that is a type incompatibility that Larastan reports as an error. Pint is a code styler (whitespace, commas, import order) and does not perform type analysis."
+  },
+  {
+    "prompt": "An API returns a User model with fields id, name, email, password, remember_token, and created_at. The client should only see id, name, and email. Which approach is the most maintainable?",
+    "options": [
+      "In the controller: return $user->only(['id','name','email']);",
+      "An Api\\UserResource with $this->whenLoaded and explicit fields in toArray(), returned via UserResource::make($user).",
+      "An API route with ->transform(function ($u) { return ['id'=>$u->id,'name'=>$u->name,'email'=>$u->email]; })",
+      "A hidden list on the model: $user->makeHidden(['password','remember_token','created_at']) and then return $user;"
+    ],
+    "correct": 1,
+    "explanation": "An API Resource is the idiomatic Laravel mechanism: it separates presentation from logic, is reusable across multiple endpoints, supports nested resources and whenLoaded, and is easy to test. makeHidden works, but is fragile (new fields are shown by default) and not reusable per context."
+  },
+  {
+    "prompt": "A 'generate report' button must render 200 PDF pages, merge them, and send an email. The operation must not be lost if the server crashes on page 150. Which queue architecture is most suitable?",
+    "options": [
+      "A single RenderReport job that renders all 200 pages in a loop, with $tries = 3 and a timeout of 300 seconds.",
+      "A batch of 200 individual RenderPage jobs, followed by a CombineAndSend job executed in $batch->then(); Horizon shows progress and you can replay the batch.",
+      "200 individual jobs without a batch, where the last job (page 200) performs the merge and email.",
+      "A sync job with a DB transaction around the entire operation, so that on a crash everything is rolled back."
+    ],
+    "correct": 1,
+    "explanation": "A batch of individual jobs provides granular retries (only page 150 is re-run), progress tracking via Horizon, and deterministic ordering with then(). A single large job is vulnerable to timeouts and loses all work on a crash. The 'last job does it' approach is fragile (ordering is not guaranteed). A sync job with a transaction does not solve the crash problem."
+  },
+  {
+    "prompt": "A product detail page makes 12 queries (product, category, 5 reviews, 3 related products, stock). You cache the page in Redis with a TTL of 10 minutes. A stock change must be immediately visible. What is the most robust strategy?",
+    "options": [
+      "Set the TTL to 10 seconds so the cache expires quickly.",
+      "On every stock change, invalidate the specific cache key for that product (Cache::forget) and rebuild the page on the next request.",
+      "An event listener that, on StockUpdated, sends a broadcast to the browser, which updates the DOM without cache invalidation.",
+      "Make the cache key per session-id so each user has their own cache and stock changes are handled per user."
+    ],
+    "correct": 1,
+    "explanation": "Cache invalidation at the moment of mutation (write-through invalidation) is the standard strategy: you invalidate the specific key and the next read rebuilds the fresh page. A shorter TTL is a band-aid (still up to 10 s stale). Broadcasting does not solve the server-side cache. Per-session caching multiplies the problem and does not resolve consistency."
+  },
+  {
+    "prompt": "In the het eindproject project you must build an admin panel with CRUD on 'Courses', 'Instructors', and 'Enrollments', including a dashboard with charts. The team has 2 developers and 3 weeks. Why is Filament a better choice here than writing Blade + Livewire manually?",
+    "options": [
+      "Filament automatically generates the database migrations and seeders, so you don't have to write the data layer yourself.",
+      "Filament provides declarative Resources, Forms, and Tables that deliver CRUD logic, validation, filters, and dashboard widgets in a fraction of the time, allowing developers to focus on domain logic.",
+      "Filament completely replaces Livewire and Alpine, so you write less JavaScript and the bundle is smaller.",
+      "Filament integrates automatically with Sanctum and gives every admin user an API token, so you no longer need session-based auth."
+    ],
+    "correct": 1,
+    "explanation": "The core value of Filament is productivity: Resources bundle form, table, filters, actions, and dashboard widgets into a single declarative layer. That saves weeks of boilerplate. It does NOT generate migrations (A), does not replace Livewire but builds on top of it (C), and is independent of Sanctum (D)."
+  },
+  {
+    "prompt": "You want to build an interactive 'filter bar' for a product list in a Blade template using Vue 3 + TypeScript. The rest of the page is server-rendered with Livewire. Which integration pattern is most suitable?",
+    "options": [
+      "Build the entire page in Vue 3 and use Livewire only for server-side mutations via Livewire::emit().",
+      "A scoped <div id=\"filter-bar\"> island with a Vue 3 app that communicates with Livewire via window.dispatchEvent / addEventListener, so the rest of the page remains server-rendered.",
+      "Load Vue 3 as a global bundle and mount a Vue component in every Livewire component via @push('scripts').",
+      "Build the filter bar as a separate API endpoint and make a fetch() call in Blade; Vue is then not needed."
+    ],
+    "correct": 1,
+    "explanation": "Blade islands (islands architecture) let you mount a small, scoped Vue 3 + TS component within an otherwise server-rendered Livewire page. Communication via events or Livewire::emit keeps the architecture decoupled. Building the whole page in Vue (A) loses the Livewire benefits. Loading globally (C) increases bundle size and couples components. A pure fetch (D) does not solve the problem and loses reactivity."
+  },
+  {
+    "prompt": "In your CI pipeline (GitHub Actions) you run: 1) Pint --test, 2) Larastan, 3) Pest, 4) Docker build. A developer reports that the pipeline takes 12 minutes and the Docker build accounts for 8 minutes. Which optimization has the greatest impact on developer experience?",
+    "options": [
+      "Run Pint and Larastan in parallel in a single job, halving the total lint time.",
+      "Move the Docker build to a separate job with caching (Docker layer cache + registry) and only run it on main / PR-to-main, so feature branches only run Pint + Larastan + Pest.",
+      "Run Pest in parallel with Larastan, since they have no dependency on each other.",
+      "Replace the Docker build with a local docker-compose up instruction in the README."
+    ],
+    "correct": 1,
+    "explanation": "The biggest win is removing the Docker build (8 of 12 minutes) from the hot path of every commit. With Docker layer caching and a registry cache, the build is faster AND you can limit it to branches that actually deploy. Feature branches then only run the fast checks (< 2 min), drastically shortening the developer feedback loop. Parallelizing Pint/Larastan (A, C) saves at most 30 s."
+  },
+  {
+    "prompt": "In the het eindproject capstone project, a 'Course' can be enrolled in by a 'Student' and taught by an 'Instructor'. A course has a maximum capacity. On enrollment, the capacity must be handled atomically (no overbooking under concurrent requests). Which combination of Laravel mechanisms is the most robust?",
+    "options": [
+      "A transaction with lockForUpdate on the course row, a capacity check, and then inserting the enrollment; on overbooking, throw a custom exception that the API returns as 409.",
+      "A database trigger in MySQL that checks the capacity and returns an error; Laravel catches the QueryException.",
+      "A Redis decrement with NX flag on the capacity; on success, write the enrollment to the DB; on failure, return a 409.",
+      "A queue job that processes the enrollment, so concurrent requests end up in a queue and are handled sequentially."
+    ],
+    "correct": 0,
+    "explanation": "A pessimistic lock (lockForUpdate) within a DB transaction guarantees atomic read-before-write semantics on the capacity column. The check and insert are in the same transaction, so there is no race condition. A DB trigger (B) is not idiomatic in Laravel and is hard to test. Redis (C) introduces a second data source and consistency issues. A queue (D) does not solve concurrency (jobs can run in parallel) and adds unnecessary latency."
+  }
+]

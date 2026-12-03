@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Waarom is `Course::create($request->validated())` veilig tegen mass assignment, zelfs als `$fillable` ruim is?",
+    "options": [
+      "Omdat `validated()` controleert of de velden in `$fillable` staan voordat ze teruggeeft.",
+      "Omdat `validate()` alleen de velden teruggeeft die je expliciet hebt gevalideerd in de regels-array.",
+      "Omdat Laravel automatisch onbekende kolommen verwijdert uit de request.",
+      "Omdat `Course::create()` zelf een tweede validatie-laat op `$fillable` draait."
+    ],
+    "correct": 1,
+    "explanation": "De les legt uit dat `validate()` uitsluitend de velden teruggeeft die je in de regels hebt opgegeven, waardoor er geen ongevraagde data bij `create()` terechtkomt; de andere opties beschrijven mechanismen die in Laravel niet bestaan."
+  },
+  {
+    "prompt": "Een Form Request met `authorize()` die `false` retourneert levert welk HTTP-resultaat op?",
+    "options": [
+      "Een 422 Unprocessable Entity met de validatiefouten in JSON.",
+      "Een 403 Forbidden, want autorisatie faalt vóórdat validatie wordt uitgevoerd.",
+      "Een 400 Bad Request met een generieke foutmelding.",
+      "Een 500 Internal Server Error, omdat de controller niet bereikt wordt."
+    ],
+    "correct": 1,
+    "explanation": "De les noemt expliciet dat een `authorize()` die `false` geeft een 403 oplevert en dat dit de meest voorkomende beginnersfout is; een 422 is het resultaat van een mislukte validatie, niet van een mislukte autorisatie."
+  },
+  {
+    "prompt": "Welke methode in een Form Request gebruik je om input te normaliseren (bijv. een lege slug automatisch vullen vanuit de titel) vóórdat de validatieregels worden geëvalueerd?",
+    "options": [
+      "`withValidator()` (of `after()` in Laravel 11+)",
+      "`prepareForValidation()`",
+      "`rules()`",
+      "`messages()`"
+    ],
+    "correct": 1,
+    "explanation": "De les stelt dat `prepareForValidation()` vóór de regels draait en bedoeld is om input te normaliseren zonder de regels te vervuilen, terwijl `withValidator()`/`after()` ná de regels draait voor cross-field controles en `rules()`/`messages()` respectievelijk de regels en de foutmeldingen definiëren."
+  }
+]

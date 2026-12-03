@@ -7,7 +7,9 @@ namespace Vakproef\Enrollment\Infrastructure\Persistence;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
 use Vakproef\Enrollment\Domain\Progress;
+use Vakproef\Enrollment\Domain\Quiz\Attempt;
 use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Domain\Quiz\Score;
 
 final readonly class EloquentEnrollmentRepository implements EnrollmentRepository
 {
@@ -21,7 +23,7 @@ final readonly class EloquentEnrollmentRepository implements EnrollmentRepositor
             return null;
         }
 
-        return $this->mapper->toDomain($record, $this->progressFor($enrollmentId));
+        return $this->mapper->toDomain($record, $this->progressFor($enrollmentId), $this->attemptsFor($enrollmentId));
     }
 
     public function save(Enrollment $enrollment): void
@@ -40,6 +42,44 @@ final readonly class EloquentEnrollmentRepository implements EnrollmentRepositor
                 'completed_at' => $progress->completedAt()->format('Y-m-d H:i:s'),
             ]);
         }
+
+        // Attempts are append-only, so an existing row is left exactly as it was: a
+        // re-saved enrollment cannot rewrite what a trainee answered.
+        foreach ($enrollment->attempts() as $attempt) {
+            AttemptRecord::query()->insertOrIgnore([
+                'id' => $attempt->id()->toString(),
+                'enrollment_id' => $enrollment->id()->toString(),
+                'owner_type' => $attempt->ownerType(),
+                'owner_id' => $attempt->ownerId()->toString(),
+                'answers' => json_encode($attempt->answers(), JSON_THROW_ON_ERROR),
+                'score_basis_points' => $attempt->score()->basisPoints(),
+                'passed' => $attempt->passed(),
+                'recorded_at' => $attempt->recordedAt()->format('Y-m-d H:i:s'),
+            ]);
+        }
+    }
+
+    /**
+     * @return list<Attempt>
+     */
+    private function attemptsFor(Id $enrollmentId): array
+    {
+        $attempts = [];
+
+        /** @var AttemptRecord $row */
+        foreach (AttemptRecord::query()->where('enrollment_id', $enrollmentId->toString())->orderBy('recorded_at')->orderBy('id')->get() as $row) {
+            $attempts[] = new Attempt(
+                Id::fromString($row->id),
+                $row->owner_type,
+                Id::fromString($row->owner_id),
+                $row->answers,
+                Score::fromBasisPoints((int) $row->score_basis_points),
+                (bool) $row->passed,
+                new \DateTimeImmutable($row->recorded_at),
+            );
+        }
+
+        return $attempts;
     }
 
     /**

@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Waarom is de `-W` (`--with-all-dependencies`) vlag verplicht bij het installeren van Pest naast een bestaande PHPUnit-setup in Laravel?",
+    "options": [
+      "Zonder `-W` blijft de lockfile ongewijzigd en krijg je een versieconflict tussen de framework-pakketten en Pest via PHPUnit.",
+      "Zonder `-W` wordt Pest geïnstalleerd als productie-afhankelijkheid in plaats van als dev-dependency.",
+      "Zonder `-W` wordt het bestand `tests/Pest.php` niet automatisch gegenereerd door Composer.",
+      "Zonder `-W` wordt de binaire `./vendor/bin/pest` niet gekopieerd en kan je de testrunner niet aanroepen."
+    ],
+    "correct": 0,
+    "explanation": "De `-W` vlag laat Composer alle transitieve afhankelijkheden oplossen; zonder die vlag blijven de bestaande lock-vereisten staan en tegenspreken de framework-pakketten en Pest elkaar via PHPUnit, terwijl de andere opties effecten beschrijven die bij het wegvallen van `-W` niet optreden."
+  },
+  {
+    "prompt": "Wat is het fundamentele probleem met `Http::fake()` zonder argumenten in een feature-test?",
+    "options": [
+      "Het blokkeert alle uitgaande requests en geeft een lege 200 terug, waardoor een groene test niets bewijst over de echte API.",
+      "Het veroorzaakt een `Call to undefined method` fout omdat de HTTP-client niet in de container staat.",
+      "Het verwijdert de HTTP-client uit de container, waardoor `Http::assertSent()` een exception gooit.",
+      "Het forceert alle uitgaande requests naar `http://localhost` in plaats van de geconfigureerde basis-URL."
+    ],
+    "correct": 0,
+    "explanation": "`Http::fake()` zonder argumenten vangt elke uitgaande request af en antwoordt met een lege 200, zodat je test groen is zonder dat er iets over de echte API is gecontroleerd; de andere opties beschrijven fouten of gedrag dat bij deze aanroep niet voorkomt."
+  },
+  {
+    "prompt": "Waarom wordt een arch-test die je in `tests/ArchTest.php` plaatst niet meegedraaid door `./vendor/bin/pest`?",
+    "options": [
+      "Omdat `phpunit.xml` uitsluitend de suites `Unit` en `Feature` definieert en `tests/` zelf geen suite is.",
+      "Omdat arch-tests een aparte runner vereisen die niet geïnstalleerd wordt met `pestphp/pest-plugin-laravel`.",
+      "Omdat `tests/Pest.php` arch-tests expliciet uitsluit via een `->ignoring()`-regel.",
+      "Omdat arch-tests alleen worden uitgevoerd met de `--parallel` vlag en dat pakket ontbreekt."
+    ],
+    "correct": 0,
+    "explanation": "`phpunit.xml` definieert alleen de suites `Unit` en `Feature`, dus een bestand direct in `tests/` valt buiten beide suites en wordt door de runner nooit opgepikt; de andere opties vermelden mechanismen die in deze context niet van toepassing zijn."
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat gebeurt er in een Laravel-middleware als je `$next($request)` niet aanroept?",
+    "options": [
+      "Het request wordt automatisch doorgegeven aan de volgende middleware in de keten.",
+      "Het request stopt en de controller wordt nooit bereikt.",
+      "Laravel gooit automatisch een 500-fout.",
+      "De middleware wordt opnieuw uitgevoerd totdat `$next` wordt aangeroepen."
+    ],
+    "correct": 1,
+    "explanation": "Als je `$next($request)` niet aanroept, stopt de request-keten en bereikt het request de controller nooit; de andere opties zijn onjuist omdat Laravel geen automatische doorgeef, geen 500-fout en geen herhaling van de middleware uitvoert."
+  },
+  {
+    "prompt": "Wat is het belangrijkste verschil tussen de `web`- en de `api`-middlewaregroep in Laravel?",
+    "options": [
+      "De `api`-groep bevat sessie- en CSRF-middleware, de `web`-groep niet.",
+      "De `web`-groep bevat sessie en CSRF, de `api`-groep bevat geen sessie en geen CSRF.",
+      "De `web`-groep gebruikt alleen token-authenticatie, de `api`-groep alleen sessie.",
+      "Er is geen verschil; beide groepen bevatten exact dezelfde middleware."
+    ],
+    "correct": 1,
+    "explanation": "De `web`-groep zet sessie en CSRF neer terwijl de `api`-groep dat niet doet (maar wel throttle en SubstituteBindings); de andere opties verwisselen of ontkennen dit fundamentele verschil."
+  },
+  {
+    "prompt": "Waarom roep je `$request->session()->regenerate()` aan na een succesvolle `Auth::attempt()`?",
+    "options": [
+      "Om de CSRF-token te vernieuwen zodat het formulier opnieuw ingediend kan worden.",
+      "Om de sessie-id te vervangen en zo sessie-fixatie te voorkomen.",
+      "Om de gebruikersgegevens uit de sessie te verwijderen en opnieuw op te slaan.",
+      "Om de sessie te archiveren in de database voor auditdoeleinden."
+    ],
+    "correct": 1,
+    "explanation": "`session()->regenerate()` geeft een nieuwe sessie-id en gooit de oude weg, waardoor een aanvaller met een gestolen oude sessie-id niet meer kan doorgaan; de andere opties beschrijven andere mechanismen (CSRF-verversing, data-wissen, archivering) die hier niet op van toepassing zijn."
+  }
+]

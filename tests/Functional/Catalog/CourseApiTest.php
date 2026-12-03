@@ -118,6 +118,7 @@ it('refuses a lesson without a title', function (): void {
 it('publishes a course and answers with the new status', function (): void {
     $courseId = createCourse();
     addLessonTo($courseId);
+    seedCourseContent($courseId);
 
     $this->actingAs(User::factory()->create())
         ->postJson(sprintf('/courses/%s/publish', $courseId))
@@ -137,6 +138,7 @@ it('refuses to publish a course without a lesson', function (): void {
 it('refuses to publish twice', function (): void {
     $courseId = createCourse();
     addLessonTo($courseId);
+    seedCourseContent($courseId);
 
     $user = User::factory()->create();
     $this->actingAs($user)->postJson(sprintf('/courses/%s/publish', $courseId))->assertStatus(200);
@@ -217,6 +219,7 @@ it('dispatches one intent event per write action', function (): void {
 
     $courseId = createCourse();
     addLessonTo($courseId);
+    seedCourseContent($courseId);
 
     $user = User::factory()->create();
     $this->actingAs($user)->postJson(sprintf('/courses/%s/publish', $courseId))->assertStatus(200);

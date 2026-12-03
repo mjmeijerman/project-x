@@ -10,6 +10,7 @@ use Vakproef\Enrollment\Domain\EnrollmentStatus;
 use Vakproef\Enrollment\Domain\LearnerName;
 use Vakproef\Enrollment\Domain\Prerequisite;
 use Vakproef\Enrollment\Domain\Progress;
+use Vakproef\Enrollment\Domain\Quiz\Attempt;
 use Vakproef\Shared\Domain\Id;
 
 /**
@@ -59,8 +60,9 @@ final readonly class EnrollmentMapper
 
     /**
      * @param  list<Progress>  $progress
+     * @param  list<Attempt>  $attempts
      */
-    public function toDomain(EnrollmentRecord $record, array $progress): Enrollment
+    public function toDomain(EnrollmentRecord $record, array $progress, array $attempts = []): Enrollment
     {
         $curriculum = [];
 
@@ -97,6 +99,7 @@ final readonly class EnrollmentMapper
                     new \DateTimeImmutable($record->completed_at),
                     (int) $record->completed_lesson_count,
                 ),
+            $attempts,
         );
     }
 }

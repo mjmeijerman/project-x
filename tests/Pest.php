@@ -74,7 +74,13 @@ function at(string $moment): DateTimeImmutable
  */
 function emptyEnrollmentSchema(): void
 {
-    foreach (['course_curriculum', 'outbox_messages', 'processed_events', 'enrollment_progress', 'enrollments'] as $table) {
+    $tables = [
+        'course_curriculum', 'outbox_messages', 'processed_events', 'enrollment_progress',
+        'enrollments', 'enrollment_attempts', 'enrollment_question_sets',
+        'enrollment_course_content', 'enrollment_lesson_content',
+    ];
+
+    foreach ($tables as $table) {
         DB::connection('enrollment')->table($table)->delete();
     }
 }
@@ -84,7 +90,16 @@ function emptyEnrollmentSchema(): void
  */
 function emptyCatalogSchema(): void
 {
-    foreach (['catalog_outbox_messages', 'course_prerequisites', 'course_lessons', 'courses'] as $table) {
+    foreach ([
+        'catalog_outbox_messages',
+        'catalog_question_options',
+        'catalog_questions',
+        'catalog_question_sets',
+        'catalog_translations',
+        'course_prerequisites',
+        'course_lessons',
+        'courses',
+    ] as $table) {
         DB::connection('catalog')->table($table)->delete();
     }
 }
@@ -228,6 +243,40 @@ function emptySharedSchema(): void
 {
     foreach (['translations', 'admin_users', 'appearance', 'shared_outbox_messages'] as $table) {
         DB::connection('shared')->table($table)->delete();
+    }
+}
+
+/**
+ * Writes the bilingual content a course must have before it can be published.
+ *
+ * A fixture, not a write path: the tests that call it are about something else - the
+ * controller's status code, the outbox, the panel - and a course with an empty body is
+ * refused by the publish rule on purpose. Rows go straight into the catalog tables.
+ */
+function seedCourseContent(string $courseId, string $nlBody = 'Inhoud van de les.'): void
+{
+    $connection = DB::connection('catalog');
+    $title = (string) $connection->table('courses')->where('id', $courseId)->value('title');
+
+    $rows = [
+        ['course', $courseId, 'title', 'nl', $title],
+        ['course', $courseId, 'title', 'en', $title],
+        ['course', $courseId, 'summary', 'nl', 'Een cursus met inhoud.'],
+        ['course', $courseId, 'summary', 'en', 'A course with content.'],
+    ];
+
+    foreach ($connection->table('course_lessons')->where('course_id', $courseId)->get() as $lesson) {
+        $rows[] = ['lesson', $lesson->id, 'title', 'nl', $lesson->title];
+        $rows[] = ['lesson', $lesson->id, 'title', 'en', $lesson->title];
+        $rows[] = ['lesson', $lesson->id, 'body', 'nl', $nlBody];
+        $rows[] = ['lesson', $lesson->id, 'body', 'en', 'Body of the lesson.'];
+    }
+
+    foreach ($rows as [$type, $id, $field, $locale, $value]) {
+        $connection->table('catalog_translations')->updateOrInsert(
+            ['entity_type' => $type, 'entity_id' => $id, 'field' => $field, 'locale' => $locale],
+            ['value' => $value],
+        );
     }
 }
 

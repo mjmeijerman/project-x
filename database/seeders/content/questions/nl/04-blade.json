@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat is het verschil tussen `{{ $text }}` en `{!! $text !!}` in Blade?",
+    "options": [
+      "`{{ }}` print ruwe HTML, `{!! !!}` escapet de tekst",
+      "`{{ }}` escapet de tekst met htmlspecialchars, `{!! !!}` print ruwe HTML",
+      "Beide escapen de tekst, maar `{!! !!}` gebruikt ENT_NOQUOTES",
+      "`{{ }}` is alleen voor strings, `{!! !!}` werkt ook met arrays"
+    ],
+    "correct": 1,
+    "explanation": "`{{ }}` gebruikt htmlspecialchars met ENT_QUOTES om de output te escapen (dus `<script>` wordt tekst), terwijl `{!! !!}` de inhoud onbewerkt weergeeft; de andere opties verwissen of ontkennen dit fundamentele verschil."
+  },
+  {
+    "prompt": "Wat is het voordeel van `@forelse` ten opzichte van `@foreach` in Blade?",
+    "options": [
+      "`@forelse` is sneller omdat het de collectie niet volledig laadt",
+      "`@forelse` heeft een ingebouwde `@empty`-blok voor lege collecties",
+      "`@forelse` ondersteunt automatisch paginatie",
+      "`@forelse` kan alleen gebruikt worden met Eloquent-relaties"
+    ],
+    "correct": 1,
+    "explanation": "`@forelse` combineert `@foreach` met een `@empty`-blok dat wordt weergegeven wanneer de collectie leeg is, terwijl `@foreach` geen ingebouwde lege-toestand heeft; de andere opties vermelden functies die `@forelse` niet bezit."
+  },
+  {
+    "prompt": "In een Blade-component `<x-card :title=\"$name\" class=\"wide\">`, wat betekent de `:`-prefix voor `title`?",
+    "options": [
+      "Het is een verplichte attribute zonder default",
+      "De waarde wordt als PHP-expressie geëvalueerd in plaats van als string",
+      "Het attribute wordt alleen doorgegeven aan de parent",
+      "Het attribute wordt automatisch ge-escaped"
+    ],
+    "correct": 1,
+    "explanation": "De `:`-prefix in een Blade-component betekent dat de waarde als PHP-expressie wordt geëvalueerd, terwijl een attribute zonder `:` (zoals `class=\"wide\"`) als letterlijke string wordt doorgegeven; de andere opties beschrijven gedrag dat niet aan de `:`-prefix is gekoppeld."
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Welke cache-driver ondersteunt NIET cache-tags?",
+    "options": [
+      "Redis",
+      "Memcached",
+      "Database",
+      "Array"
+    ],
+    "correct": 2,
+    "explanation": "De database-driver implementeert alleen de Store-interface en kan geen tag-index bijhouden, terwijl Redis, Memcached en Array wel tags ondersteunen."
+  },
+  {
+    "prompt": "Wat is het voordeel van `withCount('enrollments')` ten opzichte van `$course->enrollments()->count()` in een loop over 20 cursussen?",
+    "options": [
+      "Het laadt alle rijen in het geheugen voor een exacte telling",
+      "Het voegt één subquery toe aan de bestaande SQL-query in plaats van één extra query per rij",
+      "Het cacheert het resultaat automatisch voor de volgende request",
+      "Het voorkomt dat de relatie lazy geladen wordt"
+    ],
+    "correct": 1,
+    "explanation": "withCount voegt één subquery toe aan dezelfde SQL-query, terwijl count() in een loop van 20 rijen 20 extra queries genereert."
+  },
+  {
+    "prompt": "Waarom moet je in Octane `scoped()` gebruiken in plaats van `singleton()` voor services die per request vers moeten zijn?",
+    "options": [
+      "Omdat Octane singletons volledig verbiedt",
+      "Omdat Octane de applicatie in het geheugen houdt tussen requests, waardoor singleton-state van een eerdere request blijft hangen",
+      "Omdat scoped() altijd sneller is dan singleton()",
+      "Omdat singleton() alleen werkt in een productie-omgeving"
+    ],
+    "correct": 1,
+    "explanation": "Octane houdt de applicatie in het geheugen tussen requests, waardoor een singleton-property de data van een eerdere request bevat, terwijl scoped() per request een nieuwe instantie creëert."
+  }
+]

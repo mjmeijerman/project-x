@@ -27,6 +27,11 @@ final readonly class EloquentCourseRepository implements CourseRepository
     /**
      * Writes the whole aggregate: the course row, then its curriculum, replaced as a
      * unit so the tables can never disagree with the aggregate.
+     *
+     * A lesson the curriculum still has is updated in place, never deleted and rewritten:
+     * its minutes and anything else that hangs off the row belong to the lesson, and a
+     * publish that silently dropped them would make a duration vanish the moment an admin
+     * touched the course.
      */
     public function save(Course $course): void
     {
@@ -37,13 +42,17 @@ final readonly class EloquentCourseRepository implements CourseRepository
 
         $courseId = $course->id()->toString();
 
-        CourseLessonRecord::query()->where('course_id', $courseId)->delete();
-        CoursePrerequisiteRecord::query()->where('course_id', $courseId)->delete();
-
         $curriculum = $course->curriculum();
 
+        CourseLessonRecord::query()
+            ->where('course_id', $courseId)
+            ->whereNotIn('id', array_map(static fn ($lesson): string => $lesson->id()->toString(), $curriculum->lessons()))
+            ->delete();
+
+        CoursePrerequisiteRecord::query()->where('course_id', $courseId)->delete();
+
         foreach ($curriculum->lessons() as $lesson) {
-            CourseLessonRecord::query()->create([
+            CourseLessonRecord::query()->updateOrCreate(['id' => $lesson->id()->toString()], [
                 'id' => $lesson->id()->toString(),
                 'course_id' => $courseId,
                 'title' => $lesson->title(),

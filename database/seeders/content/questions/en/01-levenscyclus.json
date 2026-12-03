@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Since Laravel 11, the configuration of middleware, routing, and exception handling is centrally managed in `bootstrap/app.php`. Which file has this largely replaced?",
+    "options": [
+      "app/Providers/AppServiceProvider.php",
+      "app/Http/Kernel.php",
+      "config/app.php",
+      "app/Http/Controllers/Controller.php"
+    ],
+    "correct": 1,
+    "explanation": "Laravel 11 removed `app/Http/Kernel.php` (and `app/Console/Kernel.php`) and moved the arrays for middleware, routing, and aliases to `bootstrap/app.php`; the other files never had the role of central middleware and routing configuration."
+  },
+  {
+    "prompt": "What is the fundamental difference between Laravel's service container and Symfony's container?",
+    "options": [
+      "Laravel compiles the container away, Symfony resolves classes lazily via reflection",
+      "Laravel resolves classes lazily via reflection, Symfony compiles the container",
+      "Both frameworks compile the container away at build time",
+      "Laravel uses an event dispatcher for resolution, Symfony uses a middleware pipeline"
+    ],
+    "correct": 1,
+    "explanation": "Laravel resolves a class at the moment you request it using reflection and caches the result as a singleton, while Symfony's ContainerBuilder compiles the container; the other options swap or misrepresent the resolution mechanisms of both frameworks."
+  },
+  {
+    "prompt": "How does Laravel handle exceptions differently from Symfony?",
+    "options": [
+      "Laravel uses a `kernel.exception` event with multiple listeners, just like Symfony",
+      "Laravel uses a single Handler that you configure via `withExceptions()`, Symfony uses a `kernel.exception` event with separate listeners",
+      "Laravel has no built-in exception handling and leaves everything to the browser",
+      "Symfony uses a middleware pipeline for exceptions, Laravel uses events"
+    ],
+    "correct": 1,
+    "explanation": "Laravel has a single `Illuminate\\Foundation\\Exceptions\\Handler` that you configure in `bootstrap/app.php` with `withExceptions()`, while Symfony uses a `kernel.exception` event with separate listeners; the other options swap or deny the mechanisms of both frameworks."
+  }
+]

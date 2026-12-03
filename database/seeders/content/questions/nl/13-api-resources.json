@@ -1,0 +1,35 @@
+[
+  {
+    "prompt": "Wat doet het commando `php artisan install:api`?",
+    "options": [
+      "Het vervangt routes/web.php door routes/api.php en verwijdert de web-middleware.",
+      "Het maakt routes/api.php aan, installeert Sanctum, publiceert en draait de personal_access_tokens-migratie.",
+      "Het installeert een aparte API-framework met serializer-laag, vergelijkbaar met API Platform.",
+      "Het zet automatisch de HasApiTokens-trait op je User-model en genereert een eerste token."
+    ],
+    "correct": 1,
+    "explanation": "Het commando zet de route-file neer, installeert Sanctum en publiceert/raait de migratie, maar het herinnert je alleen eraan om HasApiTokens zelf toe te voegen; het vervangt niet web.php, installeert geen apart framework en voegt de trait niet automatisch toe."
+  },
+  {
+    "prompt": "Waarom gebruik je `.withQueryString()` op de paginator in een API-controller?",
+    "options": [
+      "Om de query-string te versleutelen zodat de paginalinks niet voorspelbaar zijn.",
+      "Om de huidige filters mee te nemen in de paginalinks, zodat een client zijn filter niet verliest bij doorklikken.",
+      "Om de per_page-waarde te beperken tot het maximum van 50.",
+      "Om de JSON-respons te compresseren met gzip."
+    ],
+    "correct": 1,
+    "explanation": "Zonder withQueryString verliest een client zijn filter zodra hij op de volgende pagina klikt, want de paginalinks bevatten dan alleen het paginanummer; het heeft niets te maken met versleuteling, per_page-beperking of compressie."
+  },
+  {
+    "prompt": "Waarom mag je `request()->all()` nooit doorgeven aan `where()` in een API-query?",
+    "options": [
+      "Omdat Laravel 13 dit als deprecated merkt en een BadMethodCallException gooit.",
+      "Omdat het een SQL-injectie mogelijk maakt en onbevoegde kolommen of waarden in de query toelaat.",
+      "Omdat het de query-strings in de paginalinks corrupt maakt.",
+      "Omdat het de Sanctum-token-verificatie omzeilt."
+    ],
+    "correct": 1,
+    "explanation": "request()->all() geeft alle parameters door, waardoor een aanvaller willekeurige kolommen of waarden in de query kan injecteren; het is geen deprecated-functie, heeft niets met paginalinks of token-verificatie te maken."
+  }
+]

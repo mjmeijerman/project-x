@@ -38,6 +38,10 @@ function publishCourseInCatalog(Id $courseId, array $lessonIds): void
         $commands->dispatch(new AddLesson($courseId, $lessonId, sprintf('Lesson %d', $index + 1)));
     }
 
+    // A course is only publishable once its text is in every locale it ships (the
+    // publication rule reads the stored translations, not the form that wrote them).
+    seedCourseContent($courseId->toString());
+
     $commands->dispatch(new PublishCourse($courseId));
 }
 

@@ -1,0 +1,122 @@
+[
+  {
+    "order": 0,
+    "slug": "setup",
+    "title": "Setup en gereedschap",
+    "minutes": 45
+  },
+  {
+    "order": 1,
+    "slug": "levenscyclus",
+    "title": "De request-levenscyclus",
+    "minutes": 40
+  },
+  {
+    "order": 2,
+    "slug": "routing",
+    "title": "Routing",
+    "minutes": 40
+  },
+  {
+    "order": 3,
+    "slug": "controllers",
+    "title": "Controllers",
+    "minutes": 35
+  },
+  {
+    "order": 4,
+    "slug": "blade",
+    "title": "Blade",
+    "minutes": 45
+  },
+  {
+    "order": 5,
+    "slug": "migraties",
+    "title": "Migraties, seeders en factories",
+    "minutes": 45
+  },
+  {
+    "order": 6,
+    "slug": "eloquent",
+    "title": "Eloquent",
+    "minutes": 60
+  },
+  {
+    "order": 7,
+    "slug": "validatie",
+    "title": "Validatie",
+    "minutes": 35
+  },
+  {
+    "order": 8,
+    "slug": "container",
+    "title": "De service container en providers",
+    "minutes": 45
+  },
+  {
+    "order": 9,
+    "slug": "middleware-auth",
+    "title": "Middleware, guards en authenticatie",
+    "minutes": 45
+  },
+  {
+    "order": 10,
+    "slug": "policies",
+    "title": "Gates en policies — autorisatie zonder pakket",
+    "minutes": 40
+  },
+  {
+    "order": 11,
+    "slug": "testen-pest",
+    "title": "Testen met Pest",
+    "minutes": 60
+  },
+  {
+    "order": 12,
+    "slug": "larastan8",
+    "title": "Larastan level 8 en Pint",
+    "minutes": 50
+  },
+  {
+    "order": 13,
+    "slug": "api-resources",
+    "title": "API's met resources en Sanctum",
+    "minutes": 50
+  },
+  {
+    "order": 14,
+    "slug": "queues-horizon",
+    "title": "Queues, batches en Horizon",
+    "minutes": 55
+  },
+  {
+    "order": 15,
+    "slug": "caching-performance",
+    "title": "Caching en performance",
+    "minutes": 50
+  },
+  {
+    "order": 16,
+    "slug": "filament",
+    "title": "Filament — een admin-panel zonder CRUD-code",
+    "minutes": 45
+  },
+  {
+    "order": 17,
+    "slug": "vue-typescript",
+    "title": "Vue 3 en TypeScript in Blade-eilanden",
+    "minutes": 55
+  },
+  {
+    "order": 18,
+    "slug": "docker-ci",
+    "title": "Docker en CI",
+    "minutes": 60
+  },
+  {
+    "order": 19,
+    "slug": "capstone-eindproject",
+    "title": "Capstone: het eindproject",
+    "minutes": 120
+  }
+]
