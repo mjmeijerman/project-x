@@ -54,7 +54,7 @@ final readonly class RequireTwoFactor
         Auth::guard($guard)->logout();
         $request->session()->regenerate();
 
-        TwoFactorGate::forget($request);
+        TwoFactorGate::forget($request, $audience);
         TwoFactorGate::remember($request, $audience, $accountId);
         $this->pending->start($audience, $accountId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
 

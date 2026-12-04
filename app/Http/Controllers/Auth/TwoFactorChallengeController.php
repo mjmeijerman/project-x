@@ -133,7 +133,7 @@ final class TwoFactorChallengeController
         $this->dispatchClear($audience, $accountId, $accountId, 'recovery_code_used');
         $this->enrolment->forget($audience, $accountId);
         $this->pending->end($audience, $accountId);
-        TwoFactorGate::forget($request);
+        TwoFactorGate::forget($request, $audience);
         TwoFactorGate::remember($request, $audience, $accountId);
 
         return redirect()->route('two_factor.enrol.choose')
