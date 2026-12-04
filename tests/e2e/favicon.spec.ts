@@ -285,3 +285,108 @@ test('the tab shows the uploaded square favicon, and contains a wide one instead
   const first = wide.column.findIndex((pixel) => Math.abs(pixel[0] - RED.r) <= 4 && pixel[1] <= 4);
   expect(Math.abs(first - (32 - band.length) / 2)).toBeLessThanOrEqual(2);
 });
+
+/**
+ * The favicon's own control, measured in the browser: one square frame and four previews
+ * at exactly the pixels they name - and the logo cropper, once it is open, with no tab
+ * icon in its strip and two bottom buttons that a keyboard can reach and a reader can
+ * name.
+ *
+ * The defect behind it: a square uploaded to the favicon field opened a 4:1 cropper with
+ * the logo's renditions, and the two buttons that end it were filled in by a script that
+ * ran after the markup arrived.
+ */
+test('the favicon control is one square at four real sizes, and the logo cropper no longer previews it', async ({
+  page,
+}) => {
+  await open(page);
+
+  const control = page.locator('#favicon-control');
+  await expect(control).toBeVisible();
+
+  // Square by rule, measured on the rendered box: the frame stays 1:1 whatever file the
+  // instance serves, so a wide upload can never turn it into a rectangle.
+  const frame = await control.locator('[data-favicon-frame]').boundingBox();
+
+  if (frame === null) {
+    throw new Error('The favicon control has no frame.');
+  }
+
+  expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(1);
+  expect(frame.width).toBeGreaterThanOrEqual(16);
+
+  // The box, not the attribute: a dropped rule renders a 16px file at 32 and only the
+  // rendered box knows it.
+  for (const size of [16, 32, 96, 180]) {
+    const box = await control.locator(`[data-favicon-preview="${size}"]`).boundingBox();
+
+    expect(box?.width, `the ${size}px preview is ${size} CSS px wide`).toBe(size);
+    expect(box?.height, `the ${size}px preview is ${size} CSS px high`).toBe(size);
+  }
+
+  // Now open the logo cropper: a file through the logo field's own browser input, the way
+  // a person opens it.
+  const field = page
+    .locator('.fi-fo-file-upload')
+    .filter({ has: page.locator('input[aria-labelledby="form.logo-label"]') });
+  const logoInput = field.locator('input[aria-labelledby="form.logo-label"]');
+
+  await expect(logoInput).toHaveClass(/filepond--browser/);
+
+  await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 200;
+    const context = canvas.getContext('2d');
+
+    if (context === null) {
+      throw new Error('No 2d context.');
+    }
+
+    context.fillStyle = '#ff0000';
+    context.fillRect(0, 0, 800, 200);
+
+    const input = document.querySelector<HTMLInputElement>(
+      'input[aria-labelledby="form.logo-label"]',
+    );
+
+    if (input === null) {
+      throw new Error('No logo file field on this page.');
+    }
+
+    return new Promise<void>((resolve) => {
+      canvas.toBlob((blob) => {
+        if (blob === null) {
+          throw new Error('The canvas produced no png.');
+        }
+
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([blob], 'wordmark.png', { type: 'image/png' }));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        resolve();
+      }, 'image/png');
+    });
+  });
+
+  const cropper = page.locator('#logo-cropper');
+  await expect(cropper).toBeVisible();
+
+  // Three renditions, none of them a tab icon: a 4:1 crop is not a favicon, and the
+  // favicon field is not this cropper's business any more.
+  await expect(cropper.locator('canvas[data-rendition]')).toHaveCount(3);
+  await expect(cropper.locator('canvas[data-rendition="favicon"]')).toHaveCount(0);
+  await expect(cropper).not.toContainText('Tabbladsymbool');
+
+  // The two bottom buttons are named in the markup and reachable with the keyboard: the
+  // focus lands on the control, not on the dialog.
+  for (const name of ['Annuleren', 'Gebruik deze uitsnede']) {
+    const button = cropper.getByRole('button', { name });
+
+    await expect(button).toHaveCount(1);
+
+    await button.focus();
+
+    await expect(button).toBeFocused();
+  }
+});

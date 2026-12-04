@@ -20,11 +20,14 @@
       coloured field looks like the field it will sit on, not like a grey rectangle.
     - the frame is always visible: a light line inside a dark one, so it reads on a white
       logo and on a black one, with the rule of thirds and a live pixel readout.
-    - the four renditions are drawn from the same crop, so the tab icon and the mail header
-      are previews and not promises.
+    - the three renditions are drawn from the same crop, so the site's bar and a mail
+      header are previews and not promises. The tab icon is not one of them: a favicon is
+      a square of its own and has its own control (`current-icon.blade.php`), and a 4:1
+      crop shown as a tab icon was the promise nobody could keep.
 
-    No colour literal anywhere: the stage and the previews read the draft tokens scoped to
-    this element, so what they show is what the stylesheet will render.
+    No colour literal anywhere: every surface and every label comes from the tokens in
+    force, scoped to this element, and `data-theme` is kept in step with the panel's own
+    mode so the cropper is dark on a dark page and light on a light one.
 --}}
 @php
     $mode = $mode ?? 'light';
@@ -32,20 +35,13 @@
 <div
     id="logo-cropper"
     data-crop-ratio="4"
-    data-title="{{ __('panel.cropper.title') }}"
-    data-help="{{ __('panel.cropper.help') }}"
-    data-zoom-hint="{{ __('panel.cropper.zoom_hint') }}"
     data-size="{{ __('panel.cropper.size') }}"
-    data-nudge="{{ __('panel.cropper.nudge') }}"
-    data-out-zoom="{{ __('panel.cropper.out_zoom') }}"
-    data-use="{{ __('panel.cropper.use') }}"
-    data-cancel="{{ __('panel.cropper.cancel') }}"
     hidden
 >
     <x-theme-tokens :tokens="$tokens" :media="false" :scope="'#logo-cropper'" />
 
     <div role="dialog" aria-modal="true" aria-label="{{ __('panel.cropper.title') }}" class="cropper-dialog">
-        <p class="cropper-help"></p>
+        <p class="cropper-help">{{ __('panel.cropper.help') }}</p>
 
         <div class="cropper-layout">
             <div class="cropper-stage">
@@ -62,8 +58,8 @@
 
                 <button type="button" class="cropper-fit">{{ __('panel.cropper.fit') }}</button>
 
-                <p class="cropper-hint"></p>
-                <p class="cropper-out-zoom"></p>
+                <p class="cropper-hint">{{ __('panel.cropper.nudge') }}</p>
+                <p class="cropper-out-zoom">{{ __('panel.cropper.out_zoom') }}</p>
 
                 <h3>{{ __('panel.cropper.renditions') }}</h3>
 
@@ -77,10 +73,6 @@
                         <canvas data-rendition="panel" width="480" height="104"></canvas>
                     </li>
                     <li>
-                        <span>{{ __('panel.cropper.rendition_favicon') }}</span>
-                        <canvas data-rendition="favicon" width="96" height="96"></canvas>
-                    </li>
-                    <li>
                         <span>{{ __('panel.cropper.rendition_mail') }}</span>
                         <canvas data-rendition="mail" width="480" height="120"></canvas>
                     </li>
@@ -89,24 +81,30 @@
         </div>
 
         <div class="cropper-actions">
-            <button type="button" class="cropper-cancel"></button>
-            <button type="button" class="cropper-use"></button>
+            <button type="button" class="cropper-cancel">{{ __('panel.cropper.cancel') }}</button>
+            <button type="button" class="cropper-use">{{ __('panel.cropper.use') }}</button>
         </div>
     </div>
 </div>
 
 <style>
-    #logo-cropper { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; overflow: auto; background: color-mix(in srgb, var(--gray-950) 65%, transparent); }
+    /* Every surface below is a token, so the dialog follows the mode it is opened in: the
+       panel's own grey scale is one fixed palette and a modal built from it was a bright
+       rectangle on a dark page. The workbench the image sits on is one mix of the text and
+       the page colour, which is why it reads as a stage in both modes. */
+    #logo-cropper { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; overflow: auto; background: color-mix(in srgb, var(--vakproef-bg) 78%, transparent); }
     #logo-cropper[hidden] { display: none; }
-    #logo-cropper .cropper-dialog { background: var(--gray-50); color: var(--gray-950); border-radius: .75rem; padding: 1.25rem; width: min(64rem, 96vw); max-height: 94vh; overflow: auto; box-shadow: 0 1rem 3rem color-mix(in srgb, var(--gray-950) 35%, transparent); }
+    #logo-cropper .cropper-dialog { background: var(--vakproef-surface); color: var(--vakproef-text); border: 1px solid var(--vakproef-border); border-radius: var(--vakproef-radius); padding: 1.25rem; width: min(64rem, 96vw); max-height: 94vh; overflow: auto; box-shadow: 0 1rem 3rem color-mix(in srgb, var(--vakproef-text) 28%, transparent); }
     #logo-cropper .cropper-help { margin: 0 0 .75rem; font-size: .9rem; }
     /* Two columns on a wide screen, one on a phone: the cropper is where a settings page
        usually starts scrolling sideways. */
     #logo-cropper .cropper-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr); gap: 1rem; align-items: start; }
     #logo-cropper .cropper-stage { position: relative; }
-    #logo-cropper .cropper-canvas { display: block; width: 100%; height: auto; border-radius: .5rem; touch-action: none; cursor: grab; background: var(--gray-200); }
+    #logo-cropper .cropper-canvas { display: block; width: 100%; height: auto; border-radius: calc(var(--vakproef-radius) / 2); touch-action: none; cursor: grab; background: var(--vakproef-surface); }
     #logo-cropper .cropper-canvas:active { cursor: grabbing; }
-    #logo-cropper .cropper-canvas:focus-visible { outline: 3px solid var(--primary-500); outline-offset: 2px; }
+    /* One focus ring for every control in the dialog, in the primary colour: a keyboard
+       admin has to be able to see which of the two bottom buttons is about to be pressed. */
+    #logo-cropper .cropper-canvas:focus-visible, #logo-cropper button:focus-visible, #logo-cropper .cropper-zoom input:focus-visible { outline: 2px solid var(--vakproef-primary); outline-offset: 2px; }
     /* Over the stage, because the stage is the canvas: a caption in the flow either
        lands above it or is scrolled out of sight, and the readout is the thing an admin
        looks at while dragging. */
@@ -116,9 +114,9 @@
         left: .75rem;
         margin: 0;
         padding: .2rem .6rem;
-        border-radius: 999px;
-        background: color-mix(in srgb, var(--gray-50) 88%, transparent);
-        color: var(--gray-950);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: color-mix(in srgb, var(--vakproef-surface) 88%, transparent);
+        color: var(--vakproef-text);
         font-size: .8rem;
         font-variant-numeric: tabular-nums;
     }
@@ -126,18 +124,18 @@
     #logo-cropper .cropper-zoom { display: flex; gap: .5rem; align-items: center; }
     #logo-cropper .cropper-zoom input { flex: 1; min-width: 0; }
     #logo-cropper .cropper-zoom-value { min-width: 3.5rem; text-align: right; font-variant-numeric: tabular-nums; }
-    #logo-cropper .cropper-fit { justify-self: start; border-radius: .375rem; padding: .35rem .7rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--gray-400); background: transparent; }
-    #logo-cropper .cropper-hint, #logo-cropper .cropper-out-zoom { margin: 0; opacity: .8; }
-    #logo-cropper h3 { margin: .5rem 0 0; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; opacity: .75; }
+    #logo-cropper .cropper-fit { justify-self: start; border-radius: calc(var(--vakproef-radius) / 2); padding: .35rem .7rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--vakproef-border); background: transparent; color: inherit; }
+    #logo-cropper .cropper-hint, #logo-cropper .cropper-out-zoom { margin: 0; color: var(--vakproef-muted); }
+    #logo-cropper h3 { margin: .5rem 0 0; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; color: var(--vakproef-muted); }
     #logo-cropper .cropper-renditions { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
     #logo-cropper .cropper-renditions li { display: grid; gap: .2rem; }
-    #logo-cropper .cropper-renditions span { font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
-    #logo-cropper .cropper-renditions canvas { max-width: 100%; height: auto; border: 1px solid var(--gray-300); border-radius: .35rem; }
+    #logo-cropper .cropper-renditions span { font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: var(--vakproef-muted); }
+    #logo-cropper .cropper-renditions canvas { max-width: 100%; height: auto; border: 1px solid var(--vakproef-border); border-radius: calc(var(--vakproef-radius) / 2); }
     #logo-cropper .cropper-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
-    #logo-cropper .cropper-actions button { border-radius: .375rem; padding: .5rem .9rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--gray-400); background: transparent; }
+    #logo-cropper .cropper-actions button { border-radius: calc(var(--vakproef-radius) / 2); padding: .5rem .9rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--vakproef-border); background: transparent; color: inherit; }
     /* The actions rule carries an element in its selector, so this one repeats it: the
        primary button was white text on a transparent background until it did. */
-    #logo-cropper .cropper-actions .cropper-use { background: var(--primary-600); border-color: var(--primary-600); color: var(--gray-50); font-weight: 600; }
+    #logo-cropper .cropper-actions .cropper-use { background: var(--vakproef-primary); border-color: var(--vakproef-primary); color: var(--vakproef-on-primary); font-weight: 600; }
     @media (max-width: 50rem) {
         #logo-cropper .cropper-layout { grid-template-columns: 1fr; }
         #logo-cropper .cropper-renditions { grid-template-columns: 1fr 1fr; }
@@ -185,11 +183,20 @@
         let pointers = new Map();
         let pinch = null;
 
-        root.querySelector('.cropper-help').textContent = root.dataset.help;
-        root.querySelector('.cropper-hint').textContent = root.dataset.nudge;
-        root.querySelector('.cropper-out-zoom').textContent = root.dataset.outZoom;
-        root.querySelector('.cropper-use').textContent = root.dataset.use;
-        root.querySelector('.cropper-cancel').textContent = root.dataset.cancel;
+        // The mode the panel is in, carried onto the element the draft tokens are scoped
+        // to: the scoped block's dark selector is `#logo-cropper[data-theme='dark']`, so
+        // without this the cropper renders the light palette on a dark page. Watched, not
+        // read once, because the mode can be switched while this page is open.
+        const syncMode = () => {
+            root.dataset.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+        };
+
+        syncMode();
+
+        new MutationObserver(syncMode).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['class'],
+        });
 
         // Every colour in the stage and the previews is a draft token, read from this
         // element: a colour the admin changed but has not saved is the colour shown.
@@ -263,13 +270,17 @@
             }
 
             const box = frame();
-            const background = token('--vakproef-bg', 'transparent');
-            const chrome = token('--gray-200', 'transparent');
-            const dark = token('--gray-950', 'transparent');
-            const light = token('--gray-50', 'transparent');
+            // The stage is the dialog's own surface and the crop area is the page colour:
+            // what is inside the frame is the logo on the site it will sit on, what is
+            // outside it is not the crop at all. Two tokens, no scrim - a slab of text
+            // colour at 55% was a light rectangle on a dark page and a dark one on a
+            // light page, and it covered most of the dialog.
+            const stageColour = token('--vakproef-surface', 'transparent');
+            const paper = token('--vakproef-bg', 'transparent');
+            const ink = token('--vakproef-text', 'transparent');
 
             context.clearRect(0, 0, canvas.width, canvas.height);
-            context.fillStyle = chrome;
+            context.fillStyle = stageColour;
             context.fillRect(0, 0, canvas.width, canvas.height);
 
             // The frame, and what the crop keeps: out-zoomed, the space around a smaller
@@ -278,20 +289,9 @@
             context.beginPath();
             context.rect(box.x, box.y, box.width, box.height);
             context.clip();
-            context.fillStyle = background;
+            context.fillStyle = paper;
             context.fillRect(box.x, box.y, box.width, box.height);
             context.drawImage(image, offsetX, offsetY, image.width * scale(), image.height * scale());
-            context.restore();
-
-            // Everything outside the frame is dimmed in the panel's own grey: a colour
-            // that collides with the image is a colour that hides its edge.
-            context.save();
-            context.globalAlpha = 0.55;
-            context.fillStyle = dark;
-            context.fillRect(0, 0, canvas.width, box.y);
-            context.fillRect(0, box.y + box.height, canvas.width, canvas.height - box.y - box.height);
-            context.fillRect(0, box.y, box.x, box.height);
-            context.fillRect(box.x + box.width, box.y, canvas.width - box.x - box.width, box.height);
             context.restore();
 
             // Rule of thirds, drawn twice so it reads on a white logo and on a black one.
@@ -301,7 +301,7 @@
                 const y = box.y + (box.height * step) / 3;
 
                 context.globalAlpha = 0.35;
-                context.strokeStyle = dark;
+                context.strokeStyle = ink;
                 context.lineWidth = 3;
                 context.beginPath();
                 context.moveTo(x, box.y);
@@ -311,19 +311,19 @@
                 context.stroke();
 
                 context.globalAlpha = 0.85;
-                context.strokeStyle = light;
+                context.strokeStyle = paper;
                 context.lineWidth = 1;
                 context.stroke();
             }
             context.restore();
 
-            // The frame itself: a light line inside a dark one, in both light and dark
-            // chrome, so it is never a grey line on a grey stage.
+            // The frame itself: the text colour inside the page colour, in both modes, so
+            // it is never a grey line on a grey stage.
             context.save();
-            context.strokeStyle = dark;
+            context.strokeStyle = ink;
             context.lineWidth = 3;
             context.strokeRect(box.x + 1.5, box.y + 1.5, box.width - 3, box.height - 3);
-            context.strokeStyle = light;
+            context.strokeStyle = paper;
             context.lineWidth = 1;
             context.strokeRect(box.x + 3.5, box.y + 3.5, box.width - 7, box.height - 7);
             context.restore();
@@ -385,8 +385,9 @@
         const preview = () => {
             const surface = token('--vakproef-surface', 'transparent');
             const border = token('--vakproef-border', 'transparent');
-            const primary = token('--vakproef-primary', 'transparent');
-            const chrome = token('--gray-100', 'transparent');
+            // The panel's bar is the page background, not the card surface: the preview
+            // shows where the bar sits without a literal of its own.
+            const page = token('--vakproef-bg', 'transparent');
             const logoHeight = Number.parseFloat(token('--vakproef-logo-height', '48')) || 48;
 
             renditions.forEach((element) => {
@@ -397,19 +398,7 @@
 
                 ctx.clearRect(0, 0, width, height);
 
-                if (kind === 'favicon') {
-                    // A square of the brand colour with the logo contained in it: the
-                    // server writes exactly this, so the preview is the rendition.
-                    ctx.fillStyle = primary;
-                    ctx.fillRect(0, 0, width, height);
-                    const innerWidth = width;
-                    const innerHeight = Math.round(width / ratio);
-                    drawCrop(ctx, 0, Math.round((height - innerHeight) / 2), innerWidth, innerHeight, primary);
-
-                    return;
-                }
-
-                ctx.fillStyle = kind === 'panel' ? chrome : surface;
+                ctx.fillStyle = kind === 'panel' ? page : surface;
                 ctx.fillRect(0, 0, width, height);
 
                 if (kind !== 'panel') {
@@ -455,6 +444,7 @@
 
             // Shown before the image decodes: a dialog that appears only once a decode
             // finished is a dialog the admin waits for after picking a file.
+            syncMode();
             root.hidden = false;
             delete root.dataset.cropperOutput;
             canvas.focus();
@@ -511,6 +501,13 @@
             const input = event.target;
 
             if (!root.isConnected || bypass || !(input instanceof HTMLInputElement) || input.type !== 'file' || !input.closest('.fi-fo-file-upload')) {
+                return;
+            }
+
+            // The favicon field is a square and has its own control: catching its file
+            // here is what gave an admin the logo's 4:1 frame for a 1:1 image. The field
+            // is recognised by its own label association, never by position.
+            if ((input.getAttribute('aria-labelledby') ?? '').endsWith('icon-label')) {
                 return;
             }
 
@@ -663,7 +660,11 @@
 
             // The FilePond input is the upload path; without it (a page with no upload
             // field) the cropper has nowhere to put the result.
-            const input = document.querySelector('.fi-fo-file-upload input[type=file]');
+            // The FilePond input is the upload path; without it (a page with no upload
+            // field) the cropper has nowhere to put the result. Named by its own label: the
+            // favicon upload sits on this page too, and "the first file input" would put a
+            // 4:1 crop into the square field the day the form is reordered.
+            const input = document.querySelector('.fi-fo-file-upload input[aria-labelledby$="logo-label"]');
             target = input instanceof HTMLInputElement ? input : null;
             open(new File([blob], 'logo.png', { type: 'image/png' }));
         });
