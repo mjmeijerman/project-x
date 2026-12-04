@@ -51,7 +51,7 @@ return [
     // The favicon is its own upload, because it is a different shape: a square seen at 32
     // pixels, not a wordmark seen at 200. Same page, same Save, two files.
     'brand.favicon' => 'Favicon',
-    'brand.favicon_help' => 'PNG, JPEG, WebP of SVG, maximaal 512 kB. Vierkant is het mooist (bijvoorbeeld 512 × 512); is je bestand niet vierkant, dan komt het hele beeld op de merkkleur te staan, zonder uitrekken en zonder bijsnijden.',
+    'brand.favicon_help' => 'PNG, JPEG, WebP of SVG, maximaal 512 kB. Vierkant is het mooist (bijvoorbeeld 512 × 512). Kies je een PNG, JPEG of WebP, dan kies je eerst zelf het vierkant; een SVG gaat zo mee, want die tekent de browser op elk formaat.',
     'brand.current_favicon' => 'Huidige favicon',
     'brand.current_favicon_help' => 'Dit is wat een bezoeker in het tabblad ziet, bij een bladwijzer en op het beginscherm van een telefoon.',
     'brand.favicon_state_own' => 'Je eigen favicon wordt gebruikt.',
@@ -155,6 +155,20 @@ return [
     'cropper.cancel' => 'Annuleren',
     'cropper.current' => 'Huidig logo bijsnijden',
     'cropper.no_js' => 'Zonder javascript knipt de server het midden uit tot 4:1.',
+
+    // The favicon's own cropper: a square, from its own field. Its own words, because the
+    // logo's sentences are about a frame that is four times as wide as it is high.
+    'favicon_cropper.title' => 'Favicon vierkant kiezen',
+    'favicon_cropper.help' => 'Sleep de favicon, zoom met het wiel of met twee vingers, en kies dan "Gebruik dit vierkant".',
+    'favicon_cropper.size' => 'Vierkant',
+    'favicon_cropper.out_zoom' => 'Kleiner dan passend mag: de ruimte om je beeld krijgt de achtergrondkleur van de site.',
+    'favicon_cropper.previews' => 'Zo komt de favicon eruit',
+    'favicon_cropper.preview_tab' => 'Tabblad',
+    'favicon_cropper.preview_tab_2x' => 'Tabblad op een scherm met dubbele dichtheid',
+    'favicon_cropper.preview_bookmark' => 'Bladwijzer',
+    'favicon_cropper.preview_phone' => 'Beginscherm telefoon',
+    'favicon_cropper.use' => 'Gebruik dit vierkant',
+    'favicon_cropper.current' => 'Huidige favicon bijsnijden',
 
     // The specimen sheet on the appearance page: the words next to the swatches.
     'specimen.title' => 'Voorbeeld (:mode)',

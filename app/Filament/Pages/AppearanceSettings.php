@@ -161,9 +161,9 @@ final class AppearanceSettings extends Page
                         ->imageEditor(false)
                         ->columnSpanFull(),
                     // The favicon is a second field, not the logo squeezed: a wordmark
-                    // is 4:1 and a tab icon is 1:1, so one upload cannot be both. Square
-                    // and no crop - the file is drawn at 32 pixels, where a crop is a
-                    // decision the admin makes in their own editor.
+                    // is 4:1 and a tab icon is 1:1, so one upload cannot be both. Square,
+                    // and cropped by its own 1:1 frame (favicon-cropper.blade.php) - the
+                    // logo cropper draws a 4:1 frame and skips this field by its label.
                     FileUpload::make('icon')
                         ->label(__('panel.brand.favicon'))
                         ->helperText(__('panel.brand.favicon_help'))
@@ -267,10 +267,19 @@ final class AppearanceSettings extends Page
             Section::make(__('panel.brand.current_favicon'))
                 ->description(__('panel.brand.current_favicon_help'))
                 ->schema([
+                    View::make('filament.favicon-cropper')
+                        ->viewData(fn (): array => [
+                            // Same draft tokens as the logo cropper: the square an
+                            // out-zoomed mark sits on is the site's own background, and
+                            // an admin should see that colour before saving, not after.
+                            'tokens' => $this->draft(),
+                            'mode' => $this->defaultMode(),
+                        ]),
                     View::make('filament.current-icon')
                         ->viewData(fn (): array => [
                             'previews' => app(PublicIcon::class)->previews($this->current()->tokens()->icon, $this->current()->tokens()->logo),
                             'state' => app(PublicIcon::class)->state($this->current()->tokens()->icon, $this->current()->tokens()->logo),
+                            'cropLabel' => __('panel.favicon_cropper.current'),
                         ]),
                     Actions::make([
                         Action::make('removeIcon')

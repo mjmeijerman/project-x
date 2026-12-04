@@ -109,6 +109,29 @@ Not changed, and why:
 - **The public certificate page's date format** is `j F Y` in the visitor's language: a
   Dutch page prints "2 januari 2026", an English one "2 January 2026". Deliberate.
 
+## The favicon's own square (defect 8)
+
+`#40` was right to take the favicon rendition out of the logo cropper - a 4:1 frame cannot
+choose a 1:1 square - and wrong to leave the favicon field with no frame at all: a mark
+with a wordmark bolted on the side then arrived in the tab as a band, contained on the
+brand colour. The spec asked for "its own square 1:1 crop - its own frame, its own copy,
+its own previews at 16/32/96/180 px", and this is that control.
+
+- `resources/views/filament/favicon-cropper.blade.php` is the square: its own root, its
+  own copy, a 1:1 frame, and four previews drawn at 16, 32, 96 and 180 CSS pixels - at
+  their own size, because "fine in a big square" says nothing about the tab.
+- It hooks in the way the logo cropper does, and only there: a capture-phase `change`
+  listener on the field's file input, keyed on `aria-labelledby$="icon-label"`, keeps the
+  uncropped file from reaching FilePond and hands over the crop as a 512 × 512 PNG. The
+  logo cropper skips the same field by the same test, so each field has exactly one owner.
+- A vector is not intercepted: an SVG is drawn at every size, and cropping it would bake
+  one size in. It goes to the field as it is, as `FaviconRenditions` expects.
+- The stored icon can be re-shaped without finding the original: the preview block's
+  "Huidige favicon bijsnijden" fetches it through the same route the pages use.
+- Without JavaScript the field still uploads and the server still contains a non-square
+  file on the brand colour; the help text now says so instead of describing a crop that
+  was not there.
+
 ## Tests added (all in `tests/Functional/Design/`)
 
 | Test | What it holds |
@@ -118,7 +141,14 @@ Not changed, and why:
 | `ShellNavIconsTest` | the learner shell's three ways round are drawn, named, and exactly one is `aria-current` |
 | `CodeStylingTest` | a fenced block renders as `language-*` code, the stylesheet dresses it from tokens, and a fence nobody labelled stays plain |
 | `MailPartsTest` | all five mails in both parts and both languages: no placeholder survives, both palettes are inline, every class in the body has a dark override, and the text part says the words the HTML part says |
+| `FaviconCropperTest` | the favicon has its own 1:1 frame beside the logo's 4:1 one, each upload field has exactly one cropper keyed on its own label, a vector is left to the field, and the field still works without JavaScript |
 | `NoLiteralCopyTest` | no user-facing literal in `resources/views`, `app/Filament`, `app/Http`; and a coverage assertion, so a scan that reads nothing cannot pass |
+
+One browser journey is new and is the only proof a canvas can be dragged:
+`tests/e2e/design.spec.ts` uploads a wide non-square PNG through the field's own input,
+asserts the square cropper opens (and the logo's does not), drags it, uses the crop,
+saves, and then measures the saved 32, 96 and 180 files as square and the panel's four
+previews as 16, 32, 96 and 180 CSS pixels - plus the SVG path, which opens nothing.
 
 Two existing tests changed, both upward and both recorded in their commit:
 

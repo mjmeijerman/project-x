@@ -48,7 +48,7 @@ return [
     // Its own upload, because it is a different shape: a square seen at 32 pixels, not a
     // wordmark seen at 200. Same page, same Save, two files.
     'brand.favicon' => 'Favicon',
-    'brand.favicon_help' => 'PNG, JPEG, WebP or SVG, 512 kB at most. Square works best (512 × 512, for example); if your file is not square the whole image is placed on the brand colour, without stretching and without cropping.',
+    'brand.favicon_help' => 'PNG, JPEG, WebP or SVG, 512 kB at most. Square works best (512 × 512, for example). A PNG, JPEG or WebP asks you for the square first; an SVG goes straight through, because the browser draws it at every size.',
     'brand.current_favicon' => 'Current favicon',
     'brand.current_favicon_help' => 'This is what a visitor sees in the tab, on a bookmark and on a phone\'s home screen.',
     'brand.favicon_state_own' => 'Your own favicon is in use.',
@@ -152,6 +152,18 @@ return [
     'cropper.cancel' => 'Cancel',
     'cropper.current' => 'Crop the current logo',
     'cropper.no_js' => 'Without javascript the server cuts the middle out to 4:1.',
+
+    'favicon_cropper.title' => 'Choose the favicon square',
+    'favicon_cropper.help' => 'Drag the favicon, zoom with the wheel or two fingers, then choose "Use this square".',
+    'favicon_cropper.size' => 'Square',
+    'favicon_cropper.out_zoom' => 'Smaller than fitting is allowed: the space around your image takes the site background colour.',
+    'favicon_cropper.previews' => 'How the favicon will come out',
+    'favicon_cropper.preview_tab' => 'Tab',
+    'favicon_cropper.preview_tab_2x' => 'Tab on a double-density screen',
+    'favicon_cropper.preview_bookmark' => 'Bookmark',
+    'favicon_cropper.preview_phone' => 'Phone home screen',
+    'favicon_cropper.use' => 'Use this square',
+    'favicon_cropper.current' => 'Crop the current favicon',
 
     // The specimen sheet on the appearance page: the words next to the swatches.
     'specimen.title' => 'Specimen (:mode)',
