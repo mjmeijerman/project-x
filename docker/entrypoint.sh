@@ -5,8 +5,17 @@ set -eu
 
 APP_ROOT=/var/www/html
 
+# A container has to boot before .env is trusted, so the wait needs a driver without
+# one. It names the app's connection, never a driver this image does not carry:
+# MariaDB is the only supported one (docs/adr/0008-one-database.md), and a fallback to
+# anything else turns a missing variable into a queue that writes to a local file.
+if [ -z "${DB_CONNECTION:-}" ]; then
+    export DB_CONNECTION=mysql
+    echo "entrypoint: DB_CONNECTION unset, assuming mysql (the only supported driver)" >&2
+fi
+
 wait_for_database() {
-    [ "${DB_CONNECTION:-sqlite}" = "mysql" ] || return 0
+    [ "${DB_CONNECTION}" = "mysql" ] || return 0
 
     php -r '
         $host = getenv("DB_HOST") ?: "127.0.0.1";
