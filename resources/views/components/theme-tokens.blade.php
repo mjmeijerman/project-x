@@ -16,7 +16,7 @@
     rendered under #appearance-preview, so the preview shows the colours the admin just
     typed without repainting the panel around it.
 --}}
-@props(['tokens', 'media' => true, 'scope' => ':root', 'followOs' => null])
+@props(['tokens', 'media' => true, 'scope' => ':root', 'followOs' => null, 'id' => null])
 
 @php
     $follow = $followOs ?? $tokens->followsSystem();
@@ -25,7 +25,7 @@
     $dark = $tokens->variablesForMode('dark');
 @endphp
 
-<style>
+<style @if (filled($id)) id="{{ $id }}" @endif>
     {{ $scope }} {
         color-scheme: light;
 @foreach ($shared as $property => $value)

@@ -41,7 +41,8 @@ return [
     'brand.logo' => 'Logo',
     'brand.logo_help' => 'PNG, JPEG of WebP, maximaal 4 MB. Geen SVG: dat is een document dat script kan bevatten.',
     'brand.logo_height' => 'Hoogte van het logo (px)',
-    'brand.logo_height_help' => 'Tussen 16 en 96 pixels. Het logo wordt nooit groter gemaakt dan het is.',
+    'brand.logo_height_bounds' => 'Tussen 16 en 96 pixels.',
+    'brand.logo_height_help' => 'Het logo wordt nooit groter gemaakt dan het is.',
     'brand.current_logo' => 'Huidig logo',
     'brand.current_logo_help' => 'Een nieuw logo vervangt dit; verwijderen zet het meegeleverde logo terug.',
     'brand.remove_logo' => 'Logo verwijderen',
@@ -75,8 +76,8 @@ return [
     'brand.favicon_svg_unsafe' => 'Deze SVG bevat script of een verwijzing naar een andere site. Bewaar de favicon zonder script en probeer opnieuw.',
 
     'colours.title' => 'Kleuren',
-    'colours.shared' => 'Merkkleuren',
-    'colours.shared_help' => 'Deze gelden in beide modi, tenzij je ze per modus aanpast.',
+    'colours.shared' => 'Merkkleuren: de basis',
+    'colours.shared_help' => 'Deze gelden in beide modi. Wat je per modus aanpast, begint bij deze waarde.',
     'colours.surfaces' => 'Oppervlak en tekst',
     'colours.per_mode' => 'Per modus',
     'colours.override' => 'Merkkleur overschrijven in deze modus',
@@ -117,6 +118,7 @@ return [
 
     'shape.title' => 'Vorm',
     'shape.radius' => 'Afronding (px)',
+    'shape.radius_bounds' => 'Tussen 0 en 32 pixels.',
     'shape.density' => 'Dichtheid',
     'shape.density_help' => 'De ruimte in een rij en tussen twee blokken: krapper of ruimer, meteen zichtbaar in het voorbeeld en op de site.',
     'shape.density_compact' => 'Compact',

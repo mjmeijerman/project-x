@@ -56,6 +56,13 @@ final class AppearanceSettings extends Page
 {
     use GuardedByFeature;
 
+    /**
+     * The id the panel's `:root` token block carries, so a page that is already open can
+     * be handed the block the save produced (see reemit()). The layout renders it; this
+     * page is the only thing that changes it.
+     */
+    public const TOKENS_ELEMENT = 'vakproef-panel-tokens';
+
     /** @var array<string, mixed> | null */
     public ?array $data = [];
 
@@ -136,14 +143,13 @@ final class AppearanceSettings extends Page
                         ->required()
                         ->maxLength(80)
                         ->live(onBlur: true),
-                    TextInput::make('logo_height')
-                        ->label(__('panel.brand.logo_height'))
-                        ->helperText(__('panel.brand.logo_height_help'))
-                        ->numeric()
-                        ->required()
-                        ->minValue(ThemeTokens::LOGO_HEIGHT_MIN)
-                        ->maxValue(ThemeTokens::LOGO_HEIGHT_MAX)
-                        ->live(onBlur: true),
+                    $this->bounded(
+                        TextInput::make('logo_height')->label(__('panel.brand.logo_height')),
+                        ThemeTokens::LOGO_HEIGHT_MIN,
+                        ThemeTokens::LOGO_HEIGHT_MAX,
+                        __('panel.brand.logo_height_bounds'),
+                        __('panel.brand.logo_height_help'),
+                    )->live(onBlur: true),
                     FileUpload::make('logo')
                         ->label(__('panel.brand.logo'))
                         ->helperText(__('panel.brand.logo_help').' '.__('panel.cropper.no_js'))
@@ -191,13 +197,12 @@ final class AppearanceSettings extends Page
 
             Section::make(__('panel.shape.title'))
                 ->schema([
-                    TextInput::make('radius')
-                        ->label(__('panel.shape.radius'))
-                        ->numeric()
-                        ->required()
-                        ->minValue(0)
-                        ->maxValue(32)
-                        ->live(onBlur: true),
+                    $this->bounded(
+                        TextInput::make('radius')->label(__('panel.shape.radius')),
+                        ThemeTokens::RADIUS_MIN,
+                        ThemeTokens::RADIUS_MAX,
+                        __('panel.shape.radius_bounds'),
+                    )->live(onBlur: true),
                     Select::make('density')
                         ->label(__('panel.shape.density'))
                         ->helperText(__('panel.shape.density_help'))
@@ -284,6 +289,13 @@ final class AppearanceSettings extends Page
             Form::make([EmbeddedSchema::make('form')])
                 ->id('form')
                 ->livewireSubmitHandler('save')
+                // A number input with a min and a max is validated by the browser before
+                // the request is even built, and its bubble says "Value must be less than
+                // or equal to 32": a second sentence about a bound this page words
+                // itself, in a language nobody here chose. min and max still stop the
+                // stepper; what steps aside is the browser's own refusal, so the refusal
+                // the admin reads is the one the field already showed.
+                ->extraAttributes(['novalidate' => true])
                 ->footer([
                     Actions::make([
                         Action::make('save')
@@ -733,10 +745,37 @@ final class AppearanceSettings extends Page
     }
 
     /**
+     * A numeric token field that says its bounds before it refuses them.
+     *
+     * The operator report: "bij Afronding is niet duidelijk dat het max 32 mag zijn
+     * zonder dat je op opslaan klikt". Three answers to that one question, from one
+     * source - the domain, never this form: the hint under the label, the field's own
+     * min and max so a stepper cannot go past them, and the refusal, which repeats the
+     * hint's sentence instead of Laravel's generic "must be at least".
+     */
+    private function bounded(TextInput $field, int $min, int $max, string $sentence, ?string $aside = null): TextInput
+    {
+        return $field
+            ->numeric()
+            ->required()
+            ->extraInputAttributes(['min' => $min, 'max' => $max, 'step' => 1])
+            ->minValue($min)
+            ->maxValue($max)
+            ->helperText($aside === null ? $sentence : $sentence.' '.$aside)
+            ->validationMessages([
+                'min' => $sentence,
+                'max' => $sentence,
+            ]);
+    }
+
+    /**
      * One intent event, and the rest of the chain is the application's job: a listener
      * turns it into ApplyAppearance, the aggregate records AppearanceChanged and the
      * shared outbox keeps the fact. The page never writes the row itself, which is what
      * keeps a panel action from being a second write path.
+     *
+     * The second job is the page in front of the admin: the tokens are re-sent, because
+     * the request that saved them is the request that has to show them.
      *
      * @throws InvalidTheme
      */
@@ -745,6 +784,41 @@ final class AppearanceSettings extends Page
         app(EventDispatcher::class)->dispatch(
             new AppearanceChangeRequested(Id::generate(), new \DateTimeImmutable, $instance->slug, $tokens),
         );
+
+        $this->reemit($tokens);
+    }
+
+    /**
+     * Hands the page it is already showing the appearance it just saved.
+     *
+     * A Livewire action re-renders the component, never the layout, so the `:root` block
+     * in the head, the panel's brand mark and its name were frozen at the values the page
+     * was first served with: "als je weergave aanpast moet het na een druk op de knop
+     * aangepast zijn zonder dat je handmatig moet refreshen". The block is replaced with
+     * exactly what the next page render would emit - one renderer, not a second one that
+     * could drift - and the two elements outside the component follow it.
+     *
+     * @throws InvalidTheme
+     */
+    private function reemit(ThemeTokens $tokens): void
+    {
+        $block = trim(view('components.theme-tokens', [
+            'tokens' => $tokens,
+            'media' => false,
+            'id' => self::TOKENS_ELEMENT,
+        ])->render());
+
+        $logo = app(PublicLogo::class)->url($tokens->logo);
+        $brand = json_encode($tokens->brand, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+        $script = '(function () { '
+            .'var block = document.getElementById('.json_encode(self::TOKENS_ELEMENT, JSON_THROW_ON_ERROR).'); '
+            .'if (block) { block.outerHTML = '.json_encode($block, JSON_THROW_ON_ERROR | JSON_HEX_TAG).'; } '
+            .'Array.prototype.forEach.call(document.querySelectorAll(\'[data-panel-brand]\'), function (name) { name.textContent = '.$brand.'; name.title = '.$brand.'; }); '
+            .($logo === null ? '' : 'Array.prototype.forEach.call(document.querySelectorAll(\'.fi-logo img\'), function (mark) { mark.src = '.json_encode($logo, JSON_THROW_ON_ERROR).'; }); ')
+            .'})()';
+
+        $this->js($script);
     }
 
     private function refuse(string $reason): void

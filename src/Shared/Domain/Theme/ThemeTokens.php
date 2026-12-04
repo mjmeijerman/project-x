@@ -85,6 +85,15 @@ final readonly class ThemeTokens
     public const LOGO_HEIGHT_DEFAULT = 48;
 
     /**
+     * How round a corner may be, in pixels. Zero is a square instance, not a missing
+     * value, so the bound is the shape of the token and not a validation detail: the
+     * panel's fields state it, the aggregate enforces it, and neither keeps its own copy.
+     */
+    public const RADIUS_MIN = 0;
+
+    public const RADIUS_MAX = 32;
+
+    /**
      * The image types a logo may be. No SVG: an SVG is a document that may carry
      * script and external references, so serving an uploaded one is an XSS hole on
      * the instance's own origin. Raster only, re-encoded on the way in (no EXIF).
@@ -148,8 +157,8 @@ final readonly class ThemeTokens
             throw InvalidTheme::because(sprintf('THEME_FONT_STACK must be one of: %s.', implode(', ', array_keys(self::FONT_STACKS))));
         }
 
-        if ($this->radius < 0 || $this->radius > 32) {
-            throw InvalidTheme::because('THEME_RADIUS must be a number of pixels between 0 and 32.');
+        if ($this->radius < self::RADIUS_MIN || $this->radius > self::RADIUS_MAX) {
+            throw InvalidTheme::because(sprintf('THEME_RADIUS must be a number of pixels between %d and %d.', self::RADIUS_MIN, self::RADIUS_MAX));
         }
 
         if ($this->logoHeight < self::LOGO_HEIGHT_MIN || $this->logoHeight > self::LOGO_HEIGHT_MAX) {
