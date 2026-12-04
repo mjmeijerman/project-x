@@ -4,67 +4,63 @@ declare(strict_types=1);
 
 namespace Vakproef\Trainee\Infrastructure\Persistence;
 
-use Vakproef\Shared\Application\CorrelationContext;
-use Vakproef\Shared\Application\EventDispatcher;
-use Vakproef\Shared\Domain\Event\RehydratedEvent;
+use Vakproef\Shared\Application\Outbox\OutboxFailure;
+use Vakproef\Shared\Application\Outbox\RelayReport;
 use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Infrastructure\Outbox\OutboxPublishing;
+use Vakproef\Shared\Infrastructure\Outbox\OutboxReopening;
 
 /**
- * Publishes the trainee outbox and marks each message dispatched.
+ * Publishes the trainee outbox and marks each message.
  *
- * A message whose listener throws stays pending with its attempt count and the error,
- * and the throw is re-thrown: a seat that Enrollment never received has to be visible,
- * not swallowed.
+ * The seat that Enrollment never received has to be visible: a listener that refuses
+ * leaves the row failed with its reason, and the row behind it publishes anyway.
  */
 final readonly class OutboxRelay
 {
     public function __construct(
-        private EventDispatcher $events,
-        private CorrelationContext $correlation,
+        private OutboxPublishing $publishing,
+        private OutboxReopening $reopening,
     ) {}
 
-    public function relay(int $limit = 100): int
+    /**
+     * Publishes what is pending, oldest fact first, and never stops on a failure.
+     *
+     * A message that cannot be published is a message that failed - it gets its attempt
+     * count, its reason and, when there is no point in trying again, its `failed` status
+     * on its own row - and the pass continues with the next one. One refusing listener
+     * used to end the batch, which is how a row behind it waited forever.
+     */
+    public function relay(int $limit = 100): RelayReport
     {
-        $published = 0;
+        $report = new RelayReport;
 
         /** @var OutboxMessageRecord $message */
         foreach (OutboxMessageRecord::query()->where('status', OutboxMessageRecord::PENDING)->orderBy('sequence')->limit($limit)->get() as $message) {
-            $this->publish($message);
-
-            $published++;
-        }
-
-        return $published;
-    }
-
-    private function publish(OutboxMessageRecord $message): void
-    {
-        $event = new RehydratedEvent(
-            Id::fromString($message->event_id),
-            new \DateTimeImmutable($message->occurred_at),
-            $message->event_name,
-            $message->payload,
-        );
-
-        $this->correlation->start((string) $message->correlation_id);
-
-        try {
-            $this->events->dispatch($event);
-        } catch (\Throwable $failure) {
-            OutboxMessageRecord::query()->where('event_id', $message->event_id)->update([
-                'attempts' => $message->attempts + 1,
-                'last_error' => $failure->getMessage(),
+            $outcome = $this->publishing->publish([
+                'event_id' => (string) $message->event_id,
+                'event_name' => (string) $message->event_name,
+                'payload' => $message->payload,
+                'occurred_at' => (string) $message->occurred_at,
+                'correlation_id' => $message->correlation_id === null ? null : (string) $message->correlation_id,
+                'attempts' => (int) $message->attempts,
             ]);
 
-            throw $failure;
-        } finally {
-            $this->correlation->clear();
+            OutboxMessageRecord::query()->where('event_id', $message->event_id)->update($outcome->attributes());
+
+            $report = $outcome->isDispatched()
+                ? $report->withDispatched()
+                : $report->withFailure(new OutboxFailure((string) $outcome->reason, (string) $outcome->code));
         }
 
-        OutboxMessageRecord::query()->where('event_id', $message->event_id)->update([
-            'status' => OutboxMessageRecord::DISPATCHED,
-            'attempts' => $message->attempts + 1,
-            'last_error' => null,
-        ]);
+        return $report;
+    }
+
+    /**
+     * One row, back in the queue: the operator's "Opnieuw", and nothing else moves.
+     */
+    public function reopen(Id $eventId): bool
+    {
+        return $this->reopening->reopen(OutboxMessageRecord::query(), $eventId);
     }
 }

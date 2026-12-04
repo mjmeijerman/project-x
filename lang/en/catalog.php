@@ -4,6 +4,23 @@ declare(strict_types=1);
 
 return [
     'title' => 'Courses',
+
+    'field.code' => 'Code',
+    'field.title_nl' => 'Title (Dutch)',
+    'field.title_en' => 'Title (English)',
+    'course_title' => 'Title',
+    'publish_refusal.incomplete' => 'This course has no :field in :locale yet.',
+    'publish_refusal.action' => 'Fill in the text',
+    'content_field.title' => 'title',
+    'content_field.summary' => 'summary',
+    'content_field.body' => 'lesson body',
+    'content_field.objectives' => 'objectives',
+    'content_field.done_when' => 'done-when list',
+    'content_field.prompt' => 'question',
+    'content_field.explanation' => 'explanation',
+    'content_field.label' => 'answer',
+    'locale.nl' => 'Dutch',
+    'locale.en' => 'English',
     'published' => 'Published',
     'archived' => 'Archived',
     'lessons' => 'Lessons',

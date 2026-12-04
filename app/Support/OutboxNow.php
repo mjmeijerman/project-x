@@ -6,6 +6,7 @@ namespace App\Support;
 
 use Vakproef\Certification\Infrastructure\Persistence\OutboxRelay as CertificationOutboxRelay;
 use Vakproef\Enrollment\Infrastructure\Persistence\OutboxRelay as EnrollmentOutboxRelay;
+use Vakproef\Shared\Application\Outbox\RelayReport;
 use Vakproef\Trainee\Infrastructure\Persistence\OutboxRelay as TraineeOutboxRelay;
 
 /**
@@ -20,6 +21,11 @@ use Vakproef\Trainee\Infrastructure\Persistence\OutboxRelay as TraineeOutboxRela
  * side of the screen is looking at is relayed here, and only for the context that owns
  * it: the depth guard, the correlation id and the one-transaction-per-command rules are
  * untouched, because a relay is a separate command run with its own transaction.
+ *
+ * A relay no longer throws - one refusing row used to end the whole pass, so a row behind
+ * it waited forever - which means this class has to ask. Every hop is relayed first, then
+ * the first refusal is raised with the code it was recorded under: the panel shows one
+ * sentence per refusal, whether the refusal came from a direct call or from a row.
  *
  * Everything else still leaves the context through the outbox and the scheduler.
  */
@@ -40,7 +46,7 @@ final readonly class OutboxNow
      */
     public function reservation(): void
     {
-        $this->trainees->relay();
+        $this->refuseIfFailed($this->trainees->relay());
     }
 
     /**
@@ -49,7 +55,19 @@ final readonly class OutboxNow
      */
     public function certificate(): void
     {
-        $this->enrollments->relay();
-        $this->certification->relay();
+        $enrollments = $this->enrollments->relay();
+        $certification = $this->certification->relay();
+
+        $this->refuseIfFailed($enrollments);
+        $this->refuseIfFailed($certification);
+    }
+
+    private function refuseIfFailed(RelayReport $report): void
+    {
+        $refusal = RelayedRefusal::of($report);
+
+        if ($refusal !== null) {
+            throw $refusal;
+        }
     }
 }

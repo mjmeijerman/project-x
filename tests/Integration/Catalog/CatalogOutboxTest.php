@@ -61,9 +61,9 @@ it('publishes the catalog outbox and marks it dispatched', function (): void {
 
     $relay = app(OutboxRelay::class);
 
-    expect($relay->relay())->toBe(3)
+    expect($relay->relay()->dispatched)->toBe(3)
         ->and(OutboxMessageRecord::query()->where('status', OutboxMessageRecord::DISPATCHED)->count())->toBe(3)
-        ->and($relay->relay())->toBe(0);
+        ->and($relay->relay()->dispatched)->toBe(0);
 });
 
 it('relays from the console command', function (): void {
@@ -72,7 +72,7 @@ it('relays from the console command', function (): void {
     $exitCode = Artisan::call('catalog:outbox:relay');
 
     expect($exitCode)->toBe(0)
-        ->and(Artisan::output())->toContain('Published 1 catalog outbox message(s).');
+        ->and(Artisan::output())->toContain('Published 1 catalog outbox message(s), 0 failed this pass.');
 });
 
 it('refuses a curriculum event it cannot read', function (): void {
@@ -107,7 +107,7 @@ it('archives a course and records the fact', function (): void {
 });
 
 it('does nothing when the outbox is empty', function (): void {
-    expect(app(OutboxRelay::class)->relay())->toBe(0)
+    expect(app(OutboxRelay::class)->relay()->dispatched)->toBe(0)
         ->and(OutboxMessageRecord::query()->count())->toBe(0);
 });
 

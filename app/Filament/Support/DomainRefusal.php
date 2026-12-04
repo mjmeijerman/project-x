@@ -15,13 +15,19 @@ use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
  * the answer to what hiding cannot cover: two operators, a page rendered before the
  * other one changed the course. The catch names one interface, never Throwable, so a
  * bug still surfaces as the 500 it is.
+ *
+ * A refusal is presented by one mapping (DomainErrorPresenter), so the panel and the API
+ * answer one sentence per code. An action that can say something more specific - "this
+ * course has no title in English, here is the field" - decorates the notification
+ * instead of replacing this path or inventing a second one.
  */
 final class DomainRefusal
 {
     /**
      * @param  callable(): void  $write
+     * @param  (callable(Notification, DomainRuleViolation): Notification)|null  $decorate
      */
-    public static function guard(callable $write): void
+    public static function guard(callable $write, ?callable $decorate = null): void
     {
         try {
             $write();
@@ -30,11 +36,16 @@ final class DomainRefusal
             // ones HTTP answers with: one mapping, two places it is read.
             $error = app(DomainErrorPresenter::class)->refusal($refusal);
 
-            Notification::make()
+            $notification = Notification::make()
                 ->danger()
                 ->title($error->message)
-                ->body($error->code)
-                ->send();
+                ->body($error->code);
+
+            if ($decorate !== null) {
+                $notification = $decorate($notification, $refusal);
+            }
+
+            $notification->send();
         }
     }
 }

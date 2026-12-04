@@ -76,4 +76,5 @@ return [
     'unsupported_locale' => 'Deze taal wordt niet ondersteund.',
     'admin_email_already_in_use' => 'Deze beheerder bestaat al.',
     'account_not_found' => 'Dit account bestaat niet (meer).',
+    'relayed_fact_refused' => 'Deze stap is geweigerd; het bericht staat op mislukt in de outbox.',
 ];

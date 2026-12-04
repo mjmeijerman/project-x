@@ -6,8 +6,11 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\CourseResource\Pages\ListCourses;
 use App\Filament\Resources\CourseResource\Pages\ViewCourse;
+use App\Filament\Support\CourseContent;
 use App\Filament\Support\CourseRules;
+use App\Filament\Support\CourseTitles;
 use App\Filament\Support\DomainRefusal;
+use App\Filament\Support\TranslationRefusal;
 use App\Support\OutboxNow;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -29,6 +32,7 @@ use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
 use Vakproef\Catalog\Domain\Exception\CourseNotOpenForEnrollment;
 use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Exception\DomainRuleViolation;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
 
@@ -66,8 +70,10 @@ final class CourseResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('title')
-                    ->label('Titel')
-                    ->searchable(),
+                    ->label(__('catalog.course_title'))
+                    ->searchable()
+                    // In the panel's language, not the column's: one course, two titles.
+                    ->state(fn (CourseRecord $record): string => app(CourseTitles::class)->of($record)),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge(),
@@ -88,17 +94,32 @@ final class CourseResource extends Resource
             ->headerActions([
                 Action::make('create')
                     ->label(__('catalog.title').' +')
+                    // A title per shipped locale, because the aggregate - not this form -
+                    // decides that a course is publishable: one title made every course
+                    // created here unpublishable, and the refusal named a uuid.
                     ->schema([
-                        TextInput::make('code')->required()->maxLength(32),
-                        TextInput::make('title')->required()->maxLength(255),
+                        TextInput::make('code')->label(__('catalog.field.code'))->required()->maxLength(32),
+                        TextInput::make('title_nl')->label(__('catalog.field.title_nl'))->required()->maxLength(255),
+                        TextInput::make('title_en')->label(__('catalog.field.title_en'))->maxLength(255),
                     ])
-                    ->action(fn (array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new CourseCreationRequested(
-                        Id::generate(),
-                        new \DateTimeImmutable('now'),
-                        Id::generate(),
-                        (string) $data['code'],
-                        (string) $data['title'],
-                    )))),
+                    ->action(function (array $data): void {
+                        // Generated here, not inside the chain: the translations are written
+                        // through the same content path the "Cursustekst" action uses, and
+                        // that path needs the id of the course that was just created.
+                        $courseId = Id::generate();
+
+                        DomainRefusal::guard(function () use ($courseId, $data): void {
+                            app(EventDispatcher::class)->dispatch(new CourseCreationRequested(
+                                Id::generate(),
+                                new \DateTimeImmutable('now'),
+                                $courseId,
+                                (string) $data['code'],
+                                (string) $data['title_nl'],
+                            ));
+
+                            app(CourseContent::class)->saveCourse($courseId, $data);
+                        });
+                    }),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -108,11 +129,20 @@ final class CourseResource extends Resource
                     // Asked of the aggregate, never re-implemented here: a course with no
                     // lessons has nothing to publish, so the action is not offered.
                     ->visible(fn (CourseRecord $record): bool => app(CourseRules::class)->canBePublished($record))
-                    ->action(fn (CourseRecord $record) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new CoursePublicationRequested(
-                        Id::generate(),
-                        new \DateTimeImmutable('now'),
-                        Id::fromString($record->id),
-                    )))),
+                    ->action(fn (CourseRecord $record) => DomainRefusal::guard(
+                        fn () => app(EventDispatcher::class)->dispatch(new CoursePublicationRequested(
+                            Id::generate(),
+                            new \DateTimeImmutable('now'),
+                            Id::fromString($record->id),
+                        )),
+                        // The one refusal a person can act on: say which field and which
+                        // language, and open the page where that field is typed.
+                        fn (Notification $notification, DomainRuleViolation $refusal): Notification => TranslationRefusal::decorate(
+                            $notification,
+                            $refusal,
+                            ViewCourse::getUrl(['record' => $record->id]),
+                        ),
+                    )),
                 Action::make('archive')
                     ->label(__('catalog.archived'))
                     ->requiresConfirmation()

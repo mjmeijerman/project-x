@@ -13,8 +13,10 @@ use Vakproef\Enrollment\Infrastructure\Persistence\OutboxRelay;
 /**
  * The async step of the write path: publishes what the outbox stored.
  *
- * Retries with exponential backoff, and a failure surfaces in Horizon as a failed
- * job with the outbox row still pending and its last_error filled in.
+ * The job reports how many messages went out, and a row that could not be published is
+ * the row's business: it keeps its attempt count and its reason, and the pass it was in
+ * finished. A job that threw on the first refusal is what made a backlog behind one bad
+ * row invisible, so nothing here fails the job on a listener's behalf.
  */
 final class RelayOutboxMessages implements ShouldQueue
 {
@@ -36,6 +38,6 @@ final class RelayOutboxMessages implements ShouldQueue
 
     public function handle(OutboxRelay $relay): int
     {
-        return $relay->relay();
+        return $relay->relay()->dispatched;
     }
 }

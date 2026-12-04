@@ -7,15 +7,14 @@
     keep it inside the panel's look without inventing a styling system of its own.
 --}}
 <x-filament-panels::page>
-    <x-filament::section :heading="__('outbox.section.contexts')">
+    <x-filament::section :heading="__('outbox.section.contexts')" :description="__('outbox.section.contexts_help')">
         <div class="fi-outbox-contexts">
             @foreach ($this->contexts() as $key => $context)
-                <p>
+                <p wire:key="outbox-context-{{ $key }}">
                     <strong>{{ $context['label'] }}</strong>
-                    — {{ __('outbox.open', ['count' => $context['pending']]) }}
-                    @if ($context['failed'] > 0)
-                        · {{ __('outbox.failed', ['count' => $context['failed']]) }}
-                    @endif
+                    — {{ __('outbox.open', ['count' => $context['open']]) }}
+                    · {{ __('outbox.failed', ['count' => $context['failed']]) }}
+                    · {{ __('outbox.dispatched_count', ['count' => $context['dispatched']]) }}
                 </p>
             @endforeach
         </div>
@@ -48,14 +47,21 @@
                             </x-filament::badge>
                         </td>
                         <td>{{ $message['attempts'] }}</td>
-                        <td>{{ $message['occurred_at'] }}</td>
+                        <td>{{ $message['failed_at'] ?? $message['occurred_at'] }}</td>
+                        {{-- The reason the listener gave, with the code in brackets: a person
+                             reads the sentence, a developer greps the code. --}}
                         <td>{{ $message['last_error'] ?? '—' }}</td>
                         <td>
-                            {{-- Retrying is Enrollment's command today: the other contexts
-                                 publish through their own relay, and a button here that
-                                 pretended otherwise would be a second write path. --}}
-                            @if ($message['context'] === 'enrollment' && $message['status'] === 'pending')
-                                <x-filament::button size="xs" color="gray" wire:click="retry('{{ $message['event_id'] }}')">
+                            {{-- One action, one row, in that row's own context: the panel reads
+                                 five tables and writes none of them, so the button asks the
+                                 context's relay to re-open it. A dispatched row gets no button
+                                 - there is nothing left to publish. --}}
+                            @if ($message['status'] !== 'dispatched')
+                                <x-filament::button
+                                    size="xs"
+                                    color="gray"
+                                    wire:click="retry('{{ $message['context'] }}', '{{ $message['event_id'] }}')"
+                                >
                                     {{ __('outbox.retry') }}
                                 </x-filament::button>
                             @endif
