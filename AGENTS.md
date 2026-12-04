@@ -36,7 +36,7 @@ application, one deployable container.
 
 ```
 app/                  Framework plumbing: providers, middleware, HTTP kernel bits, Filament panels
-src/<Context>/        Catalog, Enrollment, Certification (and Shared)
+src/<Context>/        Catalog, Enrollment, Certification, Trainee (and Shared)
   Domain/             Aggregates, value objects, domain events, exceptions, ports
   Application/        Commands, queries, handlers, DTOs
   Infrastructure/     Eloquent repositories, mappers, HTTP adapters, service provider
@@ -44,6 +44,8 @@ tests/Unit/           Pure PHP, no Laravel bootstrap, no database
 tests/Integration/    Repositories, mappers, outbox, migrations - real MariaDB
 tests/Functional/     HTTP endpoints: status codes, validation, authorisation
 tests/Arch/           Layer boundaries, enforced on every run
+tests/e2e/            Playwright browser journeys against the test stack
+scripts/              pr-check.sh, coverage-gate.php, workflow-env-guard.sh
 docs/adr/             Architecture decision records
 docs/runbook.md       Deploy, rollback, backup, restore
 docker/               Dockerfile, compose for development, php/nginx configuration
@@ -158,3 +160,8 @@ and a test keeps the two locales in sync.
 `make help` lists every target; `README.md` has the quickstart. Application on
 <http://localhost:8080>, MariaDB on 3307, Redis on 6380, Vite on 5173, health on
 <http://localhost:8080/up>.
+
+This repository has no `bin/`. The harness tools the global rules name by bare
+path — `bin/pr-ready`, `bin/preflight`, `delegate` — live in `~/.pi/bin`; read
+them there instead of searching this tree. This repo's own gates are `make ci`
+and `make pr-check BODY=<file>`.
