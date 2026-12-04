@@ -53,15 +53,17 @@ three are configuration, never code:
   style (colours as `#rrggbb`, logo png/svg/webp on the public disk under `brand/`,
   font stack one of `instrument-sans|system|serif`, radius 0-32, density
   `compact|normal|roomy`, mode `light|dark|system`, logo height `THEME_LOGO_HEIGHT`
-  16-96 pixels), and `SHARED_DB_*` points at the schema that holds admin users and
-  translation overrides. Every invalid value fails at boot with the allowed values
+  16-96 pixels), and `SHARED_DB_*` lets an instance split the admin users and
+  translation overrides onto their own schema (unset by default: they live in
+  `DB_DATABASE`). Every invalid value fails at boot with the allowed values
   in the message.
   These are the *shipped* defaults: once an admin has saved an appearance in the
   panel, the saved tokens win (ADR-0006, ADR-0007). A `THEME_*` change is for a new
   instance or a reset, not for rebranding a live one.
-- **Own database.** The domain schemas plus the shared schema; no instance can read
-  another's data because it is a different database, not because of a `where`
-  clause.
+- **Own database.** One database per instance (`DB_DATABASE`): the five context
+  connections and the shared one all point at it until an instance splits one of
+  them onto its own schema. No instance can read another's data because it is a
+  different database, not because of a `where` clause.
 
 ### Instances
 
@@ -79,7 +81,6 @@ The `.env` of an instance is the whole difference. Slingeland, in full:
 TENANT=slingeland
 APP_URL=https://vakproef-slingeland.markmeijerman.nl
 MAIL_FROM_ADDRESS=noreply@vakproef.markmeijerman.nl
-SHARED_DB_DATABASE=vakproef_shared
 ```
 
 Huisartsen is the same file with two lines changed:
@@ -93,19 +94,24 @@ A new customer is a new instance: its own database, its own `.env`, its own admi
 account, its own backups, its own subdomain. Never a row in a shared table and never
 a `where tenant = ?` — the separation is the database, not a filter (ADR-0004).
 
-On an empty database server the schemas do not exist yet, and `migrate` cannot
-create the database it is told to connect to — MySQL only creates `MARIADB_DATABASE`.
-Run this once on the database server before the first migration:
+One database per instance, not one schema per bounded context. The contexts have a
+connection each and `config/database.php` reads `CATALOG_DB_DATABASE`,
+`ENROLLMENT_DB_DATABASE`, `CERTIFICATION_DB_DATABASE`, `TRAINEE_DB_DATABASE` and
+`SHARED_DB_DATABASE`, so a split is an environment change later — until then every
+one of them is unset and everything lands in `DB_DATABASE`.
+
+On an empty database server that database does not exist yet, and `migrate` cannot
+create the database it is told to connect to — the server only creates
+`MARIADB_DATABASE`. Run this once on the database server before the first migration:
 
 ```sh
-for s in vakproef_shared vakproef_catalog vakproef_enrollment vakproef_certification vakproef_trainee; do
-  mariadb -e "CREATE DATABASE IF NOT EXISTS \`$s\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-done
+mariadb -e "CREATE DATABASE IF NOT EXISTS \`vakproef_slingeland\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 ```
 
-(The development stack does this from `docker/mariadb-init.sql`; that file is
-development-only and is not shipped in the production image. `make schemas`
-verifies the same list on a local volume.)
+(The development stack does this from `docker/mariadb-init.sql`, which creates the
+development database and the suites' one; that file is development-only and is not
+shipped in the production image. `make schemas` verifies the same list on a local
+volume.)
 
 After a first deploy on an empty database: `php artisan migrate --force`, then
 `php artisan vakproef:translations:sync` (one row per shipped key per locale) and
