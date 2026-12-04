@@ -360,11 +360,13 @@ jobs:
         if: always()
         run: make ps
 
+      # `make logs` follows, which turned a failed job into a 30-minute one: a failure
+      # handler has to end. Timeout, and no `-f`.
       - name: Logs
         if: failure()
         run: |
-          make logs || true
-          make test-logs 2>/dev/null | tail -100 || true
+          timeout 60 make logs || true
+          timeout 60 make test-logs || true
 
   browser:
     name: browser
@@ -435,8 +437,10 @@ jobs:
         if: always()
         run: make ps
 
+      # `make logs` follows, which turned a failed job into a 30-minute one: a failure
+      # handler has to end. Timeout, and no `-f`.
       - name: Logs
         if: failure()
         run: |
-          make logs || true
-          make test-logs 2>/dev/null | tail -100 || true
+          timeout 60 make logs || true
+          timeout 60 make test-logs || true

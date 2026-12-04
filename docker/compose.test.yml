@@ -204,11 +204,11 @@ services:
       MAILPIT_URL: http://mailpit:8025
     volumes:
       - ../tests/e2e:/e2e
-      # Playwright installs itself into a volume, not into the checkout. A runner's
-      # checkout belongs to uid 1001 and the container runs as 1000, so an install into
-      # /e2e answers EACCES, npm exits 243 and the journey dies before a single test -
-      # which is exactly what CI did the first time this job existed.
-      - /e2e/node_modules
+      # No volume over node_modules: an anonymous volume is root-owned when Docker
+      # creates it, and a container running as the checkout's uid then cannot write into
+      # it - the second way this job failed before it ran a single test. The container
+      # runs as the uid that owns this bind mount (the workflow exports the runner's),
+      # so the install lands in the checkout and is writable by the person who ran it.
     command:
       - sh
       - -c
