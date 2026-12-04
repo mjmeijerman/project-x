@@ -1,0 +1,23 @@
+# A clock-shifted twin of the production image, for the one question a mocked clock
+# cannot answer: does an expired invitation, reset link, 2FA window or API token get
+# refused because it *is* expired, or because a test said so.
+#
+# libfaketime is LD_PRELOADed into php-fpm, so every `time()` the application makes -
+# token comparison, TOTP step, session expiry - runs against the shifted clock. The
+# container shares instance A's database and Redis, so a token minted by the normal
+# container is validated here by a clock that has moved on. Nothing is mocked in the
+# application: this is the same image, one environment variable later.
+#
+# Built by docs/security/scripts/stack.sh up (tag vakproef/app:prod-clock).
+FROM vakproef/app:prod
+
+USER root
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends faketime \
+    && rm -rf /var/lib/apt/lists/*
+
+USER app
+
+ENV LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 \
+    FAKETIME_DONT_FAKE_MONOTONIC=1
