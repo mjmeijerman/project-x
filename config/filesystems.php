@@ -49,6 +49,19 @@ return [
             'report' => false,
         ],
 
+        // Livewire stops taking an upload when the application says it is running unit
+        // tests: it names the disk `tmp-for-tests` and expects a test to have faked it.
+        // The browser journey runs against this same image with APP_ENV=testing, so the
+        // disk it names has to exist for real, or the first upload in a fresh worker is a
+        // 500 ("Disk [tmp-for-tests] does not have a configured driver") and the file
+        // field is dead in every Playwright run.
+        'tmp-for-tests' => [
+            'driver' => 'local',
+            'root' => storage_path('framework/testing/disks/tmp-for-tests'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
