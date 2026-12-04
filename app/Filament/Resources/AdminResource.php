@@ -99,6 +99,7 @@ final class AdminResource extends Resource
                 Action::make('clearTwoFactor')
                     ->label(__('two_factor.panel.clear'))
                     ->icon('heroicon-o-shield-exclamation')
+                    ->iconButton()
                     ->color('warning')
                     ->visible(fn (AdminUser $record): bool => $record->two_factor_method !== null)
                     ->requiresConfirmation()
@@ -127,6 +128,7 @@ final class AdminResource extends Resource
                 Action::make('revokeAccess')
                     ->label(__('panel.accounts.revoke'))
                     ->icon('heroicon-o-no-symbol')
+                    ->iconButton()
                     ->color('warning')
                     ->requiresConfirmation()
                     ->modalHeading(__('panel.accounts.revoke'))
@@ -146,6 +148,7 @@ final class AdminResource extends Resource
                 Action::make('deleteAccount')
                     ->label(__('panel.accounts.delete'))
                     ->icon('heroicon-o-trash')
+                    ->iconButton()
                     ->color('danger')
                     ->schema([
                         TextInput::make('confirmation')

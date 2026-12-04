@@ -48,7 +48,7 @@ return [
     // Its own upload, because it is a different shape: a square seen at 32 pixels, not a
     // wordmark seen at 200. Same page, same Save, two files.
     'brand.favicon' => 'Favicon',
-    'brand.favicon_help' => 'PNG, JPEG, WebP or SVG, 512 kB at most. Square works best (512 × 512, for example); if your file is not square the whole image is placed on the brand colour, without stretching and without cropping.',
+    'brand.favicon_help' => 'PNG, JPEG, WebP or SVG, 512 kB at most. Square works best (512 × 512, for example). A PNG, JPEG or WebP asks you for the square first; an SVG goes straight through, because the browser draws it at every size.',
     'brand.current_favicon' => 'Current favicon',
     'brand.current_favicon_help' => 'This is what a visitor sees in the tab, on a bookmark and on a phone\'s home screen.',
     'brand.favicon_state_own' => 'Your own favicon is in use.',
@@ -153,6 +153,18 @@ return [
     'cropper.current' => 'Crop the current logo',
     'cropper.no_js' => 'Without javascript the server cuts the middle out to 4:1.',
 
+    'favicon_cropper.title' => 'Choose the favicon square',
+    'favicon_cropper.help' => 'Drag the favicon, zoom with the wheel or two fingers, then choose "Use this square".',
+    'favicon_cropper.size' => 'Square',
+    'favicon_cropper.out_zoom' => 'Smaller than fitting is allowed: the space around your image takes the site background colour.',
+    'favicon_cropper.previews' => 'How the favicon will come out',
+    'favicon_cropper.preview_tab' => 'Tab',
+    'favicon_cropper.preview_tab_2x' => 'Tab on a double-density screen',
+    'favicon_cropper.preview_bookmark' => 'Bookmark',
+    'favicon_cropper.preview_phone' => 'Phone home screen',
+    'favicon_cropper.use' => 'Use this square',
+    'favicon_cropper.current' => 'Crop the current favicon',
+
     // The specimen sheet on the appearance page: the words next to the swatches.
     'specimen.title' => 'Specimen (:mode)',
     'specimen.lede' => 'Everything below uses the real style of the site, with the values that are in the form right now. Nothing is saved until you press Save.',
@@ -193,6 +205,10 @@ return [
     'specimen.row_two' => 'Second lesson',
     'specimen.row_done' => 'Finished',
     'specimen.row_open' => 'Open',
+    'specimen.code_inline' => 'And a word in running text:',
+    'specimen.code' => 'Code',
+    'specimen.code_help' => 'A lesson may contain code. Code takes the same typeface, border and background in every palette, and a block names its language in the corner.',
+    'specimen.code_sample' => 'A code block from a lesson:',
     'specimen.type' => 'Type',
     'specimen.type_display' => 'Headings in this font',
     'specimen.type_body' => 'Running text in this font, at the line height the site uses.',
@@ -213,6 +229,46 @@ return [
     'accounts.deleted_admin_name' => 'Deleted administrator',
     'accounts.deleted_trainee_name' => 'Deleted trainee',
 
+    // Column and field labels the panel's rows share. One word per concept in both
+    // languages: a deelnemer is a participant, an inschrijving is an enrollment.
+    'table.name' => 'Name',
+    'table.email' => 'Email address',
+    'table.status' => 'Status',
+    'table.learner' => 'Participant',
+    'table.course' => 'Course',
+    'table.enrolled_at' => 'Enrolled on',
+    'table.completed_at' => 'Completed on',
+    'table.invited_at' => 'Invited on',
+    'table.activated_at' => 'Account active since',
+    'table.enrollment' => 'Enrollment',
+    'table.invitation_expires' => 'Invitation expires on',
+    'status.active' => 'Active',
+    'status.cancelled' => 'Revoked',
+    'status.completed' => 'Completed',
+    'status.withdrawn' => 'Withdrawn',
+    'status.invited' => 'Invited',
+    // An id is a number a support desk asks for, never a row's name.
+    'record.id' => 'Technical id',
+    'record.id_help' => 'For support only: this number belongs to this row.',
+    'record.technical' => 'For support',
+    'record.id_copied' => 'Copied',
+
+    // The two lists answer two questions, and each page says which one.
+    'enrollments.help' => 'Who is on which course: progress, attempts and the result. Who has access and whether the invitation was accepted is on Participants.',
+    'seat.withdraw' => 'Withdraw enrollment',
+    'seat.withdraw_explain' => 'This person loses access to this course. A certificate that was already issued stays valid.',
+    'seat.withdrawn' => 'Enrollment withdrawn.',
+
+    /*
+     | How a row action speaks: one glyph, its name in the tooltip and the same name for a
+     | screen reader. The words below are the whole vocabulary of the panel's rows, so two
+     | tables in one screenshot use one convention.
+     */
+    'action.view' => 'View',
+    'action.open_certificate' => 'Open certificate',
+    'action.resend_invitation' => 'Resend invitation',
+    'trainees.help' => 'Who has access, whether the invitation was accepted, and the actions that belong to an account. Progress and results are on Enrollments.',
+
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Group',
     'translations.group.appearance' => 'Appearance',
@@ -224,4 +280,11 @@ return [
     'translations.group.operations' => 'Operations',
     'translations.group.errors' => 'Errors',
     'translations.group.other' => 'Other',
+    'translations.locale' => 'Language',
+    'translations.key' => 'Key',
+    'translations.shipped' => 'In the file',
+    'translations.override' => 'Edited',
+    'translations.only_overridden' => 'Edited only',
+    'translations.override_action' => 'Edit text',
+    'translations.override_field' => 'Edited text (leave empty for no change)',
 ];

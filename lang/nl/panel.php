@@ -51,7 +51,7 @@ return [
     // The favicon is its own upload, because it is a different shape: a square seen at 32
     // pixels, not a wordmark seen at 200. Same page, same Save, two files.
     'brand.favicon' => 'Favicon',
-    'brand.favicon_help' => 'PNG, JPEG, WebP of SVG, maximaal 512 kB. Vierkant is het mooist (bijvoorbeeld 512 × 512); is je bestand niet vierkant, dan komt het hele beeld op de merkkleur te staan, zonder uitrekken en zonder bijsnijden.',
+    'brand.favicon_help' => 'PNG, JPEG, WebP of SVG, maximaal 512 kB. Vierkant is het mooist (bijvoorbeeld 512 × 512). Kies je een PNG, JPEG of WebP, dan kies je eerst zelf het vierkant; een SVG gaat zo mee, want die tekent de browser op elk formaat.',
     'brand.current_favicon' => 'Huidige favicon',
     'brand.current_favicon_help' => 'Dit is wat een bezoeker in het tabblad ziet, bij een bladwijzer en op het beginscherm van een telefoon.',
     'brand.favicon_state_own' => 'Je eigen favicon wordt gebruikt.',
@@ -156,6 +156,20 @@ return [
     'cropper.current' => 'Huidig logo bijsnijden',
     'cropper.no_js' => 'Zonder javascript knipt de server het midden uit tot 4:1.',
 
+    // The favicon's own cropper: a square, from its own field. Its own words, because the
+    // logo's sentences are about a frame that is four times as wide as it is high.
+    'favicon_cropper.title' => 'Favicon vierkant kiezen',
+    'favicon_cropper.help' => 'Sleep de favicon, zoom met het wiel of met twee vingers, en kies dan "Gebruik dit vierkant".',
+    'favicon_cropper.size' => 'Vierkant',
+    'favicon_cropper.out_zoom' => 'Kleiner dan passend mag: de ruimte om je beeld krijgt de achtergrondkleur van de site.',
+    'favicon_cropper.previews' => 'Zo komt de favicon eruit',
+    'favicon_cropper.preview_tab' => 'Tabblad',
+    'favicon_cropper.preview_tab_2x' => 'Tabblad op een scherm met dubbele dichtheid',
+    'favicon_cropper.preview_bookmark' => 'Bladwijzer',
+    'favicon_cropper.preview_phone' => 'Beginscherm telefoon',
+    'favicon_cropper.use' => 'Gebruik dit vierkant',
+    'favicon_cropper.current' => 'Huidige favicon bijsnijden',
+
     // The specimen sheet on the appearance page: the words next to the swatches.
     'specimen.title' => 'Voorbeeld (:mode)',
     'specimen.lede' => 'Alles hieronder gebruikt de echte stijl van de site, met de waarden die nu in het formulier staan. Niets wordt bewaard voordat je op Opslaan drukt.',
@@ -196,6 +210,13 @@ return [
     'specimen.row_two' => 'Tweede les',
     'specimen.row_done' => 'Afgerond',
     'specimen.row_open' => 'Open',
+    'specimen.code_inline' => 'En een woord in de lopende tekst:',
+    'specimen.code' => 'Code',
+    'specimen.code_help' => 'Een les mag code bevatten. De code krijgt hetzelfde lettertype, dezelfde rand en dezelfde achtergrond in elk palet, en een blok zegt in de linkerhoek welke taal het is.',
+    'specimen.code_sample' => 'Een codeblok uit een les:',
+    'specimen.code' => 'Code',
+    'specimen.code_help' => 'Een les mag code bevatten. De code krijgt hetzelfde lettertype, dezelfde rand en dezelfde achtergrond in elk palet, en een blok zegt in de linkerhoek welke taal het is.',
+    'specimen.code_sample' => 'Een codeblok uit een les:',
     'specimen.type' => 'Lettertype',
     'specimen.type_display' => 'Koppen in dit lettertype',
     'specimen.type_body' => 'Lopende tekst in dit lettertype, op de regelhoogte die de site gebruikt.',
@@ -216,6 +237,50 @@ return [
     'accounts.deleted_admin_name' => 'Verwijderde beheerder',
     'accounts.deleted_trainee_name' => 'Verwijderde deelnemer',
 
+    // Column and field labels the panel's rows share. One word per concept in both
+    // languages, so a list, a detail page and a page title never drift apart: a deelnemer
+    // is a participant, an inschrijving is an enrollment, a cursus is a course.
+    'table.name' => 'Naam',
+    'table.email' => 'E-mailadres',
+    'table.status' => 'Status',
+    'table.learner' => 'Deelnemer',
+    'table.course' => 'Cursus',
+    'table.enrolled_at' => 'Ingeschreven op',
+    'table.completed_at' => 'Afgerond op',
+    'table.invited_at' => 'Uitgenodigd op',
+    'table.activated_at' => 'Account actief sinds',
+    'table.enrollment' => 'Inschrijving',
+    'table.invitation_expires' => 'Uitnodiging verloopt op',
+    'status.active' => 'Actief',
+    'status.cancelled' => 'Ingetrokken',
+    'status.completed' => 'Afgerond',
+    'status.withdrawn' => 'Teruggetrokken',
+    'status.invited' => 'Uitgenodigd',
+    // An id is a number a support desk asks for, never a row's name. It sits at the
+    // bottom of a detail page, in monospace, next to a copy button, and says what it is.
+    'record.id' => 'Technische id',
+    'record.id_help' => 'Alleen voor support: dit nummer hoort bij deze rij.',
+    'record.technical' => 'Voor support',
+    'record.id_copied' => 'Gekopieerd',
+
+    // The two lists answer two questions, and each page says which one. The sentence is
+    // on the page because the demo gives each deelnemer one cursus, which makes the two
+    // lists look alike until somebody says what the difference is.
+    'enrollments.help' => 'Wie zit op welke cursus: voortgang, pogingen en het resultaat. Wie toegang heeft en of de uitnodiging al is aangenomen, staat bij Deelnemers.',
+    'seat.withdraw' => 'Inschrijving intrekken',
+    'seat.withdraw_explain' => 'Deze persoon verliest de toegang tot deze cursus. Een certificaat dat al is uitgegeven blijft geldig.',
+    'seat.withdrawn' => 'Inschrijving ingetrokken.',
+
+    /*
+     | How a row action speaks: one glyph, its name in the tooltip and the same name for a
+     | screen reader. The words below are the whole vocabulary of the panel's rows, so two
+     | tables in one screenshot use one convention.
+     */
+    'action.view' => 'Bekijken',
+    'action.open_certificate' => 'Certificaat openen',
+    'action.resend_invitation' => 'Uitnodiging opnieuw versturen',
+    'trainees.help' => 'Wie toegang heeft, of de uitnodiging al is aangenomen, en de knoppen die bij een account horen. Voortgang en resultaat staan bij Inschrijvingen.',
+
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Groep',
     'translations.group.appearance' => 'Weergave',
@@ -227,4 +292,11 @@ return [
     'translations.group.operations' => 'Bediening',
     'translations.group.errors' => 'Fouten',
     'translations.group.other' => 'Overig',
+    'translations.locale' => 'Taal',
+    'translations.key' => 'Sleutel',
+    'translations.shipped' => 'In het bestand',
+    'translations.override' => 'Aangepast',
+    'translations.only_overridden' => 'Alleen aangepast',
+    'translations.override_action' => 'Tekst aanpassen',
+    'translations.override_field' => 'Aangepaste tekst (leeg laten = geen aanpassing)',
 ];

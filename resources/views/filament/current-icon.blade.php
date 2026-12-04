@@ -18,10 +18,13 @@
     tab does with it. A 16px rendition nobody asked for is a file per instance for nothing.
 
     Every colour and both radii come from the panel's tokens, and the drawing is CSS
-    only: this control has no script, so it cannot race a Livewire render.
+    only. The one button here hands the stored file to the square cropper next to this
+    block (`favicon-cropper.blade.php`, which skips SVG by design); it posts nothing and
+    races no Livewire render.
 
     @var list<array{label: string, size: int, href: string}> $previews
     @var string $state
+    @var string|null $cropLabel
 --}}
 @php
     $bySize = collect($previews)->keyBy('size');
@@ -80,6 +83,14 @@
 
 <p class="favicon-state">{{ $stateSentence }}</p>
 
+{{-- Re-shaping what is already stored: the same route the pages use, same origin, so the
+     cropper's canvas is not tainted and nothing has to be found on disk again. --}}
+<button
+    type="button"
+    class="favicon-crop-current"
+    data-favicon-cropper-current="{{ $largest }}"
+>{{ $cropLabel ?? '' }}</button>
+
 <style>
     /* No literal colour, and no fixed radius: the square follows the mode and the shape
        token the rest of the panel follows. */
@@ -114,4 +125,6 @@
     #favicon-control .favicon-size-label { font-size: .7rem; line-height: 1.2; text-align: center; }
     #favicon-control .favicon-size-pixels { font-size: .7rem; color: var(--vakproef-muted); font-variant-numeric: tabular-nums; }
     .favicon-state { margin: .75rem 0 0; font-size: .85rem; color: var(--vakproef-muted); }
+    .favicon-crop-current { margin-top: .5rem; font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; background: none; border: 0; padding: 0; color: inherit; }
+    .favicon-crop-current:focus-visible { outline: 2px solid var(--vakproef-primary); outline-offset: 2px; }
 </style>

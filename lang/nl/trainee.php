@@ -16,9 +16,9 @@ return [
         'salutation' => 'Hallo :name,',
         'intro' => ':brand heeft een account voor je klaargezet. Je hoeft alleen nog een wachtwoord te kiezen.',
         'cta' => 'Wachtwoord kiezen',
-        'expires' => 'Deze link werkt tot :moment. Daarna vraag je gewoon een nieuwe aan.',
-        'footer' => ':brand — verstuurd vanaf :host',
-        'ignore' => 'Had je dit niet verwacht? Dan hoef je niets te doen en kun je deze mail weggooien.',
+        'expires' => 'Deze link werkt tot :moment. Daarna kun je een nieuwe aanvragen.',
+        'footer' => 'Deze mail is verstuurd door :brand (:host).',
+        'ignore' => 'Heb je dit niet verwacht? Dan hoef je niets te doen: je kunt deze mail negeren.',
         'signature' => 'Groeten, :brand',
         'chosen' => 'Je wachtwoord is ingesteld. Log in om verder te gaan.',
         'resent' => 'Als dit adres bij ons bekend is, is er een nieuwe uitnodiging onderweg.',
@@ -44,8 +44,7 @@ return [
             'salutation' => 'Hallo :name,',
             'intro' => 'Er is een cursus voor je klaargezet. Je kunt met je bestaande wachtwoord inloggen; er verandert niets aan je account.',
             'cta' => 'Naar mijn cursussen',
-            'signature' => 'Tot ziens,
-:brand',
+            'signature' => 'Tot ziens, :brand',
             'footer' => 'Deze mail is verstuurd door :brand (:host).',
         ],
     ],
@@ -111,11 +110,12 @@ return [
         // voorwaarde al gehaald heeft, en dat weet de pagina niet.
         'lesson_completed' => 'Je hebt deze les afgerond.',
         'cancelled' => 'Deze cursus is niet meer beschikbaar.',
-        // Verwijderen: the learner's own way out. The confirm names the course and says
-        // what survives, because "delete" is not what happens to a certificate.
-        'withdraw' => 'Verwijderen',
+        // Verlaten: the learner's own way out. Not "verwijderen" - the course and the
+        // certificate stay, only this person's access ends. The confirm names the course
+        // and says what survives.
+        'withdraw' => 'Deze cursus verlaten',
         'withdraw_confirm' => 'Weet je het zeker? Je verliest je toegang tot :course. Een certificaat dat je al hebt gehaald blijft geldig en blijft te openen.',
-        'withdraw_submit' => 'Ja, verwijderen',
+        'withdraw_submit' => 'Ja, cursus verlaten',
         'withdrawn' => 'Deze cursus staat niet meer in je lijst. Je certificaat blijft geldig.',
     ],
 

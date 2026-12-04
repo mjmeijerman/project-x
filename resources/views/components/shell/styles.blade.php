@@ -58,8 +58,32 @@
         color: var(--vakproef-primary);
     }
 
-    .vp nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; font-size: .9rem; }
+    .vp nav { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; font-size: .9rem; }
     .vp nav a[aria-current='page'] { font-weight: 600; text-decoration: none; }
+
+    /* The way around, drawn instead of spelled: three boxes the same size as a preference
+       box, so the bar is one row of squares and the words live in the tooltip. `currentColor`
+       keeps them the colour of the bar in every palette, and the box an icon sits in never
+       changes width, so switching language does not move the row. */
+    .vp .nav-icon {
+        display: grid;
+        place-items: center;
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
+        padding: 0;
+        border: 1px solid var(--vakproef-border);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: none;
+        color: var(--vakproef-muted);
+        cursor: pointer;
+    }
+    .vp .nav-icon:hover { color: var(--vakproef-text); border-color: var(--vakproef-muted); }
+    .vp .nav-icon[aria-current='page'] { color: var(--vakproef-primary); border-color: var(--vakproef-primary); }
+    .vp .nav-icon [data-icon] { inline-size: 1.15rem; block-size: 1.15rem; }
+
+    /* A mark inside a word: the external-link glyph beside "Openen" is part of the button,
+       so it is sized like the text it follows and never adds a line box of its own. */
+    .vp .external[data-icon] { display: inline-block; vertical-align: -.15em; inline-size: .95em; block-size: .95em; margin-inline-start: .35rem; }
 
     /* The two switches, as a row of fixed-size boxes.
 
@@ -380,6 +404,69 @@
 
     .vp img { max-width: 100%; height: auto; }
     .vp pre, .vp table { max-width: 100%; overflow-x: auto; }
+
+    /* Code is a kind of text an author writes on purpose: a fenced block is a block, and
+       inline code is a chip. Until now `pre` scrolled and looked like a paragraph, which
+       is how a lesson taught a snippet of SQL as prose. The family is the machine's own
+       mono stack - a code sample is not the brand's typeface - and every surface, border
+       and radius still comes from the tokens, so dark mode needs no second rule. */
+    .vp pre {
+        margin: 1.25rem 0;
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--vakproef-border);
+        border-radius: var(--vakproef-radius);
+        background: color-mix(in srgb, var(--vakproef-border) 16%, var(--vakproef-surface));
+        color: var(--vakproef-text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+        font-size: .9rem;
+        line-height: 1.55;
+        tab-size: 2;
+    }
+    .vp pre code { padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+
+    /* The fence's language, when the author named one: a label is cheaper than asking a
+       trainee to guess whether `SELECT` is something they may type. */
+    .vp pre > code[class*='language-'] { position: relative; display: block; }
+    .vp pre > code[class*='language-php']::before { content: 'php'; }
+    .vp pre > code[class*='language-js']::before,
+    .vp pre > code[class*='language-javascript']::before { content: 'javascript'; }
+    .vp pre > code[class*='language-json']::before { content: 'json'; }
+    .vp pre > code[class*='language-html']::before { content: 'html'; }
+    .vp pre > code[class*='language-css']::before { content: 'css'; }
+    .vp pre > code[class*='language-sql']::before { content: 'sql'; }
+    .vp pre > code[class*='language-bash']::before,
+    .vp pre > code[class*='language-sh']::before { content: 'shell'; }
+    .vp pre > code[class*='language-yaml']::before { content: 'yaml'; }
+    .vp pre > code[class*='language-diff']::before { content: 'diff'; }
+    .vp pre > code[class*='language-markdown']::before,
+    .vp pre > code[class*='language-md']::before { content: 'markdown'; }
+    .vp pre > code[class*='language-']::before {
+        display: inline-block;
+        margin-bottom: .6rem;
+        padding: .1rem .45rem;
+        border: 1px solid var(--vakproef-border);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: var(--vakproef-surface);
+        color: var(--vakproef-muted);
+        font-family: inherit;
+        font-size: .75rem;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    /* A fence with no language, or one this sheet does not label, says nothing: an empty
+       chip is a smudge, and "language-rust" is the browser talking. */
+    .vp pre > code:not([class*='language-php']):not([class*='language-js']):not([class*='language-javascript']):not([class*='language-json']):not([class*='language-html']):not([class*='language-css']):not([class*='language-sql']):not([class*='language-bash']):not([class*='language-sh']):not([class*='language-yaml']):not([class*='language-diff']):not([class*='language-markdown']):not([class*='language-md'])::before { display: none; }
+
+    .vp :not(pre) > code {
+        padding: .1em .38em;
+        border: 1px solid var(--vakproef-border);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: color-mix(in srgb, var(--vakproef-border) 20%, var(--vakproef-surface));
+        color: var(--vakproef-text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+        font-size: .9em;
+        overflow-wrap: anywhere;
+    }
 
     .vp p, .vp li, .vp h1, .vp h2, .vp h3, .vp legend, .vp .lesson-body {
         overflow-wrap: anywhere;

@@ -66,7 +66,7 @@ final class CourseResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('code')
-                    ->label('Code')
+                    ->label(__('catalog.field.code'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('title')
@@ -75,7 +75,7 @@ final class CourseResource extends Resource
                     // In the panel's language, not the column's: one course, two titles.
                     ->state(fn (CourseRecord $record): string => app(CourseTitles::class)->of($record)),
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('panel.table.status'))
                     ->badge(),
                 TextColumn::make('published_at')
                     ->label(__('catalog.published'))
@@ -122,9 +122,14 @@ final class CourseResource extends Resource
                     }),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->label(__('panel.action.view'))
+                    ->icon('heroicon-o-eye')
+                    ->iconButton(),
                 Action::make('publish')
-                    ->label(__('catalog.published'))
+                    ->label(__('catalog.publish_action'))
+                    ->icon('heroicon-o-check-circle')
+                    ->iconButton()
                     ->requiresConfirmation()
                     // Asked of the aggregate, never re-implemented here: a course with no
                     // lessons has nothing to publish, so the action is not offered.
@@ -144,7 +149,9 @@ final class CourseResource extends Resource
                         ),
                     )),
                 Action::make('archive')
-                    ->label(__('catalog.archived'))
+                    ->label(__('catalog.archive_action'))
+                    ->icon('heroicon-o-archive-box')
+                    ->iconButton()
                     ->requiresConfirmation()
                     ->visible(fn (CourseRecord $record): bool => app(CourseRules::class)->canBeArchived($record))
                     ->action(fn (CourseRecord $record) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new CourseArchivalRequested(
@@ -153,7 +160,9 @@ final class CourseResource extends Resource
                         Id::fromString($record->id),
                     )))),
                 Action::make('addLesson')
-                    ->label('Les toevoegen')
+                    ->label(__('catalog.lesson_add'))
+                    ->icon('heroicon-o-plus-circle')
+                    ->iconButton()
                     ->schema([
                         TextInput::make('title')->required()->maxLength(255),
                     ])
@@ -166,6 +175,8 @@ final class CourseResource extends Resource
                         (string) $data['title'],
                     )))),
                 Action::make('invite')
+                    ->icon('heroicon-o-envelope')
+                    ->iconButton()
                     // Its own key, never the mail's CTA: a button that invites somebody is
                     // not a button that chooses a password, and a test keeps them apart.
                     ->label(__('catalog.invite'))

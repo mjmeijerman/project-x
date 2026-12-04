@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 return [
     'tagline' => 'Training and certification platform for healthcare.',
-    'intro' => 'The three bounded contexts (Catalog, Enrollment, Certification) are in place and the quality gate is green.',
+    'intro' => 'Work through the lessons at your own pace, take the final exam and earn your certificate. All in one place, in Dutch and in English.',
     // The front door: two doors, the courses on offer, and how it works.
     'door_courses' => 'Go to my courses',
     'door_login' => 'Sign in',
@@ -17,10 +17,10 @@ return [
     'steps_title' => 'How it works',
     'steps.invitation' => 'You receive an invitation by mail and choose a password.',
     'steps.learn' => 'You work through the lessons at your own pace; your progress is kept.',
-    'steps.certificate' => 'You finish the course and your certificate is ready - with a number, and valid until a date.',
+    'steps.certificate' => 'You finish the course and your certificate is ready: it carries a number, and is valid until a date.',
     'staff' => 'Admin',
     'admin' => 'Admin',
-    'health' => 'health check',
+    'health' => 'Instance status',
     // The two switches in the shell: a visitor's language and light/dark choice.
     'language' => 'Language',
     'appearance' => 'Appearance',

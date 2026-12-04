@@ -221,7 +221,11 @@ it('lists the certificates of the trainee, with a link to the public check', fun
         ->assertSee('target="_blank"', false)
         ->assertSee('rel="noopener noreferrer"', false)
         ->assertSee(__('trainee.certificates.new_tab'))
-        ->assertSee('<span class="external" aria-hidden="true">↗</span>', false);
+        // The mark that says "a new tab" is a drawing from the shell's sprite now, not
+        // the character ↗: a font decided the size, the weight and the colour of that
+        // arrow, and the design audit's icon rule puts every mark a control shows in the
+        // sprite (spec, "Icons instead of text labels").
+        ->assertSee('data-icon="external"', false);
 });
 
 it('keeps a revoked certificate in the list and says it was revoked', function (): void {

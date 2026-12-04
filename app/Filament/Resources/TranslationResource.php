@@ -66,9 +66,9 @@ final class TranslationResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('locale')->label('Locale')->sortable()->badge(),
+                TextColumn::make('locale')->label(__('panel.translations.locale'))->sortable()->badge(),
                 TextColumn::make('key')
-                    ->label('Key')
+                    ->label(__('panel.translations.key'))
                     ->sortable()
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         /** @var Builder<TranslationRecord> $query */
@@ -77,11 +77,11 @@ final class TranslationResource extends Resource
                             ->orWhereIn('key', self::keysWhoseShippedValueMatches($search));
                     }),
                 TextColumn::make('shipped')
-                    ->label('In het bestand')
+                    ->label(__('panel.translations.shipped'))
                     ->state(fn (TranslationRecord $record): string => app(ShippedTranslations::class)->forLocale(Locale::fromString($record->locale))[$record->key] ?? '')
                     ->wrap(),
                 TextColumn::make('value')
-                    ->label('Override')
+                    ->label(__('panel.translations.override'))
                     ->state(fn (TranslationRecord $record): string => (string) $record->value)
                     ->placeholder('-')
                     ->wrap(),
@@ -104,20 +104,20 @@ final class TranslationResource extends Resource
                         return $query->whereIn('key', $group->keysIn(self::shippedKeys()));
                     }),
                 SelectFilter::make('locale')
-                    ->label('Locale')
+                    ->label(__('panel.translations.locale'))
                     ->options(array_combine(Locale::SHIPPED, Locale::SHIPPED)),
                 // Only the rows an admin actually changed: the ones with a value.
                 Filter::make('overridden')
-                    ->label('Alleen overschreven')
+                    ->label(__('panel.translations.only_overridden'))
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query->whereNotNull('value')),
             ])
             ->recordActions([
                 Action::make('override')
-                    ->label('Override')
+                    ->label(__('panel.translations.override_action'))
                     ->schema([
                         Textarea::make('value')
-                            ->label('Override (leeg = geen override)')
+                            ->label(__('panel.translations.override_field'))
                             ->rows(2)
                             ->maxLength(1000),
                     ])

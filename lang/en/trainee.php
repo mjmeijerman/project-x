@@ -7,16 +7,16 @@ declare(strict_types=1);
  */
 
 return [
-    'title' => 'Trainees',
+    'title' => 'Participants',
 
     'invitation' => [
         'subject' => 'Invitation to :brand',
         'salutation' => 'Hello :name,',
         'intro' => ':brand has set up an account for you. All that is left is choosing a password.',
         'cta' => 'Choose your password',
-        'expires' => 'This link works until :moment. After that, just ask for a new one.',
-        'footer' => ':brand — sent from :host',
-        'ignore' => 'Did not expect this? Then there is nothing to do and you can throw this mail away.',
+        'expires' => 'This link works until :moment. After that you can ask for a new one.',
+        'footer' => 'This mail was sent by :brand (:host).',
+        'ignore' => 'Did not expect this? Then there is nothing to do: you can ignore this mail.',
         'signature' => 'Regards, :brand',
         'chosen' => 'Your password is set. Sign in to continue.',
         'resent' => 'If this address is known to us, a new invitation is on its way.',
@@ -42,8 +42,7 @@ return [
             'salutation' => 'Hello :name,',
             'intro' => 'A course has been added to your account. You sign in with the password you already have; nothing about your account changes.',
             'cta' => 'Go to my courses',
-            'signature' => 'See you there,
-:brand',
+            'signature' => 'See you there, :brand',
             'footer' => 'This mail was sent by :brand (:host).',
         ],
     ],
@@ -101,9 +100,9 @@ return [
         'completed' => 'This course is completed.',
         'lesson_completed' => 'You have completed this lesson.',
         'cancelled' => 'This course is no longer available.',
-        'withdraw' => 'Remove',
+        'withdraw' => 'Leave this course',
         'withdraw_confirm' => 'Are you sure? You lose access to :course. A certificate you already earned stays valid and stays available.',
-        'withdraw_submit' => 'Yes, remove it',
+        'withdraw_submit' => 'Yes, leave the course',
         'withdrawn' => 'This course is no longer in your list. Your certificate stays valid.',
     ],
 
