@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Support\ApiAbilities;
 use App\Models\AdminUser;
 use App\Models\TraineeUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 use Vakproef\Enrollment\Domain\LearnerName;
+use Vakproef\Shared\Domain\Account\Audience;
 use Vakproef\Shared\Domain\Clock;
 use Vakproef\Shared\Domain\Id;
 
@@ -53,6 +55,12 @@ uses(RefreshDatabase::class)->in('Integration');
 */
 uses()->beforeEach(function (): void {
     DB::table('users')->delete();
+
+    // A token is a fixture too, and so is the account it names: the API suite issues a
+    // token per request, both rows live on the shared connection, and no context helper
+    // empties that. A leftover admin is a collision on its address in the next test.
+    DB::connection('shared')->table('personal_access_tokens')->delete();
+    DB::connection('shared')->table('admin_users')->delete();
 })->in('Functional');
 
 /**
@@ -269,6 +277,93 @@ function anInvitedTrainee(
 }
 
 /**
+ * A bearer token for the JSON API, and the account kind it names.
+ *
+ * The plain token exists in the test that asked for it and nowhere else: the row holds a
+ * hash, so there is nothing to look up later and nothing to clean up beyond the row. The
+ * expiry is an hour away, because a test about an expired token says so itself.
+ *
+ * @param  list<string>  $abilities
+ */
+function apiToken(AdminUser|TraineeUser $account, array $abilities): string
+{
+    return $account->createToken('test', $abilities, at('+1 hour'))->plainTextToken;
+}
+
+/**
+ * Sends the next request with a bearer token, as a guard nobody has asked yet.
+ *
+ * A container keeps its guards from one request to the next inside a test, so a second
+ * token would be read through the account that answered the first one - the wrong 403,
+ * and a test that says nothing about tokens. Forgetting the guards is what a real request
+ * would never need: it has a container of its own.
+ */
+function withApiToken(string $token): TestCase
+{
+    app('auth')->forgetGuards();
+
+    // Pest's helper hands back a proxy for the running test case, which is the thing that
+    // owns withToken(); the proxy's own type does not admit it.
+    /** @phpstan-ignore-next-line method.notFound */
+    return test()->withToken($token);
+}
+
+/**
+ * The token an integration writes with: an admin account, and the abilities that kind of
+ * account is issued by default.
+ *
+ * Asking twice in one test gets the same account back, because an admin's address is
+ * unique and a second one would collide on it; the container is where that answer is
+ * kept, and it is a new container in the next test. A test that wants a second admin
+ * writes one itself.
+ */
+function adminToken(): string
+{
+    if (! app()->bound('test.admin-token')) {
+        app()->instance('test.admin-token', apiToken(anAdmin(), ApiAbilities::defaultsFor(Audience::Admin)));
+    }
+
+    return app('test.admin-token');
+}
+
+/**
+ * A learner with an id the test chooses, for the API tests that send it as `learner_id`.
+ *
+ * The address is derived from the id so that a suite that never empties the trainee schema
+ * cannot collide on the unique index with the learner the session tests create.
+ */
+function aLearnerAccount(Id $id): TraineeUser
+{
+    $email = sprintf('learner-%s@example.com', $id->toString());
+
+    $existing = TraineeUser::query()->whereKey($id->toString())->first();
+
+    if ($existing instanceof TraineeUser) {
+        return $existing;
+    }
+
+    DB::connection('trainee')->table('trainees')->insert([
+        'id' => $id->toString(),
+        'name' => 'Anna de Vries',
+        'email' => $email,
+        'status' => 'active',
+        'invited_at' => '2026-01-01 09:00:00',
+        'activated_at' => '2026-01-01 10:00:00',
+    ]);
+
+    return TraineeUser::query()->whereKey($id->toString())->firstOrFail();
+}
+
+/**
+ * The token a learner's integration carries: one learner, and only the ability to move
+ * that learner's own enrollments forward.
+ */
+function traineeToken(?Id $learner = null): string
+{
+    return apiToken(aLearnerAccount($learner ?? uuid(2)), ApiAbilities::defaultsFor(Audience::Trainee));
+}
+
+/**
  * Empties the shared schema: the admin users and the translation overrides.
  *
  * Like the context schemas it lives on its own connection, so RefreshDatabase's
@@ -276,7 +371,7 @@ function anInvitedTrainee(
  */
 function emptySharedSchema(): void
 {
-    foreach (['features', 'translations', 'admin_users', 'appearance', 'shared_outbox_messages'] as $table) {
+    foreach (['personal_access_tokens', 'features', 'translations', 'admin_users', 'appearance', 'shared_outbox_messages'] as $table) {
         DB::connection('shared')->table($table)->delete();
     }
 }

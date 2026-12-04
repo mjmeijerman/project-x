@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
@@ -18,24 +17,24 @@ beforeEach(function (): void {
 });
 
 it('enrols a learner in the curriculum Catalog published', function (): void {
-    $user = User::factory()->create();
+    $admin = adminToken();
 
-    $courseId = (string) $this->actingAs($user)
+    $courseId = (string) withApiToken($admin)
         ->postJson('/courses', ['code' => 'BLS-2026', 'title' => 'Basic life support'])
         ->assertStatus(201)
         ->json('id');
 
-    $this->actingAs($user)
+    withApiToken($admin)
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Hands only'])
         ->assertStatus(201);
 
-    $this->actingAs($user)
+    withApiToken($admin)
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Two rescuers'])
         ->assertStatus(201);
 
     seedCourseContent($courseId);
 
-    $this->actingAs($user)
+    withApiToken($admin)
         ->postJson(sprintf('/courses/%s/publish', $courseId))
         ->assertStatus(200);
 
@@ -52,7 +51,7 @@ it('enrols a learner in the curriculum Catalog published', function (): void {
         (array) json_decode((string) $lessons, true),
     );
 
-    $response = $this->actingAs($user)
+    $response = withApiToken(traineeToken())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'learner_name' => 'Anna de Vries',
@@ -72,20 +71,20 @@ it('enrols a learner in the curriculum Catalog published', function (): void {
 });
 
 it('refuses an enrollment in a course that is only a draft', function (): void {
-    $user = User::factory()->create();
+    $admin = adminToken();
 
-    $courseId = (string) $this->actingAs($user)
+    $courseId = (string) withApiToken($admin)
         ->postJson('/courses', ['code' => 'BLS-2026', 'title' => 'Basic life support'])
         ->assertStatus(201)
         ->json('id');
 
-    $this->actingAs($user)
+    withApiToken($admin)
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Hands only'])
         ->assertStatus(201);
 
     Artisan::call('catalog:outbox:relay');
 
-    $this->actingAs($user)
+    withApiToken(traineeToken())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'learner_name' => 'Anna de Vries',
@@ -98,25 +97,25 @@ it('refuses an enrollment in a course that is only a draft', function (): void {
 });
 
 it('refuses an enrollment in a course Catalog archived', function (): void {
-    $user = User::factory()->create();
+    $admin = adminToken();
 
-    $courseId = (string) $this->actingAs($user)
+    $courseId = (string) withApiToken($admin)
         ->postJson('/courses', ['code' => 'BLS-2026', 'title' => 'Basic life support'])
         ->assertStatus(201)
         ->json('id');
 
-    $this->actingAs($user)
+    withApiToken($admin)
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Hands only'])
         ->assertStatus(201);
 
     seedCourseContent($courseId);
-    $this->actingAs($user)->postJson(sprintf('/courses/%s/publish', $courseId))->assertStatus(200);
+    withApiToken($admin)->postJson(sprintf('/courses/%s/publish', $courseId))->assertStatus(200);
     Artisan::call('catalog:outbox:relay');
 
-    $this->actingAs($user)->postJson(sprintf('/courses/%s/archive', $courseId))->assertStatus(200);
+    withApiToken($admin)->postJson(sprintf('/courses/%s/archive', $courseId))->assertStatus(200);
     Artisan::call('catalog:outbox:relay');
 
-    $this->actingAs($user)
+    withApiToken(traineeToken())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'learner_name' => 'Anna de Vries',
@@ -127,27 +126,27 @@ it('refuses an enrollment in a course Catalog archived', function (): void {
 });
 
 it('enrols in a lesson added after publication', function (): void {
-    $user = User::factory()->create();
+    $admin = adminToken();
 
-    $courseId = (string) $this->actingAs($user)
+    $courseId = (string) withApiToken($admin)
         ->postJson('/courses', ['code' => 'BLS-2026', 'title' => 'Basic life support'])
         ->assertStatus(201)
         ->json('id');
 
-    $this->actingAs($user)
+    withApiToken($admin)
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Hands only'])
         ->assertStatus(201);
 
     seedCourseContent($courseId);
-    $this->actingAs($user)->postJson(sprintf('/courses/%s/publish', $courseId))->assertStatus(200);
+    withApiToken($admin)->postJson(sprintf('/courses/%s/publish', $courseId))->assertStatus(200);
     Artisan::call('catalog:outbox:relay');
 
-    $this->actingAs($user)
+    withApiToken($admin)
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Two rescuers'])
         ->assertStatus(201);
     Artisan::call('catalog:outbox:relay');
 
-    $this->actingAs($user)
+    withApiToken(traineeToken())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'learner_name' => 'Anna de Vries',

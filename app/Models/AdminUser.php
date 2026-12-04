@@ -9,6 +9,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * The one account that may open the admin panel.
@@ -16,11 +17,17 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * It lives in the shared schema, on its own guard (`admin`) and its own table: a
  * learner session is not an admin session. Framework plumbing, so it lives in App\
  * and not in a bounded context: no domain rule is stored here.
+ *
+ * Sanctum's trait is here for the token, not for a session: the JSON API signs nobody in
+ * with a cookie, and a token is issued to this account by an operator who already has the
+ * shell, which is what keeps the second factor in front of it.
  */
 #[Fillable(['name', 'email', 'password', 'locale', 'revoked_at', 'deleted_at'])]
 #[Hidden(['password', 'remember_token'])]
 final class AdminUser extends Authenticatable implements FilamentUser
 {
+    use HasApiTokens;
+
     protected $connection = 'shared';
 
     protected $table = 'admin_users';

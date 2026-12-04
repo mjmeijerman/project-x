@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use Vakproef\Shared\Domain\Translation\Locale;
 use Vakproef\Shared\Domain\Translation\TranslationKey;
 use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
@@ -20,7 +19,7 @@ beforeEach(function (): void {
 
 function courseIdForHttp(): string
 {
-    return (string) test()->actingAs(User::factory()->create())
+    return (string) withApiToken(adminToken())
         ->postJson('/courses', ['code' => 'BLS-2026', 'title' => 'Basic life support'])
         ->assertStatus(201)
         ->json('id');
@@ -29,7 +28,7 @@ function courseIdForHttp(): string
 it('answers publishing a course without lessons with 409 and the Dutch sentence', function (): void {
     $courseId = courseIdForHttp();
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(adminToken())
         ->postJson(sprintf('/courses/%s/publish', $courseId))
         ->assertStatus(409)
         ->assertJson([
@@ -39,21 +38,21 @@ it('answers publishing a course without lessons with 409 and the Dutch sentence'
 });
 
 it('answers adding a lesson to an archived course with 409 and the Dutch sentence', function (): void {
-    $user = User::factory()->create();
-    $courseId = (string) $this->actingAs($user)
+    $token = adminToken();
+    $courseId = (string) withApiToken($token)
         ->postJson('/courses', ['code' => 'BLS-2027', 'title' => 'Basic life support, advanced'])
         ->assertStatus(201)
         ->json('id');
 
-    $this->actingAs($user)
+    withApiToken($token)
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Hands only'])
         ->assertStatus(201);
 
-    $this->actingAs($user)
+    withApiToken($token)
         ->postJson(sprintf('/courses/%s/archive', $courseId))
         ->assertStatus(200);
 
-    $this->actingAs($user)
+    withApiToken($token)
         ->postJson(sprintf('/courses/%s/lessons', $courseId), ['title' => 'Too late'])
         ->assertStatus(409)
         ->assertJson([
@@ -67,7 +66,7 @@ it('answers in the language the instance is in, not in a hardcoded one', functio
 
     app()->setLocale('en');
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(adminToken())
         ->postJson(sprintf('/courses/%s/publish', $courseId))
         ->assertStatus(409)
         ->assertJson([
@@ -87,7 +86,7 @@ it('lets the instance override the sentence, because the copy lives in the datab
 
     $courseId = courseIdForHttp();
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(adminToken())
         ->postJson(sprintf('/courses/%s/publish', $courseId))
         ->assertStatus(409)
         ->assertJson([

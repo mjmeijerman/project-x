@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * The account a trainee signs in with.
@@ -13,9 +14,15 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * guard (`trainee`): a trainee session is not a web session and not an admin session, so
  * the JSON API and the panel cannot be reached with one. Framework plumbing, so it lives
  * in App\: no domain rule is stored here, and nothing writes through this model.
+ *
+ * Sanctum's trait gives the learner an API token and nothing else. The model is read-only
+ * plumbing, so the token row is written by the tokens relation on the shared connection,
+ * and the row it points at never changes here.
  */
 final class TraineeUser extends Authenticatable
 {
+    use HasApiTokens;
+
     public $incrementing = false;
 
     /** @var list<string> */

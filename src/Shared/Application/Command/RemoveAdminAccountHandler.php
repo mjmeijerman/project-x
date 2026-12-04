@@ -12,6 +12,7 @@ use Vakproef\Shared\Application\Outbox;
 use Vakproef\Shared\Application\TransactionManager;
 use Vakproef\Shared\Application\Translation\TranslatesMessages;
 use Vakproef\Shared\Domain\Account\AdminAccounts;
+use Vakproef\Shared\Domain\Account\ApiTokens;
 use Vakproef\Shared\Domain\Account\Audience;
 use Vakproef\Shared\Domain\Account\SessionTerminator;
 use Vakproef\Shared\Domain\Command\Command;
@@ -42,6 +43,7 @@ final readonly class RemoveAdminAccountHandler implements CommandHandler
         private TransactionManager $transactions,
         private EventDispatcher $events,
         private SessionTerminator $sessions,
+        private ApiTokens $tokens,
         private AccountPasswordHasher $hasher,
         private TranslatesMessages $messages,
     ) {}
@@ -102,8 +104,11 @@ final readonly class RemoveAdminAccountHandler implements CommandHandler
         });
 
         // Even a replayed command ends the sessions: there is no version of this command
-        // whose point is that the account keeps working.
+        // whose point is that the account keeps working. A token is a session that does
+        // not need a browser, so the machine at the other end of the API is signed out in
+        // the same breath.
         $this->sessions->terminate(Audience::Admin, $command->adminId);
+        $this->tokens->revokeAllFor(Audience::Admin, $command->adminId);
 
         if ($fact !== null) {
             $this->events->dispatch($fact);

@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace Vakproef\Certification\Infrastructure\Http;
 
-use App\Models\User;
+use App\Models\AdminUser;
+use App\Models\TraineeUser;
 
 /**
- * Who may withdraw a certificate.
+ * Who may withdraw a certificate: the admin, and only the admin.
  *
- * The panel's admin guard and the API's session guard both hand in an authenticated
- * user, and that is the whole rule for now: a learner cannot revoke anything because a
- * learner has no way in. Fine-grained roles are a later PR, and they land here, not in
- * a listener.
+ * Not the learner the certificate was issued to - a learner who can revoke their own
+ * certificate can erase the record of a fail - and not "whoever the guard happened to
+ * resolve". A learner's token reaches this method and is refused here, which is a 403 and
+ * not a 500, so the union type is load-bearing; the reason is in CoursePolicy.
  */
 final readonly class CertificatePolicy
 {
-    public function revoke(User $user): bool
+    public function revoke(AdminUser|TraineeUser $user): bool
     {
-        return $user->exists;
+        return $user instanceof AdminUser;
     }
 }

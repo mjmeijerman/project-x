@@ -10,6 +10,7 @@ use Vakproef\Enrollment\Application\Query\FindEnrollment;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
 use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
+use Vakproef\Enrollment\Domain\Exception\EnrollmentNotFound;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Clock;
 use Vakproef\Shared\Domain\Id;
@@ -28,10 +29,12 @@ final readonly class EnrollmentController
 
     public function store(StoreEnrollmentRequest $request): JsonResponse
     {
-        Gate::authorize('enroll', Enrollment::class);
-
         /** @var array{learner_id: string, learner_name: string, course_id: string} $data */
         $data = $request->validated();
+
+        // Authorised after validation, because the rule needs the learner id the body
+        // names: a learner's token may enrol that learner and nobody else.
+        Gate::authorize('enroll', [Enrollment::class, $data['learner_id']]);
 
         $enrollmentId = Id::generate();
 
@@ -51,9 +54,18 @@ final readonly class EnrollmentController
 
     public function completeLesson(CompleteLessonRequest $request, string $enrollment, string $lesson): JsonResponse
     {
-        Gate::authorize('completeLesson', Enrollment::class);
-
         $enrollmentId = Id::fromString($enrollment);
+
+        // The enrolment is read before the intent is dispatched, because the owner is the
+        // question: a learner's token may only move its own learner forward. Somebody
+        // else's enrolment is answered exactly like an id that was never issued, so this
+        // route cannot be used to find out which ids exist - and the lesson is not
+        // completed for a stranger on the way to that answer.
+        $before = $this->enrollments->find($enrollmentId);
+
+        if ($before === null || ! Gate::allows('completeLesson', [Enrollment::class, $before->learnerId])) {
+            throw EnrollmentNotFound::withId($enrollmentId);
+        }
 
         $this->events->dispatch(new LessonCompletionRequested(
             Id::generate(),

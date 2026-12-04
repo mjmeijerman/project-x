@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -32,7 +31,7 @@ it('refuses an anonymous revocation', function (): void {
 });
 
 it('refuses a revocation without a reason', function (): void {
-    $this->actingAs(User::factory()->create())
+    withApiToken(adminToken())
         ->postJson('/certificates/'.uuid(500)->toString().'/revoke', [])
         ->assertStatus(422)
         ->assertJsonValidationErrors('reason');
@@ -41,7 +40,7 @@ it('refuses a revocation without a reason', function (): void {
 });
 
 it('revokes and answers with the end of the chain', function (): void {
-    $this->actingAs(User::factory()->create())
+    withApiToken(adminToken())
         ->postJson('/certificates/'.uuid(500)->toString().'/revoke', ['reason' => 'Verkeerde deelnemer'])
         ->assertOk()
         ->assertJson([
@@ -68,7 +67,7 @@ it('answers 409 with a code when the certificate was already revoked', function 
         'revoke_reason' => 'Verkeerde deelnemer',
     ]);
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(adminToken())
         ->postJson('/certificates/'.uuid(500)->toString().'/revoke', ['reason' => 'Nog een keer'])
         ->assertStatus(409)
         ->assertJson([
@@ -78,7 +77,7 @@ it('answers 409 with a code when the certificate was already revoked', function 
 });
 
 it('answers 404 with a code for a certificate that does not exist', function (): void {
-    $this->actingAs(User::factory()->create())
+    withApiToken(adminToken())
         ->postJson('/certificates/'.uuid(999)->toString().'/revoke', ['reason' => 'Verkeerde deelnemer'])
         ->assertStatus(404)
         ->assertJson(['error' => 'certificate_not_found']);

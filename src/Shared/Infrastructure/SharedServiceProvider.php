@@ -61,6 +61,7 @@ use Vakproef\Shared\Application\Translation\TranslationOverrides;
 use Vakproef\Shared\Application\Translation\TranslationResolver;
 use Vakproef\Shared\Domain\Account\AccountTokens;
 use Vakproef\Shared\Domain\Account\AdminAccounts;
+use Vakproef\Shared\Domain\Account\ApiTokens;
 use Vakproef\Shared\Domain\Account\EmailCodes;
 use Vakproef\Shared\Domain\Account\PendingEnrolment;
 use Vakproef\Shared\Domain\Account\PendingTwoFactor;
@@ -87,10 +88,12 @@ use Vakproef\Shared\Infrastructure\Account\CacheEmailCodes;
 use Vakproef\Shared\Infrastructure\Account\CachePendingEnrolment;
 use Vakproef\Shared\Infrastructure\Account\CachePendingTwoFactor;
 use Vakproef\Shared\Infrastructure\Account\CacheTotpStepGuard;
+use Vakproef\Shared\Infrastructure\Account\Console\IssueApiTokenCommand;
 use Vakproef\Shared\Infrastructure\Account\EloquentAccountTokens;
 use Vakproef\Shared\Infrastructure\Account\EloquentAdminAccounts;
 use Vakproef\Shared\Infrastructure\Account\EloquentTwoFactorAccounts;
 use Vakproef\Shared\Infrastructure\Account\LaravelAccountPasswordHasher;
+use Vakproef\Shared\Infrastructure\Account\SanctumApiTokens;
 use Vakproef\Shared\Infrastructure\Appearance\Console\RelaySharedOutboxCommand;
 use Vakproef\Shared\Infrastructure\Appearance\EloquentAppearanceRepository;
 use Vakproef\Shared\Infrastructure\Appearance\SharedOutbox;
@@ -169,6 +172,7 @@ final class SharedServiceProvider extends ServiceProvider
         // Accounts: two doors, one token store, one mail per link. An admin invitation
         // and a forgotten password are the same kind of row, so they share the table.
         $this->app->bind(AccountTokens::class, EloquentAccountTokens::class);
+        $this->app->bind(ApiTokens::class, SanctumApiTokens::class);
         $this->app->bind(AdminAccounts::class, EloquentAdminAccounts::class);
         $this->app->bind(AccountPasswordHasher::class, LaravelAccountPasswordHasher::class);
         $this->app->bind(AdminInvitationMailer::class, LaravelAdminInvitationMailer::class);
@@ -184,7 +188,8 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->when(RemoveAdminAccountHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
 
         // Ending somebody else's session is the one thing the aggregate cannot do: the
-        // sessions live in the framework's store, so the domain asks this port.
+        // sessions live in the framework's store, so the domain asks this port. A token is
+        // a session that survives the browser, so it has its own port beside this one.
         $this->app->bind(SessionTerminator::class, LaravelSessionTerminator::class);
 
         // Second factors: one secret column per account row, the codes that travel by
@@ -283,7 +288,7 @@ final class SharedServiceProvider extends ServiceProvider
         TranslationRecord::deleted($bump);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([CreateAdminCommand::class, CreateDevAdminCommand::class, SyncTranslationsCommand::class, RelaySharedOutboxCommand::class]);
+            $this->commands([CreateAdminCommand::class, CreateDevAdminCommand::class, SyncTranslationsCommand::class, RelaySharedOutboxCommand::class, IssueApiTokenCommand::class]);
         }
     }
 
