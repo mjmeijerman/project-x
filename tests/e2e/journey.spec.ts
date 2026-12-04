@@ -19,9 +19,9 @@
 
 import { expect, test } from '@playwright/test';
 
+import { findMail } from './support/mail';
 import { demoKeyFor, passSecondFactor } from './support/second-factor';
 
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 const chosen = ['een-heel-lang', 'wachtwoord'].join('-');
 
 const ANNA = 'anna@example.com';
@@ -31,31 +31,16 @@ const CARLIJN = 'carlijn@example.com';
 const ANNAS_COURSE = '/mijn-cursussen/00000000-0000-4000-8000-00000000c001';
 const BRAMS_COURSE = '/mijn-cursussen/00000000-0000-4000-8000-00000000c002';
 
-type MailpitMessage = { ID: string; To: { Address: string }[] };
-type MailpitBody = { Text: string; HTML: string };
+/** The one link an invitation carries: the trainee's page for it, with its 64-hex token. */
+const INVITATION = /https?:\/\/[^\s"'<>]*\/uitnodiging\/[0-9a-f]{64}/;
 
-async function newestInvitation(address: string): Promise<string> {
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const response = await fetch(`${MAILPIT}/api/v1/messages?limit=50`);
-    const body = (await response.json()) as { messages?: MailpitMessage[] };
-    const message = (body.messages ?? []).find((candidate) =>
-      candidate.To.some((to) => to.Address === address),
-    );
-
-    if (message !== undefined) {
-      const detail = await fetch(`${MAILPIT}/api/v1/message/${message.ID}`);
-      const mail = (await detail.json()) as MailpitBody;
-      const match = (mail.Text || mail.HTML).match(/https?:\/\/[^\s"'<>]*\/uitnodiging\/[0-9a-f]{64}/);
-
-      if (match !== null) {
-        return match[0];
-      }
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-
-  throw new Error(`No invitation for ${address} arrived in Mailpit.`);
+/**
+ * The invitation `E2eSeeder` sent for `address` before this spec started, so the newest
+ * mail that is there is the one meant. Waiting rather than reading once, because the
+ * seeder's mail leaves through the outbox like every other: `mail.ts` holds the deadline.
+ */
+async function invitationFor(address: string): Promise<string> {
+  return findMail(address).link(INVITATION);
 }
 
 /**
@@ -70,7 +55,7 @@ async function acceptInvitation(
   address: string,
   landsOn: RegExp,
 ): Promise<void> {
-  await page.goto(await newestInvitation(address));
+  await page.goto(await invitationFor(address));
 
   await expect(page.getByRole('heading', { name: 'Kies je wachtwoord' })).toBeVisible();
 
@@ -129,7 +114,7 @@ async function answerQuiz(scope: import('@playwright/test').Locator, option: str
 }
 
 test('a trainee is invited, chooses a password, learns, and holds a certificate', async ({ page }, testInfo) => {
-  const invitation = await newestInvitation(ANNA);
+  const invitation = await invitationFor(ANNA);
 
   await page.goto(invitation);
   await expect(page.getByRole('heading', { name: 'Kies je wachtwoord' })).toBeVisible();

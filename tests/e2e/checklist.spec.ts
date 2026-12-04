@@ -17,9 +17,8 @@
 
 import { expect, test } from '@playwright/test';
 
+import { findMail } from './support/mail';
 import { demoKeyFor, satisfySecondFactor } from './support/second-factor';
-
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 
 const DAAN = 'daan@example.com';
 const CHECKLIST_COURSE = '/mijn-cursussen/00000000-0000-4000-8000-00000000c003';
@@ -32,38 +31,16 @@ const CHOICE = ['een-heel-lang', 'wachtwoord'].join('-');
 const TASKS = ['Handschoenen aantrekken', 'De plek veilig stellen', '112 bellen'];
 const ADDED = 'Situatie overdragen aan de volgende dienst';
 
-type MailpitMessage = { ID: string; To: { Address: string }[] };
-type MailpitBody = { Text: string; HTML: string };
+/** The one link an invitation carries: the trainee's page for it, with its 64-hex token. */
+const INVITATION = /https?:\/\/[^\s"'<>]*\/uitnodiging\/[0-9a-f]{64}/;
 
 /** One browser journey through three lessons and a panel edit: minutes, not seconds. */
 test.setTimeout(300_000);
 
-async function newestInvitation(address: string): Promise<string> {
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const response = await fetch(`${MAILPIT}/api/v1/messages?limit=50`);
-    const body = (await response.json()) as { messages?: MailpitMessage[] };
-    const message = (body.messages ?? []).find((candidate) =>
-      candidate.To.some((to) => to.Address === address),
-    );
-
-    if (message !== undefined) {
-      const detail = await fetch(`${MAILPIT}/api/v1/message/${message.ID}`);
-      const mail = (await detail.json()) as MailpitBody;
-      const match = (mail.Text || mail.HTML).match(/https?:\/\/[^\s"'<>]*\/uitnodiging\/[0-9a-f]{64}/);
-
-      if (match !== null) {
-        return match[0];
-      }
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-
-  throw new Error(`No invitation for ${address} arrived in Mailpit.`);
-}
-
 async function acceptInvitation(page: import('@playwright/test').Page, address: string): Promise<void> {
-  await page.goto(await newestInvitation(address));
+  // Daan was invited by `E2eSeeder` before this spec started: the newest mail to him is
+  // the one meant, waited for to a deadline because it left through the outbox too.
+  await page.goto(await findMail(address).link(INVITATION));
 
   await expect(page.getByRole('heading', { name: 'Kies je wachtwoord' })).toBeVisible();
   await page.getByLabel('Wachtwoord', { exact: true }).fill(CHOICE);
