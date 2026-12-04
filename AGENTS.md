@@ -6,9 +6,8 @@ first edit; the CI pipeline enforces most of it.
 ## What this project is
 
 Vakproef is a training and certification platform for medical professionals:
-courses are published, learners enrol and make progress, exams lead to
-certificates that expire and can be revoked. Three bounded contexts, one Laravel
-application, one container.
+courses are published, learners enrol and progress, exams lead to certificates
+that expire and can be revoked. Three bounded contexts, one Laravel application.
 
 ## Non-negotiables
 
@@ -19,9 +18,8 @@ application, one container.
 2. **`make ci-full` is green before you open a pull request.** `make ci` is what
    CI runs: Pint, Larastan level 8 (no baseline), all four Pest suites (eight
    parallel workers, one database each), `npm run build`, the production image and
-   the smoke test. `make ci-full` adds the two checks CI does not run: coverage
-   (pcov, serial) and the browser journey. Never add a check to one and not the
-   other, and never open a pull request on `make ci` alone.
+   the smoke test. `make ci-full` adds coverage (pcov, serial) and the browser
+   journey. Never add a check to one and not the other.
 3. **The domain never imports the framework.** `src/*/Domain` uses PHP SPL only:
    no `Illuminate\*`, no `App\*`, no Eloquent, no facades, no Carbon. It uses
    `DateTimeImmutable` and the `Clock` port for time.
@@ -55,14 +53,14 @@ docker/               Dockerfile, compose for development, php/nginx config
 deploy/               Production compose and deployment material
 ```
 
-`App\` stays framework plumbing; new domain code goes under `Vakproef\` (`src/`).
+`App\` is plumbing; domain code goes under `Vakproef\` (`src/`).
 
 ## Tests: which suite, and why
 
 | Suite | Put what here | Rules |
 |---|---|---|
 | Unit | Aggregates, value objects, policies, pure functions | No Laravel bootstrap, no DB, no clock; use the `Clock` port |
-| Integration | Repositories, mappers, outbox, migrations, external HTTP | Real MariaDB (`vakproef_testing`), `RefreshDatabase`, `Http::fake` for outbound calls |
+| Integration | Repositories, mappers, outbox, migrations, external HTTP | Real MariaDB, `RefreshDatabase`, `Http::fake` for outbound calls |
 | Functional | HTTP endpoints, auth, validation, redirects | One test per behaviour, assert status codes and side effects |
 | Arch | Layer rules | Add a rule before relying on a convention |
 
@@ -101,8 +99,8 @@ HTTP request
   and the events in between, in order, so an extra listener breaks a test.
 - **Idempotency**: in-request listeners run once; outbox consumers dedupe on event id, so a
   re-delivered fact event never issues a second certificate.
-- One event may fan out to several commands. Listeners are independent,
-  idempotent, each owns its transaction; their order is not a contract.
+- A fact event may fan out; listeners are independent, idempotent, each owns its
+  transaction, and their order is not a contract.
 - Validation and authorisation stay outside the event path; a listener never
   decides a 403.
 - Reads are queries, straight from the controller; no events on that path.
@@ -113,24 +111,24 @@ Cost: one indirection per write; see
 
 ## One instance per customer
 
-Every customer runs the same codebase and image, deployed once per customer: own
-database, own subdomain, own admin account, own backups. Not multi-tenant.
+Every customer runs the same image, deployed once per customer: own database,
+subdomain, admin account and backups. Not multi-tenant.
 
 - No tenancy package, no `tenant_id` column, no `if (TENANT === ...)` outside
   configuration.
 - Per-customer differences come from configuration, theme data and translation
   files, never from branching code.
-- Customers cannot see each other's data because they are not in the same database:
-  that separation is the security boundary, not a `where tenant_id = ?`.
+- Customers cannot see each other's data because they are not in one database:
+  that separation is the boundary, not a `where tenant_id = ?`.
 
 See [ADR-0004](docs/adr/0004-one-instance-per-customer.md).
 
 ### Per-instance customisation
 
-**Theming.** An instance stores a bounded set of design tokens (brand, logo,
-colours, typography, radius), rendered as CSS custom properties into the Blade
-shell; Sass holds the defaults. No free-form CSS, HTML or JS from the admin: a token
-set is auditable, a style editor is an XSS hole.
+**Theming.** An instance stores a bounded set of design tokens (brand, logo, colours,
+typography, radius), rendered as CSS custom properties into the Blade shell; Sass
+holds the defaults. No free-form CSS, HTML or JS from the admin: a style editor is an
+XSS hole.
 
 **Translations.** `lang/nl` and `lang/en` decide which keys exist. An admin may
 override the *value* of an existing key, never create one; a missing key is a bug,
@@ -138,21 +136,20 @@ and a test keeps the locales in sync.
 
 ## Working agreement
 
-- Conventional commits (`feat(catalog): ...`, `fix(outbox): ...`), small PRs, one
-  concern each, reviewable in one sitting.
+- Conventional commits (`feat(catalog): ...`), small PRs, one concern each.
 - No merge commits; branches are merged with a linear history.
-- Documentation: decisions as ADRs in `docs/adr/`, operations in `docs/runbook.md`.
-  Code, identifiers, commit messages, ADRs, comments and this file are English;
-  `README.md` and user-facing docs are Dutch.
+- Decisions as ADRs in `docs/adr/`, operations in `docs/runbook.md`. Code,
+  identifiers, commits, ADRs, comments and this file are English; `README.md` and
+  user-facing docs are Dutch.
 - Scope discipline: what the current PR does not need is a new PR, not a detour.
-- `make pr-check BODY=<file>` checks a pull request body before it goes out: a
-  `Mission:` line, a `Review tier:`, a word about the tests, and a tier raised to
-  High when the diff touches the gate, the image, the deploy material or this file.
+- `make pr-check BODY=<file>` checks a body before it goes out: a `Mission:` line, a
+  `Review tier:`, a word about the tests, and High when the diff touches the gate,
+  the image, the deploy material or this file.
 
 ## Local development
 
-`make help` lists every target. Application on <http://localhost:8080>, MariaDB on 3307,
-Redis on 6380, Vite on 5173, health on <http://localhost:8080/up>.
+`make help` lists every target. App on <http://localhost:8080> (health: `/up`), MariaDB
+on 3307, Redis on 6380, Vite on 5173.
 
-There is no `bin/` here: `bin/pr-ready`, `bin/preflight` and `delegate` live in `~/.pi/bin`.
-This repo's gates are `make ci-full` (before a pull request) and `make ci` (on every save).
+No `bin/` here: `bin/pr-ready`, `bin/preflight` and `delegate` live in `~/.pi/bin`. The
+gates are `make ci-full` (before a pull request) and `make ci` (on every save).
