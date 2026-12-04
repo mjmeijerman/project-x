@@ -17,7 +17,7 @@ return [
     'steps_title' => 'How it works',
     'steps.invitation' => 'You receive an invitation by mail and choose a password.',
     'steps.learn' => 'You work through the lessons at your own pace; your progress is kept.',
-    'steps.certificate' => 'You finish the course and your certificate is ready: with a number, and valid until a date.',
+    'steps.certificate' => 'You finish the course and your certificate is ready: it carries a number, and is valid until a date.',
     'staff' => 'Admin',
     'admin' => 'Admin',
     'health' => 'Instance status',
