@@ -67,13 +67,24 @@ APP="vakproef-smoke-app-$$"
 APP2="vakproef-smoke-app2-$$"
 WEB="vakproef-smoke-web-$$"
 
-# A fixed subnet so the second app container can be given a known address: the
-# regression this guards against is nginx holding on to a dead address.
-SUBNET="172.31.199.0/24"
-APP2_IP="172.31.199.250"
+# The second app container needs a known address: the regression this guards against
+# is nginx holding on to a dead address. That used to pin the subnet to
+# 172.31.199.0/24, which made this script a machine-wide lock - two runs at the same
+# time and the second died on "Pool overlaps", for as long as a killed run's leftover
+# network survived. Now the daemon decides: ask for a /24 out of a private range and,
+# when the address space is taken, try the next candidate, a bounded number of times.
+# The starting block comes from the process id, so two runs started together do not
+# queue behind the same candidate.
+#
+# SMOKE_SUBNET pins the range again for a machine that wants a specific one; otherwise
+# the daemon hands out an address space that is free here, and both containers' addresses
+# are read back from `docker inspect` rather than chosen by this script. A pinned range
+# cannot be checked against the daemon's pools: this machine gave 172.31.0.0/16 to a test
+# stack, which swallowed even the 172.31.199.0/24 this script used to hold.
+SMOKE_SUBNET_SET="${SMOKE_SUBNET:-}"
 
 cleanup() {
-    docker rm -f "${WEB}" "${APP}" >/dev/null 2>&1 || true
+    docker rm -f "${WEB}" "${APP}" "${APP2}" >/dev/null 2>&1 || true
     docker network rm "${NETWORK}" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
@@ -82,7 +93,16 @@ trap cleanup EXIT INT TERM
 # written down anywhere.
 APP_KEY="base64:$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
 
-docker network create --subnet "${SUBNET}" "${NETWORK}" >/dev/null
+if [ -n "${SMOKE_SUBNET_SET}" ]; then
+    # An explicit range is an instruction, not a suggestion: a collision here is the
+    # caller's to see, not something to route around behind their back.
+    docker network create --subnet "${SMOKE_SUBNET_SET}" "${NETWORK}" >/dev/null
+else
+    docker network create "${NETWORK}" >/dev/null
+fi
+
+SUBNET="$(docker network inspect "${NETWORK}" --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}')"
+echo "smoke: ${NETWORK} on ${SUBNET}"
 echo "smoke: booting ${IMAGE}"
 
 docker run -d --name "${APP}" \
@@ -98,6 +118,7 @@ docker run -d --name "${APP}" \
     -e QUEUE_CONNECTION=sync \
     -e MAIL_MAILER=log \
     "${IMAGE}" >/dev/null
+APP_IP="$(docker inspect "${APP}" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
 
 docker run -d --name "${WEB}" \
     --network "${NETWORK}" \
@@ -130,11 +151,14 @@ echo "smoke: ${IMAGE} answered GET /up with 200 and GET /login with 200"
 # The app now comes back on a different address, the way it does after
 # "make up" recreates it because the image changed. nginx must follow the name,
 # not stay with the address it resolved at startup.
-docker rm -f "${APP}" >/dev/null
+#
+# The replacement starts while the old container still holds its address, so the daemon
+# cannot hand out the same one - an address that did not change would prove nothing - and
+# the old one is removed only after the new one is up. nginx started before either swap,
+# so whatever it answers now it learned by following the name.
 docker run -d --name "${APP2}" \
     --network "${NETWORK}" \
     --network-alias app \
-    --ip "${APP2_IP}" \
     -e APP_ENV=production \
     -e APP_DEBUG=false \
     -e APP_KEY="${APP_KEY}" \
@@ -145,6 +169,14 @@ docker run -d --name "${APP2}" \
     -e QUEUE_CONNECTION=sync \
     -e MAIL_MAILER=log \
     "${IMAGE}" >/dev/null
+APP2_IP="$(docker inspect "${APP2}" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
+
+if [ "${APP2_IP}" = "${APP_IP}" ]; then
+    echo "smoke: the replacement app container got ${APP_IP} too; this run would prove nothing" >&2
+    exit 1
+fi
+
+docker rm -f "${APP}" >/dev/null
 APP="${APP2}"
 
 if ! wait_for_nginx; then
@@ -153,4 +185,4 @@ if ! wait_for_nginx; then
     docker logs "${WEB}" 2>&1 | tail -10 >&2
     exit 1
 fi
-echo "smoke: nginx followed the app to ${APP2_IP} without a restart"
+echo "smoke: nginx followed the app from ${APP_IP} to ${APP2_IP} without a restart"
