@@ -271,6 +271,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # The dev image runs as uid 1000 (the build arg every job passes) and its
+      # entrypoint publishes Filament's CSS and JS into public/ only if that directory
+      # is writable. A runner checks out as uid 1001, so public/ was read-only, the
+      # panel's assets answered 404, and the panel's login page never gave the journey
+      # an email field to type in. Hand the checkout to the user that runs it.
+      - name: Hand the checkout to the container's user
+        run: |
+          sudo chown -R 1000:1000 .
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - uses: docker/setup-buildx-action@v3
         with:
           name: vakproef
@@ -317,6 +327,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # The dev image runs as uid 1000 (the build arg every job passes) and its
+      # entrypoint publishes Filament's CSS and JS into public/ only if that directory
+      # is writable. A runner checks out as uid 1001, so public/ was read-only, the
+      # panel's assets answered 404, and the panel's login page never gave the journey
+      # an email field to type in. Hand the checkout to the user that runs it.
+      - name: Hand the checkout to the container's user
+        run: |
+          sudo chown -R 1000:1000 .
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - uses: docker/setup-buildx-action@v3
         with:
           name: vakproef
@@ -367,6 +387,19 @@ jobs:
         run: |
           timeout 60 make logs || true
           timeout 60 make test-logs || true
+          docker compose -p vakproef-project-x-test -f docker/compose.test.yml \
+            exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
+
+      # A failed journey is only diagnosable from the snapshot Playwright wrote next to
+      # the spec, and that file dies with the runner. Keep it.
+      - name: Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: tests/e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   browser:
     name: browser
@@ -375,6 +408,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # The dev image runs as uid 1000 (the build arg every job passes) and its
+      # entrypoint publishes Filament's CSS and JS into public/ only if that directory
+      # is writable. A runner checks out as uid 1001, so public/ was read-only, the
+      # panel's assets answered 404, and the panel's login page never gave the journey
+      # an email field to type in. Hand the checkout to the user that runs it.
+      - name: Hand the checkout to the container's user
+        run: |
+          sudo chown -R 1000:1000 .
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - uses: docker/setup-buildx-action@v3
         with:
           name: vakproef
@@ -421,15 +464,6 @@ jobs:
           load: true
           cache-from: type=gha,scope=prod
 
-      # The e2e container runs as the checkout's owner so Playwright can write its
-      # traces next to the spec. A runner's uid is 1001, not the 1000 a developer
-      # laptop has, and an install or a trace written into a checkout it does not own
-      # is an EACCES (npm exits 243).
-      - name: Match the container user to the runner
-        run: |
-          echo "UID=$(id -u)" >> "$GITHUB_ENV"
-          echo "GID=$(id -g)" >> "$GITHUB_ENV"
-
       - name: Browser journey, smoke test, production image (make ci-browser)
         run: make ci-browser
 
@@ -444,3 +478,16 @@ jobs:
         run: |
           timeout 60 make logs || true
           timeout 60 make test-logs || true
+          docker compose -p vakproef-project-x-test -f docker/compose.test.yml \
+            exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
+
+      # A failed journey is only diagnosable from the snapshot Playwright wrote next to
+      # the spec, and that file dies with the runner. Keep it.
+      - name: Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: tests/e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
