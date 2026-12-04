@@ -183,7 +183,19 @@
             </ol>
         </section>
 
-        {{-- 9. The type: the font stack, at the sizes the shell uses. --}}
+        {{-- 9. Code: a lesson may hold a fenced block or an inline word, and both have to
+                survive every palette. Rendered through the same Markdown class a lesson
+                goes through, so the sheet shows what a reader will actually see. --}}
+        <section class="specimen-section">
+            <h2 class="specimen-heading">{{ __('panel.specimen.code') }}</h2>
+            <p class="specimen-shows">{{ __('panel.specimen.code_help') }}</p>
+
+            <p>{{ __('panel.specimen.code_sample') }}</p>
+            {!! \App\Support\Markdown::html("```php\n\$certificate = \$course->issue(\$learner);\n```") !!}
+            <p>{{ __('panel.specimen.code_inline') }} <code>{{ 'composer test' }}</code></p>
+        </section>
+
+        {{-- 10. The type: the font stack, at the sizes the shell uses. --}}
         <section class="specimen-section">
             <h2 class="specimen-heading">{{ __('panel.specimen.type') }}</h2>
             <p class="specimen-shows">{{ __('panel.specimen.shows', ['tokens' => __('panel.shape.font').' + '.__('panel.colour.text').' + '.__('panel.colour.muted')]) }}</p>
