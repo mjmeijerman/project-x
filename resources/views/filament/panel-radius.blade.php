@@ -17,11 +17,18 @@
     properties Filament's own stylesheet declares and source order is what decides
     between them. No literal radius appears here or in the panel's other views: a pixel
     value written in panel CSS is a second truth about the shape.
+
+    The smaller steps are derived here, once. A surface asks for `--vakproef-radius-sm`
+    (or `-xs`); it never divides the token itself, so the arithmetic exists in one rule
+    instead of in every rule that wanted a softer button than a card.
 --}}
 <style>
     :root {
-        --radius-sm: calc(var(--vakproef-radius) / 2);
-        --radius-md: calc(var(--vakproef-radius) / 2);
+        --vakproef-radius-sm: calc(var(--vakproef-radius) / 2);
+        --vakproef-radius-xs: calc(var(--vakproef-radius) / 4);
+
+        --radius-sm: var(--vakproef-radius-sm);
+        --radius-md: var(--vakproef-radius-sm);
         --radius-lg: var(--vakproef-radius);
         --radius-xl: var(--vakproef-radius);
     }

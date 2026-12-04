@@ -100,7 +100,7 @@
        usually starts scrolling sideways. */
     #logo-cropper .cropper-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(14rem, 2fr); gap: 1rem; align-items: start; }
     #logo-cropper .cropper-stage { position: relative; }
-    #logo-cropper .cropper-canvas { display: block; width: 100%; height: auto; border-radius: calc(var(--vakproef-radius) / 2); touch-action: none; cursor: grab; background: var(--vakproef-surface); }
+    #logo-cropper .cropper-canvas { display: block; width: 100%; height: auto; border-radius: var(--vakproef-radius-sm); touch-action: none; cursor: grab; background: var(--vakproef-surface); }
     #logo-cropper .cropper-canvas:active { cursor: grabbing; }
     /* One focus ring for every control in the dialog, in the primary colour: a keyboard
        admin has to be able to see which of the two bottom buttons is about to be pressed. */
@@ -114,7 +114,7 @@
         left: .75rem;
         margin: 0;
         padding: .2rem .6rem;
-        border-radius: calc(var(--vakproef-radius) / 2);
+        border-radius: var(--vakproef-radius-sm);
         background: color-mix(in srgb, var(--vakproef-surface) 88%, transparent);
         color: var(--vakproef-text);
         font-size: .8rem;
@@ -124,15 +124,15 @@
     #logo-cropper .cropper-zoom { display: flex; gap: .5rem; align-items: center; }
     #logo-cropper .cropper-zoom input { flex: 1; min-width: 0; }
     #logo-cropper .cropper-zoom-value { min-width: 3.5rem; text-align: right; font-variant-numeric: tabular-nums; }
-    #logo-cropper .cropper-fit { justify-self: start; border-radius: calc(var(--vakproef-radius) / 2); padding: .35rem .7rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--vakproef-border); background: transparent; color: inherit; }
+    #logo-cropper .cropper-fit { justify-self: start; border-radius: var(--vakproef-radius-sm); padding: .35rem .7rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--vakproef-border); background: transparent; color: inherit; }
     #logo-cropper .cropper-hint, #logo-cropper .cropper-out-zoom { margin: 0; color: var(--vakproef-muted); }
     #logo-cropper h3 { margin: .5rem 0 0; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; color: var(--vakproef-muted); }
     #logo-cropper .cropper-renditions { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
     #logo-cropper .cropper-renditions li { display: grid; gap: .2rem; }
     #logo-cropper .cropper-renditions span { font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: var(--vakproef-muted); }
-    #logo-cropper .cropper-renditions canvas { max-width: 100%; height: auto; border: 1px solid var(--vakproef-border); border-radius: calc(var(--vakproef-radius) / 2); }
+    #logo-cropper .cropper-renditions canvas { max-width: 100%; height: auto; border: 1px solid var(--vakproef-border); border-radius: var(--vakproef-radius-sm); }
     #logo-cropper .cropper-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
-    #logo-cropper .cropper-actions button { border-radius: calc(var(--vakproef-radius) / 2); padding: .5rem .9rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--vakproef-border); background: transparent; color: inherit; }
+    #logo-cropper .cropper-actions button { border-radius: var(--vakproef-radius-sm); padding: .5rem .9rem; font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--vakproef-border); background: transparent; color: inherit; }
     /* The actions rule carries an element in its selector, so this one repeats it: the
        primary button was white text on a transparent background until it did. */
     #logo-cropper .cropper-actions .cropper-use { background: var(--vakproef-primary); border-color: var(--vakproef-primary); color: var(--vakproef-on-primary); font-weight: 600; }

@@ -48,8 +48,10 @@ it('derives the panel’s whole radius scale from the saved token', function ():
     // instance of it.
     expect($html)->toContain('--radius-lg: var(--vakproef-radius)')
         ->and($html)->toContain('--radius-xl: var(--vakproef-radius)')
-        ->and($html)->toContain('--radius-sm: calc(var(--vakproef-radius) / 2)')
-        ->and($html)->toContain('--radius-md: calc(var(--vakproef-radius) / 2)')
+        // The half step is derived once, in the token block; the scale reads the step.
+        ->and($html)->toContain('--vakproef-radius-sm: calc(var(--vakproef-radius) / 2)')
+        ->and($html)->toContain('--radius-sm: var(--vakproef-radius-sm)')
+        ->and($html)->toContain('--radius-md: var(--vakproef-radius-sm)')
         // ... and the top bar takes it explicitly, because Filament draws that one square.
         ->and($html)->toContain('border-radius: var(--vakproef-radius)')
         ->and($html)->toContain('--vakproef-radius: 12px');
@@ -136,8 +138,35 @@ it('never writes a radius literal in a panel view, only the token', function ():
         $written = $matches[1] ?? [];
 
         foreach ($written as $value) {
-            expect(trim($value))->toStartWith('var(');
+            $value = trim($value);
+
+            // The token family, and nothing else: `--vakproef-radius` itself, a step of
+            // it, or a step of Filament's own scale - which panel-radius.blade.php
+            // derives from the token. `var(--something-else)` is not a radius.
+            expect($value)->toMatch('/^var\(--(?:vakproef-)?radius(?:-[a-z]+)?\)$/');
+
+            // And no measurement anywhere in the value: a number with a CSS length unit
+            // is a second truth about the shape, whatever it is nested in.
+            expect($value)->not->toMatch('/\d(?:\.\d+)?\s*(?:px|rem|em|pt|pc|in|cm|mm|ex|ch|vh|vw|vmin|vmax|%)/i');
         }
+    }
+});
+
+it('derives the smaller radius steps once, in the token block, and asks for them by name', function (): void {
+    // One rule does the arithmetic; every surface writes the step it wants. A `calc()`
+    // in a surface is the derivation leaking out of the block again - the bug this test
+    // was born from.
+    $rule = (string) file_get_contents(resource_path('views/filament/panel-radius.blade.php'));
+
+    expect($rule)->toMatch('/--vakproef-radius-sm:\s*calc\(var\(--vakproef-radius\)\s*\/\s*2\)/');
+    expect($rule)->toMatch('/--vakproef-radius-xs:\s*calc\(var\(--vakproef-radius\)\s*\/\s*4\)/');
+
+    foreach (panelViews() as $view) {
+        if (str_ends_with($view, 'panel-radius.blade.php')) {
+            continue; // the block is where the arithmetic is allowed to live
+        }
+
+        expect((string) file_get_contents($view))->not->toContain('calc(var(--vakproef-radius)');
     }
 });
 
