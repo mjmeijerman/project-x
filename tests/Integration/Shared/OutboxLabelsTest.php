@@ -44,7 +44,7 @@ beforeEach(function (): void {
 it('names every documented event in a sentence, in both locales', function (): void {
     $names = documentedEventNames();
 
-    expect($names)->toHaveCount(68);
+    expect($names)->toHaveCount(70);
 
     $shipped = app(ShippedTranslations::class);
     $missing = [];
