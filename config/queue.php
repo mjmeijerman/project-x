@@ -39,7 +39,10 @@ return [
 
         'database' => [
             'driver' => 'database',
-            'connection' => env('DB_QUEUE_CONNECTION'),
+            // No fallback of its own: a queue that names a driver this stack does not
+            // run writes to a file and stops, silently. MariaDB is the only supported
+            // driver, so the queue borrows the app's default connection (see .env.example).
+            'connection' => env('DB_QUEUE_CONNECTION') ?: config('database.default'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
             'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
@@ -105,7 +108,8 @@ return [
     */
 
     'batching' => [
-        'database' => env('DB_CONNECTION', 'sqlite'),
+        // Same rule as the database queue below: no fallback of its own, MariaDB only.
+        'database' => env('DB_CONNECTION') ?: config('database.default'),
         'table' => 'job_batches',
     ],
 
@@ -124,7 +128,8 @@ return [
 
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'sqlite'),
+        // Same rule: the app's default connection, never a driver the stack lacks.
+        'database' => env('DB_CONNECTION') ?: config('database.default'),
         'table' => 'failed_jobs',
     ],
 
