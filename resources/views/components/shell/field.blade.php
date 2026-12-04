@@ -5,8 +5,9 @@
     border or the placeholder shows up here before it is saved, in the same markup the
     login page uses.
 
-    A password field passes reveal, which adds the eye: a real button with an inline SVG
-    (an eye, and an eye with a slash while the password is visible) drawn in currentColor,
+    A password field passes reveal, which adds the eye: a real button with two icons from
+    the shell's sprite (an eye, and an eye with a slash while the password is visible) drawn
+    in currentColor,
     an accessible name that flips between "show" and "hide", aria-pressed telling the
     truth, a 44x44 hit area, a focus ring, and one script for the whole page. No password
     is ever sent back: the value stays in the input and the toggle only changes its type.
@@ -39,15 +40,8 @@
                 data-show="{{ __('app.password_show') }}"
                 data-hide="{{ __('app.password_hide') }}"
             >
-                <svg class="reveal-icon reveal-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" />
-                    <circle cx="12" cy="12" r="3" />
-                </svg>
-                <svg class="reveal-icon reveal-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" />
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M4 20 20 4" />
-                </svg>
+                <x-shell.icon name="eye" class="reveal-icon reveal-eye" />
+                <x-shell.icon name="eye-off" class="reveal-icon reveal-eye-off" />
             </button>
         @endif
     </div>

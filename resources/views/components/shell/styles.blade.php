@@ -61,11 +61,37 @@
     .vp nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; font-size: .9rem; }
     .vp nav a[aria-current='page'] { font-weight: 600; text-decoration: none; }
 
-    .vp .prefs, .vp .preferences { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .85rem; }
-    .vp .prefs form, .vp .preferences form { display: inline; }
-    .vp .prefs span, .vp .preferences span { color: var(--vakproef-muted); }
+    /* The two switches, as a row of fixed-size boxes.
 
-    .vp .prefs button, .vp .prefs a, .vp .linkish, .vp .preferences button {
+       Each control is one square whatever it holds - a two-letter code, a sun, a moon.
+       That is the whole point: a word is as wide as its word is, so the old palette
+       switch ("licht", "donker", "systeem") changed the row's width when a visitor
+       switched and moved everything beside it. A fixed box makes the row the same
+       rectangle before and after, which is what the browser test measures. */
+    .vp .prefs, .vp .preferences { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; font-size: .85rem; }
+    .vp .prefs form, .vp .preferences form { display: inline-flex; margin: 0; gap: .35rem; }
+    .vp .prefs-switch { display: inline-flex; align-items: center; gap: .35rem; color: var(--vakproef-muted); }
+
+    .vp .prefs button, .vp .preferences button {
+        position: relative;
+        box-sizing: border-box;
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
+        padding: 0;
+        display: inline-grid;
+        place-items: center;
+        border: 1px solid var(--vakproef-border);
+        background: transparent;
+        color: var(--vakproef-text);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        font: inherit;
+        font-size: .8rem;
+        cursor: pointer;
+    }
+
+    /* Everything else that is a small control keeps its word and its own width: a
+       sentence's button is not a square. */
+    .vp .prefs a, .vp .linkish {
         border: 1px solid var(--vakproef-border);
         background: transparent;
         color: var(--vakproef-text);
@@ -77,12 +103,35 @@
         text-decoration: none;
     }
 
+    /* Pressed is more than a colour: a second border, a heavier word and a bar under the
+       glyph, so "on" survives a high-contrast scheme and a printed page. */
     .vp .prefs button[aria-pressed='true'],
     .vp .preferences button[aria-current='true'] {
+        border-width: 2px;
         border-color: var(--vakproef-primary);
         color: var(--vakproef-primary);
         font-weight: 600;
     }
+
+    .vp .prefs button[aria-pressed='true']::after {
+        content: '';
+        position: absolute;
+        inset-inline: .5rem;
+        inset-block-end: .3rem;
+        block-size: 2px;
+        background: currentColor;
+        border-radius: 999px;
+    }
+
+    .vp .prefs button[disabled] { cursor: default; opacity: .6; }
+
+    /* One sprite, one size. An icon is as tall as the word it stands beside and takes the
+       control's colour, because the drawing is `stroke: currentColor` - which is what a
+       light palette, a dark palette and an instance's own brand all reach without a
+       second copy of the glyph. The hook is `data-icon`, not a class, so a control keeps
+       whatever class it already had. */
+    .vp [data-icon] { display: block; inline-size: 1.05rem; block-size: 1.05rem; flex: none; }
+    .vp .prefs-button--icon [data-icon] { inline-size: 1.15rem; block-size: 1.15rem; }
 
     .vp main { max-width: 56rem; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
     .vp main.narrow { max-width: 40rem; padding-top: 2rem; }
@@ -119,9 +168,15 @@
     /* The list folds: a twenty-lesson course would otherwise push the lesson somebody came
        for off the first screen. Native details, so there is no state to keep and nothing to
        load before it works. The summary is the position, so a closed list still answers. */
+    /* The list's marker is a glyph from the sprite, not the browser's triangle and not a
+       character: it points along the reading direction while the list is closed and turns
+       down when it is open. */
     .vp .lesson-fold { display: block; margin-bottom: var(--vakproef-density-section); }
-    .vp .lesson-fold > summary { cursor: pointer; padding: var(--vakproef-density-row) 0; border-bottom: 1px solid var(--vakproef-border); font-weight: 600; }
+    .vp .lesson-fold > summary { list-style: none; display: flex; gap: .5rem; align-items: center; cursor: pointer; padding: var(--vakproef-density-row) 0; border-bottom: 1px solid var(--vakproef-border); font-weight: 600; }
+    .vp .lesson-fold > summary::-webkit-details-marker { display: none; }
     .vp .lesson-fold > summary:focus-visible { outline: 3px solid var(--vakproef-accent); outline-offset: 2px; }
+    .vp .fold-marker { transition: transform .15s ease; }
+    .vp .lesson-fold[open] .fold-marker { transform: rotate(90deg); }
     .vp nav.lesson-index { display: block; margin-top: .75rem; }
     .vp .lesson-index ol { list-style: none; margin: 0; padding: 0; }
     .vp .lesson-index li { padding: var(--vakproef-density-row) 0; border-top: 1px solid var(--vakproef-border); }
@@ -135,8 +190,11 @@
     .vp .index-number { min-width: 2rem; color: var(--vakproef-muted); font-variant-numeric: tabular-nums; }
     .vp .index-title { font-weight: 600; }
     .vp .index-row .now { font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vakproef-primary); }
-    .vp .lock { font-size: .9rem; }
-
+    /* A lesson that is not open is a lock, and a finished one is a tick: two glyphs from
+       the one sprite, in the control's own colour. The words beside them say the same
+       thing, so the glyph is decoration and never the message. */
+    .vp .lock, .vp .check { display: inline-flex; align-items: center; color: var(--vakproef-muted); }
+    .vp .lock [data-icon], .vp .check [data-icon] { inline-size: .95rem; block-size: .95rem; }
     /* Vorige and volgende at the foot of a lesson: the ends of the room, one on each side. */
     .vp nav.lesson-nav { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; margin-top: var(--vakproef-density-section); }
     .vp .lesson-nav .button { text-decoration: none; }

@@ -24,6 +24,13 @@ return [
     // The two switches in the shell: a visitor's language and light/dark choice.
     'language' => 'Language',
     'appearance' => 'Appearance',
+    // The name of each shipped language, spoken by the language switch: "EN" is a code
+    // on a button, and a screen reader reads two letters unless the button says the
+    // name. Nested under `language`, so the key stays in the appearance group.
+    'language_code' => [
+        'nl' => 'Dutch',
+        'en' => 'English',
+    ],
     'light' => 'light',
     'dark' => 'dark',
     // The third state of the switch: the visitor's own operating system decides.

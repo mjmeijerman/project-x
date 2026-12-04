@@ -34,6 +34,11 @@
 
 <details class="lesson-fold"{{ $open ? ' open' : '' }}>
     <summary>
+        {{-- Points along the reading direction while the list is closed, turns down when it
+             is open: the list says whether it is folded without a word and without the
+             browser's own triangle. --}}
+        <x-shell.icon name="chevron" class="fold-marker" />
+
         @if ($currentId !== null && $current !== null)
             {{ __('trainee.courses.lessons_here', ['position' => $current->position, 'total' => $total, 'title' => $name($current)]) }}
         @elseif ($current !== null)
@@ -60,7 +65,7 @@
                         <span class="index-row index-row--locked">
                             <span class="index-number">{{ $entry->position }}.</span>
                             <span class="index-title">{{ $name($entry) }}</span>
-                            <span class="lock" aria-hidden="true">🔒</span>
+                            <span class="lock"><x-shell.icon name="lock" /></span>
                             <span class="meta">
                                 {{ $behind > 1
                                     ? __('trainee.quiz.locked_lessons')
@@ -77,7 +82,7 @@
                             <span class="index-title">{{ $name($entry) }}</span>
 
                             @if ($entry->completed)
-                                <span class="check" aria-hidden="true">✓</span>
+                                <span class="check"><x-shell.icon name="check" /></span>
                                 <span class="done">{{ __('trainee.courses.done') }}</span>
 
                                 @isset($scores[$entry->lessonId])
@@ -100,7 +105,7 @@
                     @else
                         <span class="index-row index-row--locked">
                             <span class="index-title">{{ __('trainee.quiz.exam_title') }}</span>
-                            <span class="lock" aria-hidden="true">🔒</span>
+                            <span class="lock"><x-shell.icon name="lock" /></span>
                             <span class="meta">{{ __('trainee.quiz.exam_locked') }}</span>
                         </span>
                     @endif
