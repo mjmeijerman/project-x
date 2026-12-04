@@ -43,15 +43,17 @@ it('lets a logo be zoomed both ways, from 10 to 400 percent, with a fit button',
         ->toContain('shiftKey ? 10 : 1');
 });
 
-it('draws all four renditions from one crop, and paints the outside with the site background', function (): void {
+it('draws all three renditions from one crop, paints the outside with the site background, and leaves the tab icon to its own control', function (): void {
     $html = (string) $this->actingAs(anAdmin(), 'admin')->get('/admin/appearance')->assertOk()->getContent();
 
-    foreach (['header', 'panel', 'favicon', 'mail'] as $rendition) {
+    foreach (['header', 'panel', 'mail'] as $rendition) {
         expect($html)->toContain('data-rendition="'.$rendition.'"');
     }
 
-    // The favicon preview is square, because the stored icon is.
-    expect($html)->toContain('data-rendition="favicon" width="96" height="96"');
+    // The logo does not produce a tab icon: a 4:1 crop shown as a 1:1 icon was a preview
+    // of a file that never exists, and the favicon upload has its own square control now
+    // (tests/Functional/Cropper/FaviconControlTest.php pins that one).
+    expect($html)->not->toContain('data-rendition="favicon"');
 
     // Out-zoomed, the area inside the frame but outside the image is the page's own
     // background, in the mode being edited - so "what will this look like" is answered.

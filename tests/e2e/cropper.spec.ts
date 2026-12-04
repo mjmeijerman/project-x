@@ -272,8 +272,10 @@ test('the cropper shows the same crop in the previews and in the file it saves',
 
   // Each rendition is polled instead of sampled once: a canvas that is redrawn on the next
   // frame answers with the previous frame for a moment, and that is a stale read, not a
-  // broken crop.
-  for (const kind of ['header', 'panel', 'favicon', 'mail']) {
+  // broken crop. Three and not four: the tab icon is a square of its own and left this
+  // strip (it is the favicon's own control now), and the browser spec `favicon.spec.ts`
+  // is what proves it stayed out.
+  for (const kind of ['header', 'panel', 'mail']) {
     await expect
       .poll(
         async () => {
