@@ -85,6 +85,13 @@ it('names a group for every key it ships, with nothing quietly in Overig', funct
         'app.intro',
         'app.staff',
         'app.tagline',
+        // The favicon control's own three sentences, from `lang/{nl,en}/favicon.php`: a
+        // group of its own because the panel's own file is held by another worker this
+        // round. They belong to the appearance page and are classified there the day the
+        // panel's file is free to take them.
+        'favicon.frame_caption',
+        'favicon.preview_tab_2x',
+        'favicon.sizes_caption',
         'trainee.shell.back_to_admin',
         'trainee.shell.certificates',
         'trainee.shell.courses',
