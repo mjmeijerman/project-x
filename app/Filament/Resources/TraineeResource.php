@@ -7,12 +7,14 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\TraineeResource\Pages\ListTrainees;
 use App\Filament\Resources\TraineeResource\Pages\ViewTrainee;
 use App\Filament\Support\DomainRefusal;
+use App\Filament\Support\PanelRows;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -61,12 +63,17 @@ final class TraineeResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $rows = app(PanelRows::class);
+
         return $table
             ->defaultSort('invited_at', 'desc')
             ->columns([
-                TextColumn::make('name')->label(__('trainee.shell.greeting'))->searchable(),
-                TextColumn::make('email')->label(__('trainee.login.email'))->searchable(),
-                TextColumn::make('status')->label('Status')->badge(),
+                TextColumn::make('name')->label(__('panel.table.name'))->searchable(),
+                TextColumn::make('email')->label(__('panel.table.email'))->searchable(),
+                TextColumn::make('status')
+                    ->label(__('panel.table.status'))
+                    ->badge()
+                    ->formatStateUsing(fn (mixed $state): string => $rows->status(is_string($state) ? $state : null)),
                 TextColumn::make('two_factor_method')
                     ->label(__('two_factor.panel.section'))
                     ->badge()
@@ -75,9 +82,13 @@ final class TraineeResource extends Resource
                         'email' => __('two_factor.panel.method_email'),
                         default => __('two_factor.panel.not_enrolled'),
                     }),
-                TextColumn::make('course_id')->label(__('trainee.certificates.course'))->searchable()->placeholder('-'),
-                TextColumn::make('invited_at')->label(__('trainee.invitation.title'))->dateTime(),
-                TextColumn::make('activated_at')->label(__('trainee.invitation.chosen'))->dateTime()->placeholder('-'),
+                // The course by title, not by the uuid that names it in the row.
+                TextColumn::make('course_id')
+                    ->label(__('panel.table.course'))
+                    ->state(fn (TraineeRecord $record): string => $rows->course($record->course_id) ?? '-')
+                    ->url(fn (TraineeRecord $record): ?string => $rows->courseUrl($record->course_id)),
+                TextColumn::make('invited_at')->label(__('panel.table.invited_at'))->dateTime(),
+                TextColumn::make('activated_at')->label(__('panel.table.activated_at'))->dateTime()->placeholder('-'),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -122,9 +133,12 @@ final class TraineeResource extends Resource
                     ->modalSubmitActionLabel(__('panel.trainees.impersonate'))
                     ->action(fn (TraineeRecord $record) => redirect()->route('admin.impersonate.start', ['trainee' => (string) $record->getKey()])),
                 Action::make('revoke')
-                    ->label(__('trainee.courses.cancelled'))
+                    ->label(__('panel.seat.withdraw'))
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->modalHeading(__('panel.seat.withdraw'))
+                    ->modalDescription(__('panel.seat.withdraw_explain'))
+                    ->modalSubmitActionLabel(__('panel.seat.withdraw'))
                     ->visible(fn (TraineeRecord $record): bool => $record->enrollment_id !== null)
                     ->action(fn (TraineeRecord $record) => app(EventDispatcher::class)->dispatch(new EnrollmentCancellationRequested(
                         Id::generate(),
@@ -177,16 +191,48 @@ final class TraineeResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
+        $rows = app(PanelRows::class);
+
         return $schema->components([
-            TextEntry::make('id')->label('Id'),
-            TextEntry::make('name')->label(__('trainee.shell.greeting')),
-            TextEntry::make('email')->label(__('trainee.login.email')),
-            TextEntry::make('status')->label('Status'),
-            TextEntry::make('course_id')->label(__('trainee.certificates.course'))->placeholder('-'),
-            TextEntry::make('enrollment_id')->label('Enrollment')->placeholder('-'),
-            TextEntry::make('invited_at')->label(__('trainee.invitation.title')),
-            TextEntry::make('invitation_expires_at')->label(__('trainee.invitation.expires')),
-            TextEntry::make('activated_at')->label(__('trainee.invitation.chosen'))->placeholder('-'),
+            Section::make(__('trainee.title'))
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('name')->label(__('panel.table.name')),
+                    TextEntry::make('email')->label(__('panel.table.email')),
+                    TextEntry::make('status')
+                        ->label(__('panel.table.status'))
+                        ->badge()
+                        ->formatStateUsing(fn (mixed $state): string => $rows->status(is_string($state) ? $state : null)),
+                    TextEntry::make('two_factor_method')
+                        ->label(__('two_factor.panel.section'))
+                        ->formatStateUsing(fn (mixed $state): string => match ($state) {
+                            'app' => __('two_factor.panel.method_app'),
+                            'email' => __('two_factor.panel.method_email'),
+                            default => __('two_factor.panel.not_enrolled'),
+                        }),
+                    TextEntry::make('course_id')
+                        ->label(__('panel.table.course'))
+                        ->state(fn (TraineeRecord $record): string => $rows->course($record->course_id) ?? '-')
+                        ->url(fn (TraineeRecord $record): ?string => $rows->courseUrl($record->course_id)),
+                    TextEntry::make('enrollment_id')
+                        ->label(__('panel.table.enrollment'))
+                        ->placeholder('-')
+                        ->url(fn (TraineeRecord $record): ?string => $rows->enrollmentUrl($record->enrollment_id)),
+                    TextEntry::make('invited_at')->label(__('panel.table.invited_at')),
+                    TextEntry::make('invitation_expires_at')->label(__('panel.table.invitation_expires')),
+                    TextEntry::make('activated_at')->label(__('panel.table.activated_at'))->placeholder('-'),
+                ]),
+            // Last, and labelled: the id a support desk asks for, not a row's identity.
+            Section::make(__('panel.record.technical'))
+                ->collapsed()
+                ->schema([
+                    TextEntry::make('id')
+                        ->label(__('panel.record.id'))
+                        ->helperText(__('panel.record.id_help'))
+                        ->fontFamily('mono')
+                        ->copyable()
+                        ->copyMessage(__('panel.record.id_copied')),
+                ]),
         ]);
     }
 

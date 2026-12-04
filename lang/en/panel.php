@@ -213,6 +213,37 @@ return [
     'accounts.deleted_admin_name' => 'Deleted administrator',
     'accounts.deleted_trainee_name' => 'Deleted trainee',
 
+    // Column and field labels the panel's rows share. One word per concept in both
+    // languages: a deelnemer is a participant, an inschrijving is an enrollment.
+    'table.name' => 'Name',
+    'table.email' => 'Email address',
+    'table.status' => 'Status',
+    'table.learner' => 'Participant',
+    'table.course' => 'Course',
+    'table.enrolled_at' => 'Enrolled on',
+    'table.completed_at' => 'Completed on',
+    'table.invited_at' => 'Invited on',
+    'table.activated_at' => 'Account active since',
+    'table.enrollment' => 'Enrollment',
+    'table.invitation_expires' => 'Invitation expires on',
+    'status.active' => 'Active',
+    'status.cancelled' => 'Revoked',
+    'status.completed' => 'Completed',
+    'status.withdrawn' => 'Withdrawn',
+    'status.invited' => 'Invited',
+    // An id is a number a support desk asks for, never a row's name.
+    'record.id' => 'Technical id',
+    'record.id_help' => 'For support only: this number belongs to this row.',
+    'record.technical' => 'For support',
+    'record.id_copied' => 'Copied',
+
+    // The two lists answer two questions, and each page says which one.
+    'enrollments.help' => 'Who is on which course: progress, attempts and the result. Who has access and whether the invitation was accepted is on Participants.',
+    'seat.withdraw' => 'Withdraw enrollment',
+    'seat.withdraw_explain' => 'This person loses access to this course. A certificate that was already issued stays valid.',
+    'seat.withdrawn' => 'Enrollment withdrawn.',
+    'trainees.help' => 'Who has access, whether the invitation was accepted, and the actions that belong to an account. Progress and results are on Enrollments.',
+
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Group',
     'translations.group.appearance' => 'Appearance',
@@ -224,4 +255,11 @@ return [
     'translations.group.operations' => 'Operations',
     'translations.group.errors' => 'Errors',
     'translations.group.other' => 'Other',
+    'translations.locale' => 'Language',
+    'translations.key' => 'Key',
+    'translations.shipped' => 'In the file',
+    'translations.override' => 'Edited',
+    'translations.only_overridden' => 'Edited only',
+    'translations.override_action' => 'Edit text',
+    'translations.override_field' => 'Edited text (leave empty for no change)',
 ];

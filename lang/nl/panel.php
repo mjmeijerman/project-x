@@ -216,6 +216,41 @@ return [
     'accounts.deleted_admin_name' => 'Verwijderde beheerder',
     'accounts.deleted_trainee_name' => 'Verwijderde deelnemer',
 
+    // Column and field labels the panel's rows share. One word per concept in both
+    // languages, so a list, a detail page and a page title never drift apart: a deelnemer
+    // is a participant, an inschrijving is an enrollment, a cursus is a course.
+    'table.name' => 'Naam',
+    'table.email' => 'E-mailadres',
+    'table.status' => 'Status',
+    'table.learner' => 'Deelnemer',
+    'table.course' => 'Cursus',
+    'table.enrolled_at' => 'Ingeschreven op',
+    'table.completed_at' => 'Afgerond op',
+    'table.invited_at' => 'Uitgenodigd op',
+    'table.activated_at' => 'Account actief sinds',
+    'table.enrollment' => 'Inschrijving',
+    'table.invitation_expires' => 'Uitnodiging verloopt op',
+    'status.active' => 'Actief',
+    'status.cancelled' => 'Ingetrokken',
+    'status.completed' => 'Afgerond',
+    'status.withdrawn' => 'Teruggetrokken',
+    'status.invited' => 'Uitgenodigd',
+    // An id is a number a support desk asks for, never a row's name. It sits at the
+    // bottom of a detail page, in monospace, next to a copy button, and says what it is.
+    'record.id' => 'Technische id',
+    'record.id_help' => 'Alleen voor support: dit nummer hoort bij deze rij.',
+    'record.technical' => 'Voor support',
+    'record.id_copied' => 'Gekopieerd',
+
+    // The two lists answer two questions, and each page says which one. The sentence is
+    // on the page because the demo gives each deelnemer one cursus, which makes the two
+    // lists look alike until somebody says what the difference is.
+    'enrollments.help' => 'Wie zit op welke cursus: voortgang, pogingen en het resultaat. Wie toegang heeft en of de uitnodiging al is aangenomen, staat bij Deelnemers.',
+    'seat.withdraw' => 'Inschrijving intrekken',
+    'seat.withdraw_explain' => 'Deze persoon verliest de toegang tot deze cursus. Een certificaat dat al is uitgegeven blijft geldig.',
+    'seat.withdrawn' => 'Inschrijving ingetrokken.',
+    'trainees.help' => 'Wie toegang heeft, of de uitnodiging al is aangenomen, en de knoppen die bij een account horen. Voortgang en resultaat staan bij Inschrijvingen.',
+
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Groep',
     'translations.group.appearance' => 'Weergave',
@@ -227,4 +262,11 @@ return [
     'translations.group.operations' => 'Bediening',
     'translations.group.errors' => 'Fouten',
     'translations.group.other' => 'Overig',
+    'translations.locale' => 'Taal',
+    'translations.key' => 'Sleutel',
+    'translations.shipped' => 'In het bestand',
+    'translations.override' => 'Aangepast',
+    'translations.only_overridden' => 'Alleen aangepast',
+    'translations.override_action' => 'Tekst aanpassen',
+    'translations.override_field' => 'Aangepaste tekst (leeg laten = geen aanpassing)',
 ];
