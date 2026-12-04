@@ -19,10 +19,10 @@
  * and a seeded trainee invitation per person.
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/admin-session';
 
 import { expectMail } from './support/mail';
-import { satisfySecondFactor, signInAsAdmin } from './support/second-factor';
+import { satisfySecondFactor } from './support/second-factor';
 
 const ANNAS_COURSE = '/admin/courses/00000000-0000-4000-8000-00000000c001';
 
@@ -35,13 +35,9 @@ const CHOICE = 'een-heel-lang-wachtwoord';
 /** The one link an admin invitation carries: the set-password page, with its 64-hex token. */
 const ADMIN_INVITATION = /https?:\/\/[^\s"'<>]*\/uitnodiging-beheerder\/[0-9a-f]{64}/;
 
-const signIn = signInAsAdmin;
-
 test('the editor carries the text between modes and keeps inline code a code span', async ({
   page,
 }) => {
-  await signIn(page);
-
   await page.goto(ANNAS_COURSE);
   await page.getByRole('button', { name: 'Lestekst' }).click();
 
@@ -80,8 +76,6 @@ test('the editor carries the text between modes and keeps inline code a code spa
 test('a draft course offers no invitation, and says on the button what it needs', async ({
   page,
 }) => {
-  await signIn(page);
-
   await page.goto('/admin/courses');
 
   await page.getByRole('button', { name: /^Cursussen/ }).click();
@@ -110,8 +104,6 @@ test('a draft course offers no invitation, and says on the button what it needs'
 test('a new admin chooses a password and lands in the panel, on the admin guard', async ({
   page,
 }) => {
-  await signIn(page);
-
   await page.goto('/admin/beheerders');
 
   await page.getByRole('button', { name: 'Nieuwe beheerder' }).click();

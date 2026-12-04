@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test'
-import { signInAsAdmin } from './support/second-factor'
+import { expect, test } from './support/admin-session'
 
 /*
  * The panel answers when a person touches it.
@@ -12,7 +11,6 @@ import { signInAsAdmin } from './support/second-factor'
  */
 
 test('the brand name is visible under the logo', async ({ page }) => {
-  await signInAsAdmin(page)
   await page.goto('/admin')
 
   const name = page.locator('.fi-topbar [data-panel-brand]')
@@ -38,7 +36,6 @@ test('the brand name is visible under the logo', async ({ page }) => {
 })
 
 test('a toggle that goes off takes its navigation entry with it, without a reload', async ({ page }) => {
-  await signInAsAdmin(page)
   await page.goto('/admin/features')
 
   const entry = page.locator('.fi-sidebar-nav a', { hasText: 'Vertalingen' })
@@ -61,7 +58,6 @@ test('a toggle that goes off takes its navigation entry with it, without a reloa
 })
 
 test('a saved appearance changes the page it was saved on', async ({ page }) => {
-  await signInAsAdmin(page)
   await page.goto('/admin/appearance')
 
   const radius = page.getByLabel('Afronding (px)').first()
@@ -97,7 +93,6 @@ test('a saved appearance changes the page it was saved on', async ({ page }) => 
 })
 
 test('the rounding field states 0 to 32 before it refuses 33', async ({ page }) => {
-  await signInAsAdmin(page)
   await page.goto('/admin/appearance')
 
   const sentence = 'Tussen 0 en 32 pixels.'

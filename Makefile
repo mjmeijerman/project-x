@@ -234,7 +234,9 @@ pest: ## Run every Pest suite in parallel in the current stack (STACK=dev|test)
 # after a pass - is published inside the request that causes it, so the journey does not
 # wait for a scheduler tick.
 #
-# One spec file per invocation, each from its own seeded instance. Two specs in one run
+# One spec file per invocation, each from its own seeded instance: `scripts/e2e-reseed.sh`
+# keeps one seeded template and restores it, so the per-spec price is a dump and a
+# restore instead of a migration, a seed and five relays. Two specs in one run
 # share a schema, a mail catcher and a throttle bucket per client, so the second one meets
 # what the first left: a spent thirty-second code, a mail that belongs to a database that
 # has been reseeded since, ten POSTs inside one minute. Those are the harness's artefacts,
@@ -265,32 +267,47 @@ e2e-check:
 
 # One line, because a recipe line is one shell: the loop below has to see every command
 # of the reseed before it starts the spec.
-E2E_RESEED := $(TEST_DC) php artisan migrate:fresh --force >/dev/null \
-	&& $(TEST_DC) php artisan vakproef:dev-admin >/dev/null \
-	&& $(TEST_DC) php artisan db:seed --class=E2eSeeder --force >/dev/null \
-	&& $(TEST_DC) php artisan catalog:outbox:relay --limit=1000 >/dev/null \
-	&& $(TEST_DC) php artisan trainee:outbox:relay --limit=1000 >/dev/null \
-	&& $(TEST_DC) php artisan outbox:relay --limit=1000 >/dev/null \
-	&& $(TEST_DC) php artisan certification:outbox:relay --limit=1000 >/dev/null \
-	&& $(TEST_DC) php artisan vakproef:outbox:relay --limit=1000 >/dev/null
+E2E_DB_ENV := GATE_PROJECT=$(TEST_PROJECT) GATE_COMPOSE_FILE=docker/compose.test.yml GATE_OVERRIDE=$(COMPOSE_OVERRIDE)
+E2E_RESEED := $(E2E_DB_ENV) ./scripts/e2e-reseed.sh $(TEST_DATABASE)
+
+E2E_IMAGE := vakproef/e2e:1.56.0
+
+# The journey's own image, built once. Its command used to `npm install
+# @playwright/test` on every one of the nine invocations, which is nine downloads from
+# the network per run; the install is a layer now (docker/e2e.Dockerfile), so a warm
+# `make e2e` installs nothing at all and a CI runner installs it once per cache miss.
+e2e-image: ## Build the browser journey's image (the test stack's Playwright container)
+	@docker image inspect $(E2E_IMAGE) >/dev/null 2>&1 || $(TEST_COMPOSE) --profile e2e build e2e
 
 e2e: e2e-check ## Run the browser journey in the test stack (Playwright, no host browser needed; SPEC=<name> runs one spec)
 	@$(MAKE) --no-print-directory test-up
+	@$(MAKE) --no-print-directory e2e-image
 	@# The panel builds FilePond from the compiled assets, and without them there is no
 	@# file input on the appearance page at all: `cropper.spec.ts` then fails with "No logo
 	@# file field on this page.", which reads like a page bug and is a missing
 	@# `npm run build`. `make ci-full` has built them by the time it gets here; a bare
 	@# `make e2e` on a cold stack has not.
 	@$(TEST_DC) test -f public/build/manifest.json || STACK=test $(MAKE) --no-print-directory assets
-	@$(TEST_COMPOSE) --profile e2e up -d --no-build --wait --wait-timeout 120 mailpit
-	@$(TEST_COMPOSE) --profile e2e up -d --no-build --force-recreate nginx
-	@$(TEST_COMPOSE) --profile scheduler up -d --no-build --force-recreate scheduler
-	@status=0; for spec in $(E2E_RUN); do \
+	@# `up -d`, not a force-recreate: nginx resolves the application's address per request
+	@# (services/nginx.conf keeps a resolver), so a recreated application needs no restart
+	@# here, and a recreate of two services per run cost seconds to prove nothing changed.
+	@$(TEST_COMPOSE) --profile e2e up -d --no-build --wait --wait-timeout 120 mailpit nginx
+	@$(TEST_COMPOSE) --profile scheduler up -d --no-build scheduler
+	@# nginx and the scheduler stay up between runs: a stopped service is a start the
+	@# next run pays for, and the stack belongs to this checkout - `make test-down` is
+	@# the one command that takes it down.
+	@# One browser container, kept up for the whole loop: `compose run --rm` per spec paid
+	@# two and a half seconds of container start for a spec that can take one, ten times
+	@# a run. The container is the same image with the same mount, so `docker exec` into
+	@# it is the same run with the start already paid.
+	@container=$(TEST_PROJECT)-e2e-run; \
+	docker rm -f $$container >/dev/null 2>&1 || true; \
+	$(TEST_COMPOSE) --profile e2e run -d --name $$container --entrypoint sh e2e -c 'sleep 86400' >/dev/null; \
+	trap 'docker rm -f $$container >/dev/null 2>&1 || true' EXIT; \
+	status=0; for spec in $(E2E_RUN); do \
 		echo "e2e: $$spec"; \
-		{ $(E2E_RESEED) && $(TEST_COMPOSE) --profile e2e run --rm -e E2E_SPEC=$$spec e2e; } || { status=$$?; break; }; \
+		{ $(E2E_RESEED) && docker exec -e E2E_SPEC=$$spec $$container node /opt/e2e/node_modules/@playwright/test/cli.js test $$spec; } || { status=$$?; break; }; \
 	done; \
-	$(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; \
-	$(TEST_COMPOSE) --profile scheduler stop scheduler >/dev/null 2>&1 || true; \
 	exit $$status
 
 demo: ## Seed the demo Laravel course, its lesson quizzes and its final exam (STACK=dev|test)
