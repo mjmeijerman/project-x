@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
+use Vakproef\Shared\Infrastructure\Theme\PublicIcon;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 
 /**
@@ -24,6 +25,7 @@ final readonly class ShareAppearance
     public function __construct(
         private CurrentAppearance $appearance,
         private PublicLogo $logo,
+        private PublicIcon $icon,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -33,14 +35,11 @@ final readonly class ShareAppearance
         View::share('theme', $tokens);
         View::share('logoUrl', $this->logo->url($tokens->logo));
 
-        // The tab icon and the touch icon are their own renditions: a square of the brand
-        // colour with the logo contained at its own ratio. A browser handed a 4:1 wordmark
-        // for `rel="icon"` squeezes it into a smear, which is the defect this replaces.
-        View::share('logoIcons', [
-            32 => $this->logo->icon($tokens->logo, 32),
-            96 => $this->logo->icon($tokens->logo, 96),
-            180 => $this->logo->icon($tokens->logo, 180),
-        ]);
+        // The tab icon, the bookmark tile and the touch icon: one list, in one of three
+        // states (an uploaded favicon, the logo's contained square, or the shipped icon),
+        // so every page in the instance shows the same one. The view renders the list; it
+        // does not decide it.
+        View::share('faviconLinks', $this->icon->links($tokens->icon, $tokens->logo));
 
         return $next($request);
     }

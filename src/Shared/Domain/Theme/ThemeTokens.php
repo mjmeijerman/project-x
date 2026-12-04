@@ -91,6 +91,18 @@ final readonly class ThemeTokens
      */
     public const LOGO_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'];
 
+    /**
+     * The image types a favicon may be: the raster set a logo may be, plus SVG.
+     *
+     * SVG is allowed here and nowhere else, and the reason is the shape of the two
+     * uploads. A favicon is one square drawn at 32 pixels, where a vector is the only
+     * format that stays sharp; it is also served as `image/svg+xml` with a policy that
+     * forbids script and subresources, so the document cannot do anything a tab icon
+     * has no business doing. A logo sits in a mail header, where an SVG is a security
+     * surface nobody needs.
+     */
+    public const ICON_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'svg'];
+
     private const COLOUR = '/^#[0-9a-f]{6}$/';
 
     /**
@@ -111,6 +123,7 @@ final readonly class ThemeTokens
         public string $mode,
         public int $logoHeight = self::LOGO_HEIGHT_DEFAULT,
         public array $perMode = [],
+        public ?string $icon = null,
     ) {
         if (trim($this->brand) === '') {
             throw InvalidTheme::because('the brand name cannot be empty.');
@@ -125,6 +138,10 @@ final readonly class ThemeTokens
 
         if ($this->logo !== null) {
             self::assertLogo($this->logo);
+        }
+
+        if ($this->icon !== null) {
+            self::assertIcon($this->icon);
         }
 
         if (! array_key_exists($this->fontStack, self::FONT_STACKS)) {
@@ -168,6 +185,7 @@ final readonly class ThemeTokens
     public static function fromArray(array $values): self
     {
         $logo = $values['logo'] ?? null;
+        $icon = $values['icon'] ?? null;
         $perMode = $values['per_mode'] ?? [];
 
         if (is_string($perMode)) {
@@ -190,6 +208,7 @@ final readonly class ThemeTokens
             mode: (string) ($values['mode'] ?? ''),
             logoHeight: (int) ($values['logo_height'] ?? self::LOGO_HEIGHT_DEFAULT),
             perMode: is_array($perMode) ? self::normalise($perMode) : [],
+            icon: is_string($icon) && $icon !== '' ? $icon : null,
         );
     }
 
@@ -423,6 +442,7 @@ final readonly class ThemeTokens
         return [
             'brand' => $this->brand,
             'logo' => $this->logo,
+            'icon' => $this->icon,
             'primary' => $this->primary,
             'secondary' => $this->secondary,
             'accent' => $this->accent,
@@ -514,6 +534,15 @@ final readonly class ThemeTokens
 
         if (! in_array($extension, self::LOGO_EXTENSIONS, true)) {
             throw InvalidTheme::because(sprintf('THEME_LOGO must be a .%s file, "%s" given.', implode(', .', self::LOGO_EXTENSIONS), $logo));
+        }
+    }
+
+    private static function assertIcon(string $icon): void
+    {
+        $extension = strtolower(pathinfo($icon, \PATHINFO_EXTENSION));
+
+        if (! in_array($extension, self::ICON_EXTENSIONS, true)) {
+            throw InvalidTheme::because(sprintf('THEME_ICON must be a .%s file, "%s" given.', implode(', .', self::ICON_EXTENSIONS), $icon));
         }
     }
 }

@@ -29,8 +29,11 @@ use Vakproef\Shared\Domain\Feature\Feature;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Shared\Domain\Instance\Instance;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Infrastructure\Theme\FaviconRenditions;
+use Vakproef\Shared\Infrastructure\Theme\InvalidFavicon;
 use Vakproef\Shared\Infrastructure\Theme\InvalidLogo;
 use Vakproef\Shared\Infrastructure\Theme\LogoRenditions;
+use Vakproef\Shared\Infrastructure\Theme\PublicIcon;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 
 /**
@@ -151,6 +154,20 @@ final class AppearanceSettings extends Page
                         ->maxSize(4096)
                         ->imageEditor(false)
                         ->columnSpanFull(),
+                    // The favicon is a second field, not the logo squeezed: a wordmark
+                    // is 4:1 and a tab icon is 1:1, so one upload cannot be both. Square
+                    // and no crop - the file is drawn at 32 pixels, where a crop is a
+                    // decision the admin makes in their own editor.
+                    FileUpload::make('icon')
+                        ->label(__('panel.brand.favicon'))
+                        ->helperText(__('panel.brand.favicon_help'))
+                        ->disk('local')
+                        ->directory('appearance-uploads')
+                        ->visibility('private')
+                        ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'])
+                        ->maxSize(512)
+                        ->imageEditor(false)
+                        ->columnSpanFull(),
                 ])
                 ->columns(2),
 
@@ -239,6 +256,25 @@ final class AppearanceSettings extends Page
                             ->action('removeLogo'),
                     ]),
                 ]),
+
+            // The favicon's own block: its own previews, its own sentence about which of
+            // the three states is in force, and its own remove action.
+            Section::make(__('panel.brand.current_favicon'))
+                ->description(__('panel.brand.current_favicon_help'))
+                ->schema([
+                    View::make('filament.current-icon')
+                        ->viewData(fn (): array => [
+                            'previews' => app(PublicIcon::class)->previews($this->current()->tokens()->icon, $this->current()->tokens()->logo),
+                            'state' => app(PublicIcon::class)->state($this->current()->tokens()->icon, $this->current()->tokens()->logo),
+                        ]),
+                    Actions::make([
+                        Action::make('removeIcon')
+                            ->label(__('panel.brand.remove_favicon'))
+                            ->color('danger')
+                            ->requiresConfirmation()
+                            ->action('removeIcon'),
+                    ]),
+                ]),
         ]);
     }
 
@@ -273,6 +309,35 @@ final class AppearanceSettings extends Page
         }
 
         $logo = $state['logo'] ?? null;
+        $icon = $state['icon'] ?? null;
+
+        // The favicon first, and deliberately: its own store refuses before it writes
+        // anything (size, then type, then an SVG that carries script), so a refused
+        // favicon never leaves a new logo behind under the old row's file names.
+        if (is_string($icon) && $icon !== '') {
+            // Not a refusal, a notice: the spec's rule is that a non-square file is
+            // contained on the brand colour, and an admin who is told so before the tab
+            // shows a small band knows why it looks like that.
+            $square = app(FaviconRenditions::class)->isSquare($icon);
+
+            try {
+                $tokens = ThemeTokens::fromArray([
+                    ...$tokens->toArray(),
+                    'icon' => app(FaviconRenditions::class)->store($icon, $instance->slug, $tokens->brandColour('primary', 'light')),
+                ]);
+            } catch (InvalidFavicon $error) {
+                $this->refuse($error->sentence());
+
+                return;
+            }
+
+            if (! $square) {
+                Notification::make()
+                    ->title(__('panel.brand.favicon_not_square'))
+                    ->warning()
+                    ->send();
+            }
+        }
 
         if (is_string($logo) && $logo !== '') {
             try {
@@ -283,7 +348,7 @@ final class AppearanceSettings extends Page
                     'logo' => app(LogoRenditions::class)->store($logo, $instance->slug, $tokens->brandColour('primary', 'light')),
                 ]);
             } catch (InvalidLogo $error) {
-                $this->refuse($error->getMessage());
+                $this->refuse($error->sentence());
 
                 return;
             }
@@ -294,7 +359,7 @@ final class AppearanceSettings extends Page
         // Re-fill from what was saved, and take a new comparison base: the values on
         // screen are now the origin, so a second Save of an untouched form changes
         // nothing and records nothing.
-        $this->form->fill([...$this->formState($tokens), 'logo' => null]);
+        $this->form->fill([...$this->formState($tokens), 'logo' => null, 'icon' => null]);
         $this->origin = [...$this->formState($tokens), 'shipped' => $this->origin['shipped'] ?? []];
 
         Notification::make()->title(__('panel.appearance.saved'))->success()->send();
@@ -311,6 +376,26 @@ final class AppearanceSettings extends Page
         ]));
 
         Notification::make()->title(__('panel.brand.logo_removed'))->success()->send();
+    }
+
+    /**
+     * "Favicon verwijderen": the icon files go, the row forgets them, and the tab falls
+     * back to the logo's contained square - never to a blank tab.
+     *
+     * The logo's `icon-*` renditions are left alone by FaviconRenditions::forget on
+     * purpose: they are what this fallback draws.
+     */
+    public function removeIcon(): void
+    {
+        $instance = app(Instance::class);
+
+        app(FaviconRenditions::class)->forget($instance->slug);
+        $this->dispatchAppearance($instance, ThemeTokens::fromArray([
+            ...$this->current()->tokens()->toArray(),
+            'icon' => null,
+        ]));
+
+        Notification::make()->title(__('panel.brand.favicon_removed'))->success()->send();
     }
 
     /**
@@ -553,6 +638,7 @@ final class AppearanceSettings extends Page
         $state = [
             'brand' => $tokens->brand,
             'logo' => null,
+            'icon' => null,
             'logo_height' => $tokens->logoHeight,
             'radius' => $tokens->radius,
             'density' => $tokens->density,
@@ -623,6 +709,7 @@ final class AppearanceSettings extends Page
         $input = [
             'brand' => (string) ($this->data['brand'] ?? $current->brand),
             'logo' => $current->logo,
+            'icon' => $current->icon,
             'font_stack' => (string) ($this->data['font_stack'] ?? $current->fontStack),
             'radius' => (int) ($this->data['radius'] ?? $current->radius),
             'density' => (string) ($this->data['density'] ?? $current->density),

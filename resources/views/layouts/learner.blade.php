@@ -15,7 +15,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') &middot; {{ $theme->brand }}</title>
     <x-theme-tokens :tokens="$theme" :media="true" :follow-os="$followOs" />
-    <x-shell.icons :icons="$logoIcons" />
+    <x-shell.icons :links="$faviconLinks" />
     <x-shell.styles :tokens="$theme" />
 </head>
 <body class="vp">

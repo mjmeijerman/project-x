@@ -35,13 +35,14 @@ Route::get('/', LandingController::class)->name('home');
 /*
  * The logo an instance uploaded, served from the disk it lives on.
  *
- * The route's constraints are the allow-list: one directory level, one of the five
- * rendition heights, one of the three raster extensions. Anything else is a 404
- * before a controller is built, and SVG has no route at all (ADR-0006).
+ * The route's constraints are the allow-list: one directory level, one of the five logo
+ * rendition heights or the three favicon sizes, one of the three raster extensions, and
+ * - for the favicon only - one SVG. Anything else is a 404 before a controller is built,
+ * and an SVG *logo* has no route at all (ADR-0006).
  */
 Route::get('/brand/{instance}/{file}', [BrandLogoController::class, 'show'])
     ->where('instance', '[a-z0-9_-]+')
-    ->where('file', 'logo-(32|64|96|128|180)\.(png|jpg|webp)')
+    ->where('file', '(logo|icon)-(32|64|96|128|180)\.(png|jpg|webp)|favicon-(32|96|180)\.png|favicon\.svg')
     ->name('brand.logo');
 
 /*
