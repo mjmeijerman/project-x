@@ -201,15 +201,15 @@ final class ViewCourse extends ViewRecord
             ->addActionLabel(__('catalog.add_question'))
             ->schema([
                 Textarea::make('prompt_nl')
-                    ->label('Vraag (Nederlands)')
+                    ->label(__('catalog.field.question_nl'))
                     ->required()
                     ->rows(2),
                 Textarea::make('prompt_en')
-                    ->label('Question (English)')
+                    ->label(__('catalog.field.question_en'))
                     ->required()
                     ->rows(2),
-                ...LongTextEditor::fields('explanation_nl', 'Uitleg bij de foute antwoorden (Nederlands)', required: true, rows: 2),
-                ...LongTextEditor::fields('explanation_en', 'Explanation of the wrong answers (English)', required: true, rows: 2),
+                ...LongTextEditor::fields('explanation_nl', __('catalog.field.explanation_nl'), required: true, rows: 2),
+                ...LongTextEditor::fields('explanation_en', __('catalog.field.explanation_en'), required: true, rows: 2),
                 Repeater::make('options')
                     ->label(__('catalog.options'))
                     ->columnSpanFull()
@@ -219,11 +219,11 @@ final class ViewCourse extends ViewRecord
                     ->reorderable()
                     ->schema([
                         TextInput::make('label_nl')
-                            ->label('Antwoord (Nederlands)')
+                            ->label(__('catalog.field.answer_nl'))
                             ->required()
                             ->maxLength(255),
                         TextInput::make('label_en')
-                            ->label('Answer (English)')
+                            ->label(__('catalog.field.answer_en'))
                             ->required()
                             ->maxLength(255),
                         Toggle::make('correct')

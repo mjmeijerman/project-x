@@ -60,7 +60,7 @@ return [
 
     // Trainee
     'trainee_already_in_course' => 'Deze deelnemer zit al in deze cursus.',
-    'email_already_in_use' => 'Er bestaat al een deelnemer met dit e-mailadres. Gebruik "opnieuw uitnodigen" in plaats van een nieuwe uitnodiging.',
+    'email_already_in_use' => 'Er bestaat al een deelnemer met dit e-mailadres. Gebruik ’opnieuw uitnodigen’ in plaats van een nieuwe uitnodiging.',
     'invalid_email' => 'Dit e-mailadres is ongeldig.',
     'invalid_trainee_name' => 'Een deelnemer heeft een naam van 2 tot 120 tekens nodig.',
     'invitation_already_used' => 'Deze uitnodiging is al gebruikt. Vraag een nieuwe link aan.',
@@ -69,14 +69,15 @@ return [
     'trainee_already_active' => 'Deze deelnemer heeft al een account en hoeft geen nieuwe uitnodiging.',
 
     // Shared
-    'event_chain_too_deep' => 'De afhandeling van deze gebeurtenis is te diep genest.',
+    // The admin sees this on a page, so it says what to do, not how the chain works.
+    'event_chain_too_deep' => 'Deze stap volgde te veel andere stappen op. Probeer het opnieuw; blijft het misgaan, meld het bij de beheerder.',
     'invalid_theme' => 'De huisstijl van deze omgeving is ongeldig.',
     'invalid_translation_key' => 'Deze vertaalsleutel is ongeldig.',
     'unknown_instance' => 'Deze omgeving is niet bekend.',
     'unsupported_locale' => 'Deze taal wordt niet ondersteund.',
     'admin_email_already_in_use' => 'Deze beheerder bestaat al.',
     'account_not_found' => 'Dit account bestaat niet (meer).',
-    'relayed_fact_refused' => 'Deze stap is geweigerd; het bericht staat op mislukt in de outbox.',
+    'relayed_fact_refused' => 'Deze stap is geweigerd. Het bericht staat op mislukt op de pagina Outbox.',
     // Access: the two verbs refuse in a sentence, never with a hidden button.
     'self_removal_refused' => 'Je kunt je eigen account niet intrekken of verwijderen. Laat een andere beheerder dat doen.',
     'last_admin_refused' => 'Dit is de laatste actieve beheerder; deze omgeving zou daarna geen ingang meer hebben. Nodig eerst een tweede beheerder uit.',

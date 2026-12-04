@@ -86,9 +86,9 @@ return [
         'not_enrolled' => 'Nog niet ingesteld',
         'confirmed_at' => 'Bevestigd op :moment',
         'clear' => 'Tweede factor wissen',
-        'clear_help' => 'Deze account stelt bij de volgende keer inloggen opnieuw in. Je eigen factor wissen kan niet.',
+        'clear_help' => 'Dit account stelt de tweede factor bij de volgende keer inloggen opnieuw in. Je eigen factor wissen kan niet.',
         'clear_success' => 'De tweede factor is gewist.',
         'clear_refused' => 'Je kunt je eigen tweede factor niet wissen; vraag een andere beheerder.',
-        'clear_confirm' => 'Weet je het zeker? Deze account moet daarna opnieuw instellen.',
+        'clear_confirm' => 'Weet je het zeker? Dit account moet daarna opnieuw instellen.',
     ],
 ];

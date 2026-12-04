@@ -242,6 +242,15 @@ return [
     'seat.withdraw' => 'Withdraw enrollment',
     'seat.withdraw_explain' => 'This person loses access to this course. A certificate that was already issued stays valid.',
     'seat.withdrawn' => 'Enrollment withdrawn.',
+
+    /*
+     | How a row action speaks: one glyph, its name in the tooltip and the same name for a
+     | screen reader. The words below are the whole vocabulary of the panel's rows, so two
+     | tables in one screenshot use one convention.
+     */
+    'action.view' => 'View',
+    'action.open_certificate' => 'Open certificate',
+    'action.resend_invitation' => 'Resend invitation',
     'trainees.help' => 'Who has access, whether the invitation was accepted, and the actions that belong to an account. Progress and results are on Enrollments.',
 
     // The translations page: one filter per group of keys, and the group names.

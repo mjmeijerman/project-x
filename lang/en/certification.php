@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => 'Certificates',
-    'holder' => 'Learner',
+    'holder' => 'Participant',
     'course' => 'Course',
     'issued' => 'Issued',
     'number' => 'Certificate number',

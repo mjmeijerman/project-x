@@ -111,11 +111,12 @@ return [
         // voorwaarde al gehaald heeft, en dat weet de pagina niet.
         'lesson_completed' => 'Je hebt deze les afgerond.',
         'cancelled' => 'Deze cursus is niet meer beschikbaar.',
-        // Verwijderen: the learner's own way out. The confirm names the course and says
-        // what survives, because "delete" is not what happens to a certificate.
-        'withdraw' => 'Verwijderen',
+        // Verlaten: the learner's own way out. Not "verwijderen" - the course and the
+        // certificate stay, only this person's access ends. The confirm names the course
+        // and says what survives.
+        'withdraw' => 'Deze cursus verlaten',
         'withdraw_confirm' => 'Weet je het zeker? Je verliest je toegang tot :course. Een certificaat dat je al hebt gehaald blijft geldig en blijft te openen.',
-        'withdraw_submit' => 'Ja, verwijderen',
+        'withdraw_submit' => 'Ja, cursus verlaten',
         'withdrawn' => 'Deze cursus staat niet meer in je lijst. Je certificaat blijft geldig.',
     ],
 

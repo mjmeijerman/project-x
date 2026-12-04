@@ -79,5 +79,28 @@
         <symbol id="vp-icon-chevron" viewBox="0 0 24 24">
             <path d="M9 5.5 15.5 12 9 18.5" />
         </symbol>
+
+        {{-- The way around the learner shell: a list of courses, a certificate, the door
+             out, and the mark that says a link opens a tab. Four universal meanings, so a
+             signed-in visitor gets four boxes in the bar instead of three words that push
+             the preferences around. --}}
+        <symbol id="vp-icon-list" viewBox="0 0 24 24">
+            <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+        </symbol>
+        <symbol id="vp-icon-certificate" viewBox="0 0 24 24">
+            <path d="M5 4h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4Z" />
+            <path d="M8.5 8h7M8.5 11.5h4" />
+            <path d="M10 17v4l2-1.4 2 1.4v-4" />
+        </symbol>
+        <symbol id="vp-icon-logout" viewBox="0 0 24 24">
+            <path d="M15 5h4v14h-4" />
+            <path d="M11 8.5 14.5 12 11 15.5" />
+            <path d="M4 12h10" />
+        </symbol>
+        <symbol id="vp-icon-external" viewBox="0 0 24 24">
+            <path d="M13 5h6v6" />
+            <path d="M19 5l-7 7" />
+            <path d="M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4" />
+        </symbol>
     </svg>
 @endonce

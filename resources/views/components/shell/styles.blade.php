@@ -58,8 +58,32 @@
         color: var(--vakproef-primary);
     }
 
-    .vp nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; font-size: .9rem; }
+    .vp nav { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; font-size: .9rem; }
     .vp nav a[aria-current='page'] { font-weight: 600; text-decoration: none; }
+
+    /* The way around, drawn instead of spelled: three boxes the same size as a preference
+       box, so the bar is one row of squares and the words live in the tooltip. `currentColor`
+       keeps them the colour of the bar in every palette, and the box an icon sits in never
+       changes width, so switching language does not move the row. */
+    .vp .nav-icon {
+        display: grid;
+        place-items: center;
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
+        padding: 0;
+        border: 1px solid var(--vakproef-border);
+        border-radius: calc(var(--vakproef-radius) / 2);
+        background: none;
+        color: var(--vakproef-muted);
+        cursor: pointer;
+    }
+    .vp .nav-icon:hover { color: var(--vakproef-text); border-color: var(--vakproef-muted); }
+    .vp .nav-icon[aria-current='page'] { color: var(--vakproef-primary); border-color: var(--vakproef-primary); }
+    .vp .nav-icon [data-icon] { inline-size: 1.15rem; block-size: 1.15rem; }
+
+    /* A mark inside a word: the external-link glyph beside "Openen" is part of the button,
+       so it is sized like the text it follows and never adds a line box of its own. */
+    .vp .external[data-icon] { display: inline-block; vertical-align: -.15em; inline-size: .95em; block-size: .95em; margin-inline-start: .35rem; }
 
     /* The two switches, as a row of fixed-size boxes.
 
@@ -380,6 +404,7 @@
 
     .vp img { max-width: 100%; height: auto; }
     .vp pre, .vp table { max-width: 100%; overflow-x: auto; }
+
 
     .vp p, .vp li, .vp h1, .vp h2, .vp h3, .vp legend, .vp .lesson-body {
         overflow-wrap: anywhere;

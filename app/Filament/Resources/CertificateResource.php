@@ -61,13 +61,19 @@ final class CertificateResource extends Resource
                 // The page an employer is handed, in its own tab: the admin keeps the list
                 // they were working in. Same url the trainee's own card links to.
                 Action::make('open')
-                    ->label(__('trainee.certificates.check'))
+                    ->label(__('panel.action.open_certificate'))
                     ->icon('heroicon-o-arrow-top-right-on-square')
+                    ->iconButton()
                     ->url(fn (CertificateRecord $record): string => route('certificates.show', ['number' => $record->number]))
                     ->openUrlInNewTab(),
-                ViewAction::make(),
+                ViewAction::make()
+                    ->label(__('panel.action.view'))
+                    ->icon('heroicon-o-eye')
+                    ->iconButton(),
                 Action::make('revoke')
                     ->label(__('certification.revoke'))
+                    ->icon('heroicon-o-x-circle')
+                    ->iconButton()
                     ->color('danger')
                     ->requiresConfirmation()
                     ->schema([

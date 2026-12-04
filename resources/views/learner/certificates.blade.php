@@ -32,7 +32,7 @@
                             target="_blank"
                             rel="noopener noreferrer"
                             :title="__('trainee.certificates.new_tab')"
-                        >{{ __('trainee.certificates.check') }} <span class="external" aria-hidden="true">↗</span></x-shell.button>
+                        >{{ __('trainee.certificates.check') }}<x-shell.icon name="external" class="external" /></x-shell.button>
                     </div>
                 </section>
             @endforeach

@@ -21,6 +21,15 @@ return [
     'content_field.prompt' => 'vraagtekst',
     'content_field.explanation' => 'uitleg',
     'content_field.label' => 'antwoord',
+    // A question is authored twice, once per language: the label says which one, the
+    // way the title and summary fields already do.
+    'field.question_nl' => 'Vraag (Nederlands)',
+    'field.question_en' => 'Vraag (Engels)',
+    'field.answer_nl' => 'Antwoord (Nederlands)',
+    'field.answer_en' => 'Antwoord (Engels)',
+    'field.explanation_nl' => 'Uitleg bij de foute antwoorden (Nederlands)',
+    'field.explanation_en' => 'Uitleg bij de foute antwoorden (Engels)',
+    'lesson_add' => 'Les toevoegen',
     // "in het Engels", not "in Engels": the sentence is a Dutch sentence first.
     'locale.nl' => 'het Nederlands',
     'locale.en' => 'het Engels',
@@ -50,6 +59,8 @@ return [
     // The panel action that invites somebody. Deliberately not the mail's CTA: that one
     // says what the trainee does ("Wachtwoord kiezen"), this one says what the admin does.
     'invite' => 'Uitnodigen voor deze cursus',
+    'publish_action' => 'Publiceren',
+    'archive_action' => 'Archiveren',
     'invite_submit' => 'Uitnodiging versturen',
     // Said on the disabled action: why there is nobody to invite yet.
     'invite_needs_published' => 'Publiceer de cursus om deelnemers uit te nodigen',

@@ -57,12 +57,10 @@ final class EnrollmentResource extends Resource
                     ->label(__('panel.table.learner'))
                     ->description(fn (EnrollmentRecord $record): string => $rows->traineeEmail((string) $record->learner_id) ?? '')
                     ->searchable()
-                    ->url(fn (EnrollmentRecord $record): ?string => $rows->traineeUrl((string) $record->learner_id))
                     ->wrap(),
                 TextColumn::make('course_id')
                     ->label(__('panel.table.course'))
                     ->state(fn (EnrollmentRecord $record): string => $rows->course((string) $record->course_id) ?? __('enrollment.course_fallback'))
-                    ->url(fn (EnrollmentRecord $record): ?string => $rows->courseUrl((string) $record->course_id))
                     ->wrap(),
                 TextColumn::make('status')
                     ->label(__('panel.table.status'))
@@ -78,7 +76,12 @@ final class EnrollmentResource extends Resource
                     ->placeholder('-'),
             ])
             ->recordActions([
-                ViewAction::make(),
+                // One glyph, named twice from one string: `Bekijken` is the tooltip a
+                // pointer reads and the name a screen reader announces.
+                ViewAction::make()
+                    ->label(__('panel.action.view'))
+                    ->icon('heroicon-o-eye')
+                    ->iconButton(),
             ]);
     }
 

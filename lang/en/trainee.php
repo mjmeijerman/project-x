@@ -7,7 +7,7 @@ declare(strict_types=1);
  */
 
 return [
-    'title' => 'Trainees',
+    'title' => 'Participants',
 
     'invitation' => [
         'subject' => 'Invitation to :brand',
@@ -101,9 +101,9 @@ return [
         'completed' => 'This course is completed.',
         'lesson_completed' => 'You have completed this lesson.',
         'cancelled' => 'This course is no longer available.',
-        'withdraw' => 'Remove',
+        'withdraw' => 'Leave this course',
         'withdraw_confirm' => 'Are you sure? You lose access to :course. A certificate you already earned stays valid and stays available.',
-        'withdraw_submit' => 'Yes, remove it',
+        'withdraw_submit' => 'Yes, leave the course',
         'withdrawn' => 'This course is no longer in your list. Your certificate stays valid.',
     ],
 

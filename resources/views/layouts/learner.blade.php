@@ -23,11 +23,31 @@
 
     <x-shell.header :brand="$theme->brand" :logo-url="$logoUrl" :mode="$visitorMode">
         @auth('trainee')
-            <a href="{{ route('learner.courses.index') }}"@if (request()->routeIs('learner.courses.*') || request()->routeIs('learner.lessons.*') || request()->routeIs('learner.exam.*')) aria-current="page"@endif>{{ __('trainee.shell.courses') }}</a>
-            <a href="{{ route('learner.certificates.index') }}"@if (request()->routeIs('learner.certificates.*')) aria-current="page"@endif>{{ __('trainee.shell.certificates') }}</a>
+            {{-- Three universal meanings in three boxes, each named for a screen reader and
+                 for a pointer: the words are in the tooltip, so signing out is one box
+                 instead of a word that widens the bar on every page. --}}
+            <a
+                class="nav-icon"
+                href="{{ route('learner.courses.index') }}"
+                title="{{ __('trainee.shell.courses') }}"
+                aria-label="{{ __('trainee.shell.courses') }}"
+                @if (request()->routeIs('learner.courses.*') || request()->routeIs('learner.lessons.*') || request()->routeIs('learner.exam.*')) aria-current="page" @endif
+            ><x-shell.icon name="list" /></a>
+            <a
+                class="nav-icon"
+                href="{{ route('learner.certificates.index') }}"
+                title="{{ __('trainee.shell.certificates') }}"
+                aria-label="{{ __('trainee.shell.certificates') }}"
+                @if (request()->routeIs('learner.certificates.*')) aria-current="page" @endif
+            ><x-shell.icon name="certificate" /></a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="linkish">{{ __('trainee.login.logout') }}</button>
+                <button
+                    type="submit"
+                    class="nav-icon"
+                    title="{{ __('trainee.login.logout') }}"
+                    aria-label="{{ __('trainee.login.logout') }}"
+                ><x-shell.icon name="logout" /></button>
             </form>
         @endauth
     </x-shell.header>

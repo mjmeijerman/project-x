@@ -9,7 +9,8 @@ declare(strict_types=1);
  */
 return [
     'tagline' => 'Trainings- en certificeringsplatform voor de zorg.',
-    'intro' => 'De drie bounded contexts (Catalog, Enrollment, Certification) staan klaar en de kwaliteitspoort is groen.',
+    // The stranger reads this first: what the product does for them, not how it is built.
+    'intro' => 'Volg de lessen in je eigen tempo, maak de eindtoets en haal je certificaat. Alles op één plek, in het Nederlands en in het Engels.',
     // The front door: two doors, the courses on offer, and how it works.
     'door_courses' => 'Naar mijn cursussen',
     'door_login' => 'Inloggen',
@@ -18,10 +19,10 @@ return [
     'steps_title' => 'Zo werkt het',
     'steps.invitation' => 'Je ontvangt een uitnodiging per mail en kiest een wachtwoord.',
     'steps.learn' => 'Je volgt de lessen in je eigen tempo; je voortgang wordt bewaard.',
-    'steps.certificate' => 'Je rondt de cursus af en je certificaat staat klaar - met nummer, en geldig tot een datum.',
+    'steps.certificate' => 'Je rondt de cursus af en je certificaat staat klaar: met een nummer, en geldig tot een datum.',
     'staff' => 'Beheer',
     'admin' => 'Beheer',
-    'health' => 'health check',
+    'health' => 'Status van de omgeving',
     // The two switches in the shell: a visitor's language and light/dark choice.
     'language' => 'Taal',
     'appearance' => 'Weergave',

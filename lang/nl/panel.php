@@ -249,6 +249,15 @@ return [
     'seat.withdraw' => 'Inschrijving intrekken',
     'seat.withdraw_explain' => 'Deze persoon verliest de toegang tot deze cursus. Een certificaat dat al is uitgegeven blijft geldig.',
     'seat.withdrawn' => 'Inschrijving ingetrokken.',
+
+    /*
+     | How a row action speaks: one glyph, its name in the tooltip and the same name for a
+     | screen reader. The words below are the whole vocabulary of the panel's rows, so two
+     | tables in one screenshot use one convention.
+     */
+    'action.view' => 'Bekijken',
+    'action.open_certificate' => 'Certificaat openen',
+    'action.resend_invitation' => 'Uitnodiging opnieuw versturen',
     'trainees.help' => 'Wie toegang heeft, of de uitnodiging al is aangenomen, en de knoppen die bij een account horen. Voortgang en resultaat staan bij Inschrijvingen.',
 
     // The translations page: one filter per group of keys, and the group names.

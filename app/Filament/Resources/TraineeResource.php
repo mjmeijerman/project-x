@@ -85,18 +85,21 @@ final class TraineeResource extends Resource
                 // The course by title, not by the uuid that names it in the row.
                 TextColumn::make('course_id')
                     ->label(__('panel.table.course'))
-                    ->state(fn (TraineeRecord $record): string => $rows->course($record->course_id) ?? '-')
-                    ->url(fn (TraineeRecord $record): ?string => $rows->courseUrl($record->course_id)),
+                    ->state(fn (TraineeRecord $record): string => $rows->course($record->course_id) ?? '-'),
                 TextColumn::make('invited_at')->label(__('panel.table.invited_at'))->dateTime(),
                 TextColumn::make('activated_at')->label(__('panel.table.activated_at'))->dateTime()->placeholder('-'),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->label(__('panel.action.view'))
+                    ->icon('heroicon-o-eye')
+                    ->iconButton(),
                 // A learner who lost their phone calls the school; this is what the desk
                 // presses. Their factor is cleared and the next sign-in enrols again.
                 Action::make('clearTwoFactor')
                     ->label(__('two_factor.panel.clear'))
                     ->icon('heroicon-o-shield-exclamation')
+                    ->iconButton()
                     ->color('warning')
                     ->visible(fn (TraineeRecord $record): bool => $record->two_factor_method !== null)
                     ->requiresConfirmation()
@@ -112,8 +115,12 @@ final class TraineeResource extends Resource
                     ))))
                     ->successNotificationTitle(__('two_factor.panel.clear_success')),
                 Action::make('resend')
-                    ->label(__('trainee.invitation.resend'))
+                    ->label(__('panel.action.resend_invitation'))
+                    ->icon('heroicon-o-paper-airplane')
+                    ->iconButton()
                     ->requiresConfirmation()
+                    ->modalHeading(__('panel.action.resend_invitation'))
+                    ->modalSubmitActionLabel(__('panel.action.resend_invitation'))
                     // An account that is already in use gets no second link; the command
                     // refuses it quietly, and hiding the action says so before the click.
                     ->visible(fn (TraineeRecord $record): bool => $record->status === 'invited')
@@ -127,6 +134,7 @@ final class TraineeResource extends Resource
                 Action::make('impersonate')
                     ->label(__('panel.trainees.impersonate'))
                     ->icon('heroicon-o-user')
+                    ->iconButton()
                     ->requiresConfirmation()
                     ->modalHeading(__('panel.trainees.impersonate_heading'))
                     ->modalDescription(__('panel.trainees.impersonate_explain'))
@@ -134,6 +142,8 @@ final class TraineeResource extends Resource
                     ->action(fn (TraineeRecord $record) => redirect()->route('admin.impersonate.start', ['trainee' => (string) $record->getKey()])),
                 Action::make('revoke')
                     ->label(__('panel.seat.withdraw'))
+                    ->icon('heroicon-o-user-minus')
+                    ->iconButton()
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalHeading(__('panel.seat.withdraw'))
@@ -152,6 +162,7 @@ final class TraineeResource extends Resource
                 Action::make('revokeAccess')
                     ->label(__('panel.accounts.revoke'))
                     ->icon('heroicon-o-no-symbol')
+                    ->iconButton()
                     ->color('warning')
                     ->requiresConfirmation()
                     ->modalHeading(__('panel.accounts.revoke'))
@@ -168,6 +179,7 @@ final class TraineeResource extends Resource
                 Action::make('deleteAccount')
                     ->label(__('panel.accounts.delete'))
                     ->icon('heroicon-o-trash')
+                    ->iconButton()
                     ->color('danger')
                     ->schema([
                         TextInput::make('confirmation')
