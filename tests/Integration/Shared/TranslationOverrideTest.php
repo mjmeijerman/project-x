@@ -70,13 +70,27 @@ it('removes the override when the value is cleared', function (): void {
 });
 
 it('falls back to the shipped value when the shared schema cannot be read', function (): void {
+    $host = config('database.connections.shared.host');
+    $port = config('database.connections.shared.port');
+
     config([
         'database.connections.shared.host' => '127.0.0.1',
         'database.connections.shared.port' => 1,
     ]);
     DB::purge('shared');
 
-    expect(app(DatabaseTranslationOverrides::class)->forLocale(Locale::fromString('nl')))->toBe([]);
+    try {
+        expect(app(DatabaseTranslationOverrides::class)->forLocale(Locale::fromString('nl')))->toBe([]);
+    } finally {
+        // The connection is put back before the test ends: every connection is in a
+        // transaction that is rolled back after this test, and a rollback against a
+        // socket that was pointed at a closed port is a failure in tearDown.
+        config([
+            'database.connections.shared.host' => $host,
+            'database.connections.shared.port' => $port,
+        ]);
+        DB::purge('shared');
+    }
 });
 
 it('refuses to write a key the lang files do not ship', function (): void {

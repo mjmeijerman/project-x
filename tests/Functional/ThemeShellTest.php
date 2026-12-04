@@ -12,6 +12,11 @@ use Vakproef\Shared\Domain\Theme\ThemeTokens;
  */
 
 it('renders the configured tokens into :root', function (): void {
+    // The page prefers a stored appearance over the configured one, and the Functional
+    // suite writes appearances in other tests: emptying the shared schema is what makes
+    // this test about the configured tokens, whoever ran before it.
+    emptySharedSchema();
+
     $this->get('/')
         ->assertOk()
         ->assertSee('--vakproef-primary: '.config('theme.primary'), false)
@@ -22,6 +27,8 @@ it('renders the configured tokens into :root', function (): void {
 it('renders a different primary colour when the deployment asks for one', function (): void {
     // The theme is resolved per request (ShareAppearance), so a deployment that changes
     // THEME_PRIMARY changes what the page says without any other code changing.
+    emptySharedSchema();
+
     $tokens = ThemeTokens::fromArray(array_merge((array) config('theme'), ['primary' => '#123456']));
 
     $this->app->instance(ThemeTokens::class, $tokens);
@@ -33,6 +40,8 @@ it('renders a different primary colour when the deployment asks for one', functi
 });
 
 it('escapes a token instead of rendering it as markup', function (): void {
+    emptySharedSchema();
+
     $tokens = ThemeTokens::fromArray(array_merge((array) config('theme'), ['brand' => '<script>alert(1)</script>']));
 
     $this->app->instance(ThemeTokens::class, $tokens);
