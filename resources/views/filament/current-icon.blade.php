@@ -95,7 +95,7 @@
         object-fit: contain;
         background: var(--vakproef-surface);
         border: 1px solid var(--vakproef-border);
-        border-radius: calc(var(--vakproef-radius) / 2);
+        border-radius: var(--vakproef-radius-sm);
     }
     #favicon-control .favicon-frame figcaption { max-width: 180px; font-size: .75rem; line-height: 1.35; color: var(--vakproef-muted); }
     #favicon-control .favicon-sizes { display: grid; gap: .4rem; }
@@ -109,7 +109,7 @@
         display: block;
         background: var(--vakproef-surface);
         outline: 1px solid var(--vakproef-border);
-        border-radius: calc(var(--vakproef-radius) / 4);
+        border-radius: var(--vakproef-radius-xs);
     }
     #favicon-control .favicon-size-label { font-size: .7rem; line-height: 1.2; text-align: center; }
     #favicon-control .favicon-size-pixels { font-size: .7rem; color: var(--vakproef-muted); font-variant-numeric: tabular-nums; }
