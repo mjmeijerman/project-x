@@ -21,6 +21,13 @@ it('reads the depth limit from configuration', function (): void {
 });
 
 it('throws when a listener dispatches the command that emits its own event again', function (): void {
+    // The lesson must have no quiz, or the completion stops on LessonRequiresQuiz before
+    // the chain can get deep. The Functional suite commits its rows (it has no
+    // transaction to roll back), so a question set another test seeded for this lesson is
+    // still here on this worker; the helper below is how this repository empties a
+    // context's schema.
+    emptyEnrollmentSchema();
+
     $enrollment = Enrollment::enroll(uuid(1), uuid(2), learnerName(), uuid(3), [uuid(10), uuid(11)], [], at('2026-01-01 09:00:00'));
     app(EnrollmentRepository::class)->save($enrollment);
     $enrollment->pullEvents();

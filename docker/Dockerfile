@@ -67,11 +67,14 @@ RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && node --version \
     && npm --version
 
-RUN pecl install xdebug \
-    && docker-php-ext-enable xdebug \
+RUN pecl install xdebug pcov \
+    && docker-php-ext-enable xdebug pcov \
     && rm -rf /tmp/pear
 
 COPY docker/xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini
+# pcov is the coverage driver and it is off until a command turns it on: xdebug stays
+# for step debugging, and measuring a run with it was the slowest step of the gate.
+COPY docker/pcov.ini /usr/local/etc/php/conf.d/zz-pcov.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint
 
@@ -88,7 +91,8 @@ RUN mkdir -p \
         storage/logs \
         bootstrap/cache \
         public/build \
-    && chown -R app:app vendor node_modules storage bootstrap/cache public/build
+        /tmp/phpstan \
+    && chown -R app:app vendor node_modules storage bootstrap/cache public/build /tmp/phpstan
 
 ENV APP_ENV=local
 
@@ -128,9 +132,9 @@ COPY --chown=app:app composer.json composer.lock ./
 
 # Dependencies alone first: this layer is only rebuilt when composer files change.
 # The cache mount is what keeps a changed composer.lock from re-downloading every
-# package: it holds the download cache only, never vendor/.
-RUN --mount=type=cache,target=/tmp/composer-cache,sharing=locked \
-    COMPOSER_CACHE_DIR=/tmp/composer-cache \
+# package: it holds Composer's download cache (~/.composer) and never vendor/. The
+# npm mirror of this is in the assets stage (~/.npm).
+RUN --mount=type=cache,target=/root/.composer,sharing=locked \
     composer install --no-dev --no-interaction --no-progress --prefer-dist \
         --optimize-autoloader --no-scripts
 
@@ -138,8 +142,7 @@ COPY --chown=app:app . .
 COPY --from=assets --chown=app:app /build/public/build ./public/build
 
 # Now that artisan exists, the post-autoload scripts can run.
-RUN --mount=type=cache,target=/tmp/composer-cache,sharing=locked \
-    COMPOSER_CACHE_DIR=/tmp/composer-cache \
+RUN --mount=type=cache,target=/root/.composer,sharing=locked \
     composer dump-autoload --no-dev --optimize --no-interaction
 
 COPY docker/php-prod.ini /usr/local/etc/php/conf.d/zz-prod.ini

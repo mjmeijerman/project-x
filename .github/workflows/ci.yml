@@ -9,36 +9,47 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The gate is `make ci`. Every step below runs one target of it, so a failure lands
-# on the step that caused it and the run page shows where the time went.
+# Four jobs, one Makefile target each, because the gate is a set of checks that do not
+# depend on each other and a workflow that runs them one after the other is the reason
+# CI waited for the slowest check four times over.
 #
-# Two steps are not `make` targets, on purpose: the two image builds. Compose accepts
-# `build.cache_to` and silently drops it on the builder `docker compose build` picks,
-# which shipped a quality gate whose "cache" never hit once — run 46861405494, 0
-# CACHED lines, a 176 s dev build on a rerun of the same ref. docker/build-push-action
-# owns the cache flags and the cache login, so the layer cache lives there.
-# Locally nothing changes: `make ci` still builds both images with compose and
-# `make image`.
+#   image     the layer cache plan and both images; everything else waits for it
+#   quality   make ci-quality   Pint, Larastan and the asset build, in parallel
+#   tests     make ci-tests     the Pest suites, in parallel (one database per worker)
+#   browser   make ci-browser   the journey, the production image and the smoke test
+#
+# Every job runs the same Makefile target a person runs, so a check cannot exist in CI
+# and not on a laptop. `make ci` runs the same set in one process, in parallel, for the
+# case where a runner is not available.
+#
+# Branch protection lists the required checks by name: "quality", "tests" and
+# "browser". Renaming a job here means renaming it in the repository settings in the
+# same change, or a pull request is blocked by a check that never reports.
+#
+# The images are built once, in the image job, and it exports the layer cache to the
+# Actions cache as well as to GHCR. Compose accepts `build.cache_to` and silently drops
+# it on the builder `docker compose build` picks, which shipped a quality gate whose
+# "cache" never hit once — run 46861405494, 0 CACHED lines, a 176 s dev build on a rerun
+# of the same ref. docker/build-push-action owns the cache flags and the cache login, so
+# the layer cache lives there. The other jobs re-run the same build with
+# `cache-from: type=gha` (the Actions cache is readable inside the run, by any job) and
+# land on cached layers instead of compiling PHP from scratch.
 #
 # The layer cache is stored twice: as a cache image in GHCR (`type=registry`, the
-# real cache) and in the Actions cache service (`type=gha`, the fallback, kept so a
+# survival copy) and in the Actions cache service (`type=gha`, the fallback, kept so a
 # cold or unreadable GHCR still gets the previous run's layers instead of nothing).
-# Which sources are imported is decided from what exists in GHCR *before* the build,
-# and printed in the run summary, so a miss names itself instead of hiding in the log.
-# /tmp/verify-cache.sh on the host checks a run against those lines.
+# Which sources are imported is decided from what exists in GHCR *before* the build, and
+# printed in the run summary, so a miss names itself instead of hiding in the log.
 #
-# The GHCR cache is belt-and-braces, not the load-bearing part. GitHub serves an
-# Actions cache to the current branch, the base branch and the default branch, so a
-# pull request already reads what `main` exported: PR #4 attempt 1 on
-# `ci/registry-cache`, a ref that had never run, built the dev image in 35 s while no
-# GHCR manifest existed yet. `scope=` only namespaces the cache object (default
-# `buildkit`); the ref scoping is GitHub's, not ours. What the registry cache adds is
-# survival: the Actions cache is evicted (7-day untouched / 10 GB per repo), a cache
-# image is not, and it reaches refs the Actions cache refuses.
+# The GHCR cache is belt-and-braces, not the load-bearing part. GitHub serves an Actions
+# cache to the current branch, the base branch and the default branch, so a pull request
+# already reads what `main` exported. What the registry cache adds is survival: the
+# Actions cache is evicted (7-day untouched / 10 GB per repo), a cache image is not.
 #
 # Measured on PR #4 attempt 2, so nobody optimises the wrong step again: images 17 s
 # (dev) + 9 s (prod) of ~131 s; Dev stack 27 s, Tests 27 s, smoke 15 s. The layer cache
-# is not the bottleneck any more — the second stack boot is.
+# is not the bottleneck any more — the second stack boot is, and the split gives each
+# check one boot instead of four.
 env:
   # docker/compose.ci.yml carries the Composer and npm download caches. Loaded in CI
   # only, so a laptop keeps its plain local setup.
@@ -50,10 +61,10 @@ env:
   CAN_WRITE_CACHE: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
 
 jobs:
-  quality-gate:
-    name: quality gate
+  image:
+    name: image
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
       # The cache images live in this repository's GHCR namespace.
@@ -110,7 +121,7 @@ jobs:
 
       # The one place that decides whether this run may write the registry cache. It is
       # written to $GITHUB_ENV and not to an output, because a later step's `if:` reads
-      # `env:` either way and there is no second job to pass an output to.
+      # `env:` either way and the other jobs only need the Actions cache.
       - name: What the GHCR login allows
         if: always()
         run: |
@@ -218,39 +229,6 @@ jobs:
           cache-from: ${{ env.CACHE_FROM_PROD }}
           cache-to: ${{ env.CACHE_TO_PROD }}
 
-      # -- the gate, one Makefile target per step --------------------------------
-
-      # BUILD= is empty on purpose: the dev image above is already the one to run.
-      - name: Dev stack
-        run: make up BUILD=
-
-      # Costs a minute and catches the class of bug that only shows up on a runner:
-      # the container uid is not the checkout's owner. PR #1 (writable paths) and
-      # PR #5 (Filament assets) both shipped a green laptop and a red runner.
-      - name: Foreign-uid checkout (doctor)
-        run: make doctor-uid
-
-      - name: Dependencies (composer install, npm ci)
-        run: make install
-
-      - name: Code style (Pint)
-        run: make lint
-
-      - name: Static analysis (Larastan level 8)
-        run: make stan
-
-      - name: "Tests (Pest: Unit, Integration, Functional, Arch)"
-        run: make test
-
-      - name: Assets (Vite)
-        run: make assets
-
-      - name: Production smoke (boots the prod image, GET /up and GET /)
-        run: make smoke
-
-      # Playwright browser flows are added in PR 6 and run here, against the same
-      # stack.
-
       # The cache is a claim until something reads it back. This prints what the
       # export actually put in GHCR: a manifest that did not exist before the build
       # and exists after it is the proof, and its digest changes per export.
@@ -286,14 +264,230 @@ jobs:
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           done
 
-      # Through the Makefile, not a bare `docker compose`: the Makefile sets
-      # COMPOSE_PROJECT_NAME from the checkout directory, so a raw `docker compose ps` asks
-      # Docker about a project called `project-x` and prints nothing while the containers live
-      # under `vakproef-project-x`. That is why run 46895476990 failed with an empty log step.
+  quality:
+    name: quality
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # The dev image runs as uid 1000 (the build arg every job passes) and its
+      # entrypoint publishes Filament's CSS and JS into public/ only if that directory
+      # is writable. A runner checks out as uid 1001, so public/ was read-only, the
+      # panel's assets answered 404, and the panel's login page never gave the journey
+      # an email field to type in. Hand the checkout to the user that runs it.
+      - name: Hand the checkout to the container's user
+        run: |
+          sudo chown -R 1000:1000 .
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: docker/setup-buildx-action@v3
+        with:
+          name: vakproef
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HOST_COMPOSER_CACHE }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HOST_NPM_CACHE }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Make the caches writable for the container
+        run: |
+          sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
+          sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
+
+      - name: Dev image (cached layers, exported by the image job)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: dev
+          tags: vakproef/app:dev
+          build-args: |
+            UID=1000
+            GID=1000
+          load: true
+          cache-from: type=gha,scope=dev
+
+      - name: Code style, static analysis, assets (make ci-quality)
+        run: make ci-quality
+
+  tests:
+    name: tests
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # The dev image runs as uid 1000 (the build arg every job passes) and its
+      # entrypoint publishes Filament's CSS and JS into public/ only if that directory
+      # is writable. A runner checks out as uid 1001, so public/ was read-only, the
+      # panel's assets answered 404, and the panel's login page never gave the journey
+      # an email field to type in. Hand the checkout to the user that runs it.
+      - name: Hand the checkout to the container's user
+        run: |
+          sudo chown -R 1000:1000 .
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: docker/setup-buildx-action@v3
+        with:
+          name: vakproef
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HOST_COMPOSER_CACHE }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HOST_NPM_CACHE }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Make the caches writable for the container
+        run: |
+          sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
+          sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
+
+      - name: Dev image (cached layers, exported by the image job)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: dev
+          tags: vakproef/app:dev
+          build-args: |
+            UID=1000
+            GID=1000
+          load: true
+          cache-from: type=gha,scope=dev
+
+      - name: Tests (Pest, four suites, parallel workers) (make ci-tests)
+        run: make ci-tests
+
       - name: Container status
         if: always()
         run: make ps
 
+      # `make logs` follows, which turned a failed job into a 30-minute one: a failure
+      # handler has to end. Timeout, and no `-f`.
       - name: Logs
         if: failure()
-        run: make logs
+        run: |
+          timeout 60 make logs || true
+          timeout 60 make test-logs || true
+          docker compose -p vakproef-project-x-test -f docker/compose.test.yml \
+            exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
+
+      # A failed journey is only diagnosable from the snapshot Playwright wrote next to
+      # the spec, and that file dies with the runner. Keep it.
+      - name: Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: tests/e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  browser:
+    name: browser
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # The dev image runs as uid 1000 (the build arg every job passes) and its
+      # entrypoint publishes Filament's CSS and JS into public/ only if that directory
+      # is writable. A runner checks out as uid 1001, so public/ was read-only, the
+      # panel's assets answered 404, and the panel's login page never gave the journey
+      # an email field to type in. Hand the checkout to the user that runs it.
+      - name: Hand the checkout to the container's user
+        run: |
+          sudo chown -R 1000:1000 .
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: docker/setup-buildx-action@v3
+        with:
+          name: vakproef
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HOST_COMPOSER_CACHE }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.HOST_NPM_CACHE }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Make the caches writable for the container
+        run: |
+          sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
+          sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
+
+      - name: Dev image (cached layers, exported by the image job)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: dev
+          tags: vakproef/app:dev
+          build-args: |
+            UID=1000
+            GID=1000
+          load: true
+          cache-from: type=gha,scope=dev
+
+      - name: Production image (cached layers, exported by the image job)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: prod
+          tags: vakproef/app:prod
+          load: true
+          cache-from: type=gha,scope=prod
+
+      - name: Browser journey, smoke test, production image (make ci-browser)
+        run: make ci-browser
+
+      - name: Container status
+        if: always()
+        run: make ps
+
+      # `make logs` follows, which turned a failed job into a 30-minute one: a failure
+      # handler has to end. Timeout, and no `-f`.
+      - name: Logs
+        if: failure()
+        run: |
+          timeout 60 make logs || true
+          timeout 60 make test-logs || true
+          docker compose -p vakproef-project-x-test -f docker/compose.test.yml \
+            exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
+
+      # A failed journey is only diagnosable from the snapshot Playwright wrote next to
+      # the spec, and that file dies with the runner. Keep it.
+      - name: Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: tests/e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
