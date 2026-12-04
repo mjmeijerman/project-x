@@ -265,24 +265,20 @@ it('enrols once, however often the message is relayed', function (): void {
         ->and(DB::connection('trainee')->table('trainee_outbox_messages')->firstOrFail()->attempts)->toBe(2);
 });
 
-it('leaves the message pending when Enrollment refuses the course', function (): void {
+it('marks the message failed when Enrollment refuses the course', function (): void {
     // No curriculum at all: the course was never published, so the seat cannot exist.
+    // A refusal is not a timing problem - waiting will not publish the course - so the
+    // relay records it and stops, instead of climbing an attempt count forever.
     invite(uuid(1), 'anna@example.com', uuid(2), uuid(3));
 
-    $refused = null;
-
-    try {
-        Artisan::call('trainee:outbox:relay');
-    } catch (Throwable $error) {
-        $refused = $error;
-    }
-
-    expect($refused)->not->toBeNull();
+    expect(Artisan::call('trainee:outbox:relay'))->toBe(0)
+        ->and(Artisan::output())->toContain('Published 0 trainee outbox message(s), 1 failed this pass.');
 
     $message = DB::connection('trainee')->table('trainee_outbox_messages')->firstOrFail();
 
-    expect($message->status)->toBe('pending')
+    expect($message->status)->toBe('failed')
         ->and($message->attempts)->toBe(1)
-        ->and($message->last_error)->not->toBeNull()
+        ->and($message->last_error)->toContain('course_not_published')
+        ->and($message->failed_at)->not->toBeNull()
         ->and(DB::connection('enrollment')->table('enrollments')->count())->toBe(0);
 });

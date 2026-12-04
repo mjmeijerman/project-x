@@ -59,7 +59,7 @@ it('leaves no outbox row when the command rolls back', function (): void {
 it('marks a relayed message dispatched and keeps the others pending', function (): void {
     app(CommandBus::class)->dispatch(new CompleteLesson(uuid(1), uuid(10)));
 
-    expect(app(OutboxRelay::class)->relay())->toBe(1)
+    expect(app(OutboxRelay::class)->relay()->dispatched)->toBe(1)
         ->and(DB::connection('enrollment')->table('outbox_messages')->where('status', 'dispatched')->count())->toBe(1)
         ->and(DB::connection('enrollment')->table('outbox_messages')->where('status', 'pending')->count())->toBe(0);
 });
@@ -68,7 +68,7 @@ it('relays through the console command', function (): void {
     app(CommandBus::class)->dispatch(new CompleteLesson(uuid(1), uuid(10)));
 
     expect(Artisan::call('outbox:relay'))->toBe(0)
-        ->and(Artisan::output())->toContain('Published 1 outbox message(s).');
+        ->and(Artisan::output())->toContain('Published 1 outbox message(s), 0 failed this pass.');
 });
 
 it('applies a re-delivered event only once', function (): void {

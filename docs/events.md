@@ -63,7 +63,6 @@ not roll a curriculum back. A re-delivered event id applies once (dedupe on
 | `enrollment.enrollment_requested` | Enrollment HTTP | `Application/Listener/EnrollLearnerOnEnrollmentRequested` | `enrollment_id`, `learner_id`, `learner_name`, `course_id`, `occurred_at` | 1 |
 | `enrollment.lesson_completion_requested` | Enrollment HTTP | `Application/Listener/CompleteLessonOnLessonCompletionRequested` | `enrollment_id`, `lesson_id`, `occurred_at` | 1 |
 | `enrollment.quiz_attempt_requested` | Enrollment HTTP: the lesson quiz form and the final exam form | `Application/Listener/RecordQuizAttemptOnQuizAttemptRequested` | `enrollment_id`, `owner_type`, `owner_id`, `answers{question_id: option_id}`, `occurred_at` | 1 |
-| `enrollment.outbox_retry_requested` | Admin panel (outbox retry) | `Application/Listener/RetryOutboxMessageOnOutboxRetryRequested` | `message_event_id`, `occurred_at` | 1 |
 | `certification.certificate_revocation_requested` | Certification HTTP and admin panel | `Application/Listener/RevokeCertificateOnCertificateRevocationRequested` | `certificate_id`, `reason`, `occurred_at` | 1 |
 | `enrollment.enrollment_cancellation_requested` | Enrollment HTTP and admin panel | `Application/Listener/CancelEnrollmentOnEnrollmentCancellationRequested` | `enrollment_id`, `occurred_at` | 1 |
 | `enrollment.withdrawal_requested` | The learner shell: "Verwijderen" on a course | `Application/Listener/WithdrawEnrollmentOnEnrollmentWithdrawalRequested` | `enrollment_id`, `occurred_at` | 1 |
@@ -139,6 +138,21 @@ The order matters for one flow only: the enrollment relay dispatches
 `enrollment.enrollment_completed`, and the Certification listener issues the certificate
 in the same run. The certification relay then publishes `certification.certificate_issued`
 for whoever needs it later.
+
+### A message that cannot be published
+
+A row is `pending`, `dispatched` or `failed`. A listener that refuses - a
+`DomainRuleViolation`, such as enrolling in a course that was never published - is
+recorded as `failed` after one attempt, with the reason and the code in `last_error` and
+the moment in `failed_at`; waiting does not publish a course, so trying again is not a
+retry, it is a loop. Any other failure (the database went away, a payload cannot be
+read) stays `pending` and is tried again, up to `OUTBOX_MAX_ATTEMPTS` and then `failed`.
+
+A failure never ends the pass: the relay publishes the rows behind it and reports how
+many failed, so one bad message cannot hide a backlog again. A `failed` row is out of the
+queue until a person re-opens it from `/admin/outbox`, which sets it back to `pending`
+and keeps its attempts, its reason and its code - the operator sees what it cost, and
+nothing wakes it up on its own.
 
 ## Accounts, invitations and password links
 

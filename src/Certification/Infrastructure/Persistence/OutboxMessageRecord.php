@@ -22,12 +22,18 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $status
  * @property int $attempts
  * @property string|null $last_error
+ * @property string|null $failed_at
  */
 final class OutboxMessageRecord extends Model
 {
     public const PENDING = 'pending';
 
     public const DISPATCHED = 'dispatched';
+
+    /**
+     * Finished: the fact will not be published unless a person re-opens the row.
+     */
+    public const FAILED = 'failed';
 
     public $incrementing = false;
 

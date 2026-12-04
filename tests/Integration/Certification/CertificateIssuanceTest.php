@@ -29,7 +29,7 @@ it('issues exactly one certificate from a relayed enrollment_completed fact', fu
     $exitCode = Artisan::call('outbox:relay');
 
     expect($exitCode)->toBe(0)
-        ->and(Artisan::output())->toContain('Published 1 outbox message(s).');
+        ->and(Artisan::output())->toContain('Published 1 outbox message(s), 0 failed this pass.');
 
     $certificate = DB::connection('certification')->table('certificates')->first();
     $outbox = DB::connection('certification')->table('certification_outbox_messages')->first();

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Filament\Support\DomainRefusal;
+use App\Support\OutboxRetry;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
-use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
-use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Id;
 
 /**
@@ -21,9 +21,15 @@ use Vakproef\Shared\Domain\Id;
  * join - there is no join at all: five queries on five connections, merged in PHP and
  * sorted by the business timestamp.
  *
- * Retrying stays where it already was, in Enrollment's command: the other contexts
- * publish their own rows through their relay, and a button here that pretended
- * otherwise would be a second write path.
+ * Three counts per context, because "is anything stuck" has three answers: open (will be
+ * tried again), failed (will never be tried again unless a person says so) and dispatched
+ * (gone). A row is finished when it says so - `failed` - and not because its attempt
+ * count looks suspicious, which is what a page guessing at "attempts > 0" taught people
+ * to read as a failure that the relay was about to retry.
+ *
+ * The "Opnieuw" button writes one row back to pending and nothing else: the retry lives
+ * in each context's own relay, because the panel reads five tables and writes none of
+ * them.
  */
 final class Outbox extends Page
 {
@@ -59,7 +65,7 @@ final class Outbox extends Page
     /**
      * The newest rows across every context, newest first.
      *
-     * @return list<array{context: string, label: string, event_id: string, event_name: string, status: string, attempts: int, occurred_at: string, last_error: string|null}>
+     * @return list<array{context: string, label: string, event_id: string, event_name: string, status: string, attempts: int, occurred_at: string, last_error: string|null, failed_at: string|null}>
      */
     public function messages(): array
     {
@@ -70,7 +76,7 @@ final class Outbox extends Page
                 ->table($context['table'])
                 ->orderByDesc('occurred_at')
                 ->limit(self::PER_CONTEXT)
-                ->get(['event_id', 'event_name', 'status', 'attempts', 'occurred_at', 'last_error']);
+                ->get(['event_id', 'event_name', 'status', 'attempts', 'occurred_at', 'last_error', 'failed_at']);
 
             foreach ($records as $record) {
                 $rows[] = [
@@ -82,6 +88,7 @@ final class Outbox extends Page
                     'attempts' => (int) $record->attempts,
                     'occurred_at' => (string) $record->occurred_at,
                     'last_error' => $record->last_error === null ? null : (string) $record->last_error,
+                    'failed_at' => $record->failed_at === null ? null : (string) $record->failed_at,
                 ];
             }
         }
@@ -92,9 +99,10 @@ final class Outbox extends Page
     }
 
     /**
-     * Each context with its pending count, so "is anything stuck" is one look.
+     * Each context with its open, failed and dispatched count, so "is anything stuck" is
+     * one look instead of five.
      *
-     * @return array<string, array{label: string, pending: int, failed: int}>
+     * @return array<string, array{label: string, open: int, failed: int, dispatched: int}>
      */
     public function contexts(): array
     {
@@ -105,20 +113,34 @@ final class Outbox extends Page
 
             $counts[$key] = [
                 'label' => $context['label'],
-                'pending' => (clone $query)->where('status', 'pending')->count(),
-                'failed' => (clone $query)->where('status', 'pending')->where('attempts', '>', 0)->count(),
+                'open' => (clone $query)->where('status', 'pending')->count(),
+                'failed' => (clone $query)->where('status', 'failed')->count(),
+                'dispatched' => (clone $query)->where('status', 'dispatched')->count(),
             ];
         }
 
         return $counts;
     }
 
-    public function retry(string $eventId): void
+    /**
+     * One row, in its own context, back to pending. Nothing else moves.
+     */
+    public function retry(string $context, string $eventId): void
     {
-        DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new OutboxRetryRequested(
-            Id::generate(),
-            new \DateTimeImmutable('now'),
-            Id::fromString($eventId),
-        )));
+        DomainRefusal::guard(function () use ($context, $eventId): void {
+            if (! app(OutboxRetry::class)->reopen($context, Id::fromString($eventId))) {
+                Notification::make()
+                    ->title(__('outbox.retry_impossible'))
+                    ->danger()
+                    ->send();
+
+                return;
+            }
+
+            Notification::make()
+                ->title(__('outbox.retry_queued'))
+                ->success()
+                ->send();
+        });
     }
 }

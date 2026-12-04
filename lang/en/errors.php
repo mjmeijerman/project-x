@@ -74,4 +74,5 @@ return [
     'unsupported_locale' => 'This language is not supported.',
     'admin_email_already_in_use' => 'This administrator already exists.',
     'account_not_found' => 'This account does not exist (any more).',
+    'relayed_fact_refused' => 'This step was refused; the message is marked failed in the outbox.',
 ];

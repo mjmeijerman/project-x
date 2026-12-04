@@ -15,8 +15,6 @@ use Vakproef\Enrollment\Application\Command\EnrollLearner;
 use Vakproef\Enrollment\Application\Command\EnrollLearnerHandler;
 use Vakproef\Enrollment\Application\Command\RecordQuizAttempt;
 use Vakproef\Enrollment\Application\Command\RecordQuizAttemptHandler;
-use Vakproef\Enrollment\Application\Command\RetryOutboxMessage;
-use Vakproef\Enrollment\Application\Command\RetryOutboxMessageHandler;
 use Vakproef\Enrollment\Application\Command\WithdrawEnrollment;
 use Vakproef\Enrollment\Application\Command\WithdrawEnrollmentHandler;
 use Vakproef\Enrollment\Application\CourseCurriculum;
@@ -25,7 +23,6 @@ use Vakproef\Enrollment\Application\Listener\CompleteLessonOnLessonCompletionReq
 use Vakproef\Enrollment\Application\Listener\EnrollLearnerOnEnrollmentRequested;
 use Vakproef\Enrollment\Application\Listener\EnrollLearnerOnTraineeInvited;
 use Vakproef\Enrollment\Application\Listener\RecordQuizAttemptOnQuizAttemptRequested;
-use Vakproef\Enrollment\Application\Listener\RetryOutboxMessageOnOutboxRetryRequested;
 use Vakproef\Enrollment\Application\Listener\WithdrawEnrollmentOnEnrollmentWithdrawalRequested;
 use Vakproef\Enrollment\Application\Query\FindEnrollment;
 use Vakproef\Enrollment\Application\Query\LearnerCourses;
@@ -37,7 +34,6 @@ use Vakproef\Enrollment\Domain\Event\EnrollmentCancellationRequested;
 use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
 use Vakproef\Enrollment\Domain\Event\EnrollmentWithdrawalRequested;
 use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
-use Vakproef\Enrollment\Domain\Event\OutboxRetryRequested;
 use Vakproef\Enrollment\Domain\Event\QuizAttemptRequested;
 use Vakproef\Enrollment\Domain\Quiz\QuizCatalog;
 use Vakproef\Enrollment\Infrastructure\Console\RelayOutboxCommand;
@@ -70,7 +66,6 @@ final class EnrollmentServiceProvider extends ServiceProvider
         $this->app->afterResolving(CommandHandlerRegistry::class, function (CommandHandlerRegistry $registry): void {
             $registry->register(EnrollLearner::class, EnrollLearnerHandler::class);
             $registry->register(CompleteLesson::class, CompleteLessonHandler::class);
-            $registry->register(RetryOutboxMessage::class, RetryOutboxMessageHandler::class);
             $registry->register(CancelEnrollment::class, CancelEnrollmentHandler::class);
             $registry->register(RecordQuizAttempt::class, RecordQuizAttemptHandler::class);
             $registry->register(WithdrawEnrollment::class, WithdrawEnrollmentHandler::class);
@@ -90,7 +85,6 @@ final class EnrollmentServiceProvider extends ServiceProvider
     {
         $this->app->make(Dispatcher::class)->listen(EnrollmentRequested::class, EnrollLearnerOnEnrollmentRequested::class);
         $this->app->make(Dispatcher::class)->listen(LessonCompletionRequested::class, CompleteLessonOnLessonCompletionRequested::class);
-        $this->app->make(Dispatcher::class)->listen(OutboxRetryRequested::class, RetryOutboxMessageOnOutboxRetryRequested::class);
         $this->app->make(Dispatcher::class)->listen(EnrollmentCancellationRequested::class, CancelEnrollmentOnEnrollmentCancellationRequested::class);
         $this->app->make(Dispatcher::class)->listen(EnrollmentWithdrawalRequested::class, WithdrawEnrollmentOnEnrollmentWithdrawalRequested::class);
         $this->app->make(Dispatcher::class)->listen(RehydratedEvent::class, CourseCurriculumProjector::class);
