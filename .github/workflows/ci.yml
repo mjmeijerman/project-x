@@ -362,7 +362,9 @@ jobs:
 
       - name: Logs
         if: failure()
-        run: make logs
+        run: |
+          make logs || true
+          make test-logs 2>/dev/null | tail -100 || true
 
   browser:
     name: browser
@@ -417,6 +419,15 @@ jobs:
           load: true
           cache-from: type=gha,scope=prod
 
+      # The e2e container runs as the checkout's owner so Playwright can write its
+      # traces next to the spec. A runner's uid is 1001, not the 1000 a developer
+      # laptop has, and an install or a trace written into a checkout it does not own
+      # is an EACCES (npm exits 243).
+      - name: Match the container user to the runner
+        run: |
+          echo "UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "GID=$(id -g)" >> "$GITHUB_ENV"
+
       - name: Browser journey, smoke test, production image (make ci-browser)
         run: make ci-browser
 
@@ -426,4 +437,6 @@ jobs:
 
       - name: Logs
         if: failure()
-        run: make logs
+        run: |
+          make logs || true
+          make test-logs 2>/dev/null | tail -100 || true

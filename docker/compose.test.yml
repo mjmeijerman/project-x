@@ -204,10 +204,15 @@ services:
       MAILPIT_URL: http://mailpit:8025
     volumes:
       - ../tests/e2e:/e2e
+      # Playwright installs itself into a volume, not into the checkout. A runner's
+      # checkout belongs to uid 1001 and the container runs as 1000, so an install into
+      # /e2e answers EACCES, npm exits 243 and the journey dies before a single test -
+      # which is exactly what CI did the first time this job existed.
+      - /e2e/node_modules
     command:
       - sh
       - -c
-      - npm install --no-save --no-package-lock @playwright/test@1.56.0 >/dev/null 2>&1 && npx playwright test
+      - npm install --no-save --no-package-lock @playwright/test@1.56.0 && npx playwright test
     restart: "no"
 
   mariadb:
