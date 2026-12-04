@@ -15,7 +15,7 @@ final class ListEnrollments extends ListRecords
      * The sentence that keeps this list and the other one from reading as duplicates:
      * on the page, where the admin is standing, not in a manual.
      */
-    public function getSubheading(): ?string
+    public function getSubheading(): string
     {
         return __('panel.enrollments.help');
     }

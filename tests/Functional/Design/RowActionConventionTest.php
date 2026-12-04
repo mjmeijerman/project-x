@@ -10,7 +10,6 @@ use App\Filament\Resources\TraineeResource\Pages\ListTrainees;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Vakproef\Catalog\Infrastructure\Persistence\CourseRecord;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
 use Vakproef\Shared\Domain\Id;

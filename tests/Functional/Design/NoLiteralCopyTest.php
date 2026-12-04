@@ -25,7 +25,7 @@ use Symfony\Component\Finder\Finder;
  * - the shell's own stylesheet and scripts are not text a reader sees.
  */
 
-/** The files the rule speaks about: the public shell, the panel, and HTTP adapters. */
+/** @return list<string> The files the rule speaks about: the shell, the panel, HTTP adapters. */
 function literalFiles(): array
 {
     return array_values(array_map(
@@ -111,7 +111,7 @@ function literalStripDirectives(string $source): string
     return $out;
 }
 
-/** The PHP methods whose argument is read by a person, not by the framework. */
+/** @return list<string> The PHP methods whose argument is read by a person, not by the framework. */
 function literalMethods(): array
 {
     return [
