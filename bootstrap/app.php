@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\ApiThrottle;
 use App\Http\Middleware\AssignCorrelationId;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\RequireTwoFactor;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -43,6 +45,20 @@ return Application::configure(basePath: dirname(__DIR__))
         // The second factor, in front of both doors: the panel appends it to its own
         // list, the learner group names it with its guard.
         $middleware->alias(['two-factor' => RequireTwoFactor::class]);
+
+        /*
+         * The API's budget counts before the token is looked at, and left to itself the
+         * framework sorts it the other way round: its priority list ranks "authenticates"
+         * above "throttle", and the api group's binding middleware drags authentication to
+         * the front of every API route. A refused request would then cost nothing, which
+         * is the one thing a budget exists to prevent. The throttle is not a subclass of
+         * the framework's on purpose - see the class - so it is put in front of
+         * authentication here, where the sorting can see it.
+         */
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: ApiThrottle::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

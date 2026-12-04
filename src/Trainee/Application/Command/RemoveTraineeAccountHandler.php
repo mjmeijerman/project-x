@@ -11,6 +11,7 @@ use Vakproef\Shared\Application\Outbox;
 use Vakproef\Shared\Application\TransactionManager;
 use Vakproef\Shared\Application\Translation\TranslatesMessages;
 use Vakproef\Shared\Domain\Account\AccountTokens;
+use Vakproef\Shared\Domain\Account\ApiTokens;
 use Vakproef\Shared\Domain\Account\Audience;
 use Vakproef\Shared\Domain\Account\SessionTerminator;
 use Vakproef\Shared\Domain\Command\Command;
@@ -46,6 +47,7 @@ final readonly class RemoveTraineeAccountHandler implements CommandHandler
         private TransactionManager $transactions,
         private EventDispatcher $events,
         private SessionTerminator $sessions,
+        private ApiTokens $apiTokens,
         private TranslatesMessages $messages,
     ) {}
 
@@ -107,6 +109,7 @@ final readonly class RemoveTraineeAccountHandler implements CommandHandler
         });
 
         $this->sessions->terminate(Audience::Trainee, $command->traineeId->toString());
+        $this->apiTokens->revokeAllFor(Audience::Trainee, $command->traineeId->toString());
 
         if ($fact !== null) {
             $this->events->dispatch($fact);

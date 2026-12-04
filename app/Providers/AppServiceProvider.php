@@ -6,7 +6,9 @@ namespace App\Providers;
 
 use App\Filament\Support\CertificateRules;
 use App\Filament\Support\CourseRules;
+use App\Models\ApiToken;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // One token table for both account kinds, on the shared connection: see ApiToken.
+        Sanctum::usePersonalAccessTokenModel(ApiToken::class);
     }
 }

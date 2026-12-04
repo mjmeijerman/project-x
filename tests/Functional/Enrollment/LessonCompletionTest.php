@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\RecordingCommandBus;
 use Tests\Support\RecordingEventDispatcher;
@@ -27,7 +26,7 @@ beforeEach(function (): void {
 
 function enrolOneLessonCourse(): string
 {
-    $response = test()->actingAs(User::factory()->create())
+    $response = withApiToken(traineeToken())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'learner_name' => 'Anna de Vries',
@@ -41,7 +40,10 @@ function enrolOneLessonCourse(): string
 it('refuses an anonymous request', function (): void {
     $enrollmentId = enrolOneLessonCourse();
 
-    auth()->forgetGuards();
+    // The enrolment above was written with a token, so the request below has to lose more
+    // than the header: the guard still has the account that asked last.
+    $this->flushHeaders();
+    app('auth')->forgetGuards();
 
     $this->postJson(sprintf('/enrollments/%s/lessons/%s', $enrollmentId, uuid(10)->toString()))
         ->assertStatus(401);
@@ -56,7 +58,7 @@ it('completes the lesson and answers with a completed enrollment', function (): 
     $events = new RecordingEventDispatcher(app(EventDispatcher::class));
     $this->app->instance(EventDispatcher::class, $events);
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson(sprintf('/enrollments/%s/lessons/%s', $enrollmentId, uuid(10)->toString()))
         ->assertStatus(200)
         ->assertJson([
@@ -77,7 +79,7 @@ it('completes the lesson and answers with a completed enrollment', function (): 
 it('answers 409 when the lesson is not in the curriculum', function (): void {
     $enrollmentId = enrolOneLessonCourse();
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson(sprintf('/enrollments/%s/lessons/%s', $enrollmentId, uuid(99)->toString()))
         ->assertStatus(409)
         ->assertJson(['error' => 'lesson_not_in_curriculum']);
@@ -86,7 +88,7 @@ it('answers 409 when the lesson is not in the curriculum', function (): void {
 it('answers 409 when the same lesson is completed twice', function (): void {
     seedCourseCurriculum(uuid(3), [uuid(10), uuid(11)]);
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = withApiToken(traineeToken())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'learner_name' => 'Anna de Vries',
@@ -95,11 +97,11 @@ it('answers 409 when the same lesson is completed twice', function (): void {
         ->assertStatus(201);
 
     $url = sprintf('/enrollments/%s/lessons/%s', (string) $response->json('id'), uuid(10)->toString());
-    $user = User::factory()->create();
+    $token = traineeToken();
 
-    $this->actingAs($user)->postJson($url)->assertStatus(200);
+    withApiToken($token)->postJson($url)->assertStatus(200);
 
-    $this->actingAs($user)->postJson($url)
+    withApiToken($token)->postJson($url)
         ->assertStatus(409)
         ->assertJson(['error' => 'lesson_already_completed']);
 });
@@ -112,7 +114,7 @@ it('answers 409 when the prerequisites of the lesson are not met', function (): 
         'required_lesson_ids' => [uuid(10)->toString()],
     ]]);
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = withApiToken(traineeToken())
         ->postJson('/enrollments', [
             'learner_id' => uuid(2)->toString(),
             'learner_name' => 'Anna de Vries',
@@ -120,21 +122,21 @@ it('answers 409 when the prerequisites of the lesson are not met', function (): 
         ])
         ->assertStatus(201);
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson(sprintf('/enrollments/%s/lessons/%s', (string) $response->json('id'), uuid(11)->toString()))
         ->assertStatus(409)
         ->assertJson(['error' => 'prerequisites_not_met']);
 });
 
 it('answers 404 for an enrollment that does not exist', function (): void {
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson(sprintf('/enrollments/%s/lessons/%s', uuid(555)->toString(), uuid(10)->toString()))
         ->assertStatus(404)
         ->assertJson(['error' => 'enrollment_not_found']);
 });
 
 it('answers 404 for a lesson id that is not a uuid', function (): void {
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson(sprintf('/enrollments/%s/lessons/%s', uuid(555)->toString(), 'not-a-uuid'))
         ->assertStatus(404);
 });
@@ -144,7 +146,7 @@ it('answers 409 when the enrollment is cancelled', function (): void {
 
     DB::connection('enrollment')->table('enrollments')->where('id', $enrollmentId)->update(['status' => 'cancelled']);
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson(sprintf('/enrollments/%s/lessons/%s', $enrollmentId, uuid(10)->toString()))
         ->assertStatus(409)
         ->assertJson(['error' => 'enrollment_not_active']);

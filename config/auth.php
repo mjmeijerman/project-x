@@ -56,10 +56,21 @@ return [
 
         // The learners have their own guard too, and their own table in the
         // trainee schema. A trainee session opens the learner shell and nothing
-        // else: not the panel (403) and not the JSON API (which stays on 'web').
+        // else: not the panel (403) and not the JSON API (which is token-only).
         'trainee' => [
             'driver' => 'session',
             'provider' => 'trainees',
+        ],
+
+        // The JSON API's only guard, and the reason it is not a session guard: a token is
+        // a bearer token that the caller carries, so nothing is written server-side
+        // to keep a caller signed in. No provider, because both account tables are
+        // tokenable and the row the token points at decides which kind of account it is;
+        // what the token may do follows from its ability list and from the policy that
+        // reads that row.
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => null,
         ],
     ],
 

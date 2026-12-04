@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\RecordingCommandBus;
 use Tests\Support\RecordingEventDispatcher;
@@ -50,7 +49,7 @@ it('refuses a payload without a course', function (): void {
     $payload = enrollmentPayload();
     unset($payload['course_id']);
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson('/enrollments', $payload)
         ->assertStatus(422)
         ->assertJsonValidationErrors('course_id');
@@ -60,7 +59,7 @@ it('refuses an enrollment in a course with no published curriculum', function ()
     $payload = enrollmentPayload();
     $payload['course_id'] = uuid(99)->toString();
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson('/enrollments', $payload)
         ->assertStatus(409)
         ->assertJson(['error' => 'course_not_published']);
@@ -74,7 +73,7 @@ it('refuses an enrollment in an archived course', function (): void {
     $payload = enrollmentPayload();
     $payload['course_id'] = uuid(4)->toString();
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson('/enrollments', $payload)
         ->assertStatus(409)
         ->assertJson(['error' => 'course_not_published']);
@@ -84,7 +83,7 @@ it('refuses a payload with an identifier that is not a uuid', function (): void 
     $payload = enrollmentPayload();
     $payload['learner_id'] = 'not-a-uuid';
 
-    $this->actingAs(User::factory()->create())
+    withApiToken(traineeToken())
         ->postJson('/enrollments', $payload)
         ->assertStatus(422)
         ->assertJsonValidationErrors('learner_id');
@@ -97,7 +96,7 @@ it('enrols a learner and answers with the end of the chain', function (): void {
     $events = new RecordingEventDispatcher(app(EventDispatcher::class));
     $this->app->instance(EventDispatcher::class, $events);
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = withApiToken(traineeToken())
         ->postJson('/enrollments', enrollmentPayload())
         ->assertStatus(201)
         ->assertJson([
@@ -125,7 +124,7 @@ it('enrols a learner and answers with the end of the chain', function (): void {
 it('names the correlation id of the request in the response', function (): void {
     $correlationId = uuid(777)->toString();
 
-    $response = $this->actingAs(User::factory()->create())
+    $response = withApiToken(traineeToken())
         ->postJson('/enrollments', enrollmentPayload(), ['X-Correlation-Id' => $correlationId])
         ->assertStatus(201);
 
