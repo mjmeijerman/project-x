@@ -12,17 +12,18 @@ use Vakproef\Shared\Domain\Account\TwoFactorMethod;
 use Vakproef\Shared\Domain\Account\TwoFactorState;
 
 /**
- * The second factors, written through the two models the guards already authenticate
- * with.
+ * The second factors, on the identity row both doors point at.
  *
- * The alternative - a repository per context, each with its own idea of what a secret
- * is - is how the shell ends up storing a secret in the clear while the panel encrypts
- * it. One class, two rows, and the rows are the ones the guards read, so a factor
- * cannot exist somewhere the sign-in path does not look.
+ * The factor belongs to the person, not to the role: somebody who is both an admin and a
+ * trainee has one authenticator and one set of recovery codes, and enrolling on one door
+ * is enrolling on the other - which is what "sign in once" means in practice. The port is
+ * still addressed by (door, account id), because that is what the sign-in path holds at
+ * the moment it asks; the row it lands on is the identity's.
  *
- * The secret goes in through the model attribute and not through a query builder
- * update: the encrypted cast lives on the model, and an UPDATE that skips it would
- * write plaintext into a column that claims to be encrypted.
+ * The secret goes in through the model attribute and not through a query builder update:
+ * the encrypted cast lives on the model, and an UPDATE that skips it would write plaintext
+ * into a column that claims to be encrypted. One class, one row, and the row is the one
+ * the sign-in path reads, so a factor cannot exist somewhere the guard does not look.
  */
 final readonly class EloquentTwoFactorAccounts implements TwoFactorAccounts
 {
@@ -123,7 +124,7 @@ final readonly class EloquentTwoFactorAccounts implements TwoFactorAccounts
     /**
      * @return list<array{hash: string, used: bool}>
      */
-    private static function recoveryCodes(AdminUser|TraineeUser $row): array
+    private static function recoveryCodes(IdentityRecord $row): array
     {
         $raw = self::text($row->two_factor_recovery_codes);
 
@@ -154,13 +155,19 @@ final readonly class EloquentTwoFactorAccounts implements TwoFactorAccounts
     }
 
     /**
-     * The row on the connection its door owns: the panel's guard reads shared, the
-     * learner's reads trainee.
+     * The identity behind the door's own row: the panel's guard resolves an admin role, the
+     * learner's a trainee role, and both name one person.
      */
-    private function row(Audience $audience, string $accountId): AdminUser|TraineeUser|null
+    private function row(Audience $audience, string $accountId): ?IdentityRecord
     {
-        $class = $audience->isAdmin() ? AdminUser::class : TraineeUser::class;
+        $identityId = $audience->isAdmin()
+            ? AdminUser::query()->whereKey($accountId)->value('identity_id')
+            : TraineeUser::query()->whereKey($accountId)->value('identity_id');
 
-        return $class::query()->whereKey($accountId)->first();
+        if (! is_string($identityId) || $identityId === '') {
+            return null;
+        }
+
+        return IdentityRecord::query()->whereKey($identityId)->first();
     }
 }

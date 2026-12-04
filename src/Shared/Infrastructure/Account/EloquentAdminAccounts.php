@@ -8,14 +8,20 @@ use App\Models\AdminUser;
 use Vakproef\Shared\Domain\Account\Admin;
 use Vakproef\Shared\Domain\Account\AdminAccount;
 use Vakproef\Shared\Domain\Account\AdminAccounts;
+use Vakproef\Shared\Domain\Account\Audience;
+use Vakproef\Shared\Domain\Account\Identities;
 
 /**
- * The panel accounts, read and written through the model the panel authenticates with.
+ * The panel's role rows, read and written next to the identity they point at.
  *
- * Deliberately thin: the address index is the only invariant the row itself holds, and
- * the rules that do need a decision (not yourself, not the last admin) live in the
- * aggregate and in the command that owns a transaction. This class is where SQL meets
- * those decisions.
+ * Deliberately thin: the rules that need a decision (not yourself, not the last admin)
+ * live in the aggregate and in the command that owns a transaction. This class is where SQL
+ * meets those decisions, and it is the one place that knows a person is two rows now: the
+ * identity gets the password hash and the second factor, the role keeps the name, the
+ * address it is looked up by, and whether access was revoked.
+ *
+ * The identity is only touched when this is the last door pointing at it - deleting an
+ * admin who is also a learner must not take that person's password with it.
  */
 final readonly class EloquentAdminAccounts implements AdminAccounts
 {
@@ -31,6 +37,8 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
         'admin.admin_access_revoked',
         'admin.admin_deleted',
     ];
+
+    public function __construct(private Identities $identities) {}
 
     public function byEmail(string $email): ?AdminAccount
     {
@@ -48,10 +56,12 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
 
     public function create(string $name, string $email, string $passwordHash): string
     {
+        $identity = $this->identities->claim($email, $passwordHash);
+
         $row = AdminUser::query()->create([
             'name' => $name,
-            'email' => $email,
-            'password' => $passwordHash,
+            'email' => $identity->email,
+            'identity_id' => $identity->id,
         ]);
 
         return (string) $row->getKey();
@@ -59,7 +69,11 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
 
     public function setPassword(string $id, string $passwordHash): void
     {
-        AdminUser::query()->whereKey($id)->update(['password' => $passwordHash]);
+        $identityId = $this->identityId($id);
+
+        if ($identityId !== null) {
+            $this->identities->setPassword($identityId, $passwordHash);
+        }
     }
 
     public function find(string $id): ?Admin
@@ -70,11 +84,16 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
             return null;
         }
 
+        $identity = $row->identity();
+        $hash = $identity === null || $identity->password === null || $identity->password === ''
+            ? null
+            : (string) $identity->password;
+
         return Admin::reconstitute(
             (string) $row->getKey(),
             (string) $row->name,
             (string) $row->email,
-            $row->password === null ? null : (string) $row->password,
+            $hash,
             $row->remember_token === null ? null : (string) $row->remember_token,
             self::moment($row->revoked_at),
             self::moment($row->deleted_at),
@@ -86,16 +105,41 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
         AdminUser::query()->whereKey($admin->id())->update([
             'name' => $admin->name(),
             'email' => $admin->email(),
-            'password' => $admin->passwordHash(),
             'remember_token' => $admin->rememberToken(),
             'revoked_at' => $admin->revokedAt()?->format('Y-m-d H:i:s'),
             'deleted_at' => $admin->deletedAt()?->format('Y-m-d H:i:s'),
         ]);
+
+        $identityId = $this->identityId($admin->id());
+
+        if ($identityId === null) {
+            return;
+        }
+
+        // The tombstone's address and the thrown-away hash are the *person's*, so they are
+        // only written while this person has no other door to sign in on.
+        if ($this->identities->heldByOthers($identityId, Audience::Admin, $admin->id())) {
+            return;
+        }
+
+        $identity = $this->identities->byId($identityId);
+
+        if ($identity !== null && $identity->email !== $admin->email()) {
+            $this->identities->rename($identityId, $admin->email());
+        }
+
+        $this->identities->setPassword($identityId, $admin->passwordHash());
     }
 
     public function forget(string $id): void
     {
+        $identityId = $this->identityId($id);
+
         AdminUser::query()->whereKey($id)->delete();
+
+        if ($identityId !== null) {
+            $this->identities->forgetIfUnclaimed($identityId);
+        }
     }
 
     public function activeCountExcept(string $id): int
@@ -116,6 +160,13 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
             ->whereNotIn('event_name', self::OWN_LIFECYCLE)
             ->where('payload->admin_id', $id)
             ->exists();
+    }
+
+    private function identityId(string $id): ?string
+    {
+        $value = AdminUser::query()->whereKey($id)->value('identity_id');
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /**
