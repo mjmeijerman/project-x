@@ -14,24 +14,16 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
+import { satisfySecondFactor, signInAsAdmin } from './support/second-factor';
+
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 
-const ADMIN = 'admin@markmeijerman.eu';
-const ADMIN_PASSWORD = 'admin';
 const CHOICE = 'een-heel-lang-wachtwoord';
 
 type MailpitMessage = { ID: string; To: { Address: string }[] };
 type MailpitBody = { Text: string; HTML: string };
 
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/admin/login');
-
-  await page.locator('input[type=email]').fill(ADMIN);
-  await page.locator('input[type=password]').fill(ADMIN_PASSWORD);
-  await page.locator('button[type=submit]').click();
-
-  await page.waitForURL(/\/admin$/);
-}
+const signIn = signInAsAdmin;
 
 async function newestAdminInvitation(address: string): Promise<string> {
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -104,6 +96,10 @@ test('a revoked admin is signed out of the tab that was already open', async ({ 
   await colleague.getByLabel('Wachtwoord', { exact: true }).fill(CHOICE);
   await colleague.getByLabel('Nog een keer').fill(CHOICE);
   await colleague.getByRole('button', { name: 'Wachtwoord opslaan' }).click();
+
+  // The invited colleague has no factor yet: the panel sends them through enrolment
+  // before it shows a single page, which is what makes the revocation below meaningful.
+  await satisfySecondFactor(colleague);
 
   await expect(colleague).toHaveURL(/\/admin$/);
 

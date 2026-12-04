@@ -18,8 +18,8 @@
 
 import { expect, test } from '@playwright/test';
 
-const ADMIN = 'admin@markmeijerman.eu';
-const ADMIN_PASSWORD = 'admin';
+import { signInAsAdmin } from './support/second-factor';
+
 
 const RED = { r: 255, g: 0, b: 0 };
 
@@ -104,11 +104,7 @@ function closeTo(actual: Rgb, expected: Rgb): void {
 test('the cropper shows the same crop in the previews and in the file it saves', async ({
   page,
 }) => {
-  await page.goto('/admin/login');
-  await page.locator('input[type=email]').fill(ADMIN);
-  await page.locator('input[type=password]').fill(ADMIN_PASSWORD);
-  await page.locator('button[type=submit]').click();
-  await page.waitForURL(/\/admin$/);
+  await signInAsAdmin(page);
 
   await page.goto('/admin/appearance');
 

@@ -19,6 +19,10 @@ beforeEach(function (): void {
 
     Filament::setCurrentPanel('admin');
     Livewire::actingAs(anAdmin(), 'admin');
+
+    // Livewire::actingAs() sets the guard without a session, so the panel's second-factor
+    // gate is answered here: this file is about the two switches, not the front door.
+    $this->passSecondFactor();
 });
 
 /**

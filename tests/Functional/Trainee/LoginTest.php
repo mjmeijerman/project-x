@@ -29,14 +29,16 @@ it('sends a visitor who is not signed in to the login page', function (): void {
     $this->get('/mijn-certificaten')->assertRedirect('/login');
 });
 
-it('signs in with the right password and lands on the courses', function (): void {
-    $trainee = aTrainee('anna@example.com', 'een-heel-lang-wachtwoord');
+it('takes the right password as far as the second factor, and no further', function (): void {
+    aTrainee('anna@example.com', 'een-heel-lang-wachtwoord');
 
+    // No account here has a factor yet, so the first door is the enrolment: the password
+    // is checked, and the session the guard would have opened is not opened at all.
     $this->post('/login', ['email' => 'anna@example.com', 'password' => 'een-heel-lang-wachtwoord'])
-        ->assertRedirect('/mijn-cursussen')
+        ->assertRedirect(route('two_factor.enrol.choose'))
         ->assertSessionHasNoErrors();
 
-    $this->assertAuthenticatedAs($trainee, 'trainee');
+    $this->assertGuest('trainee');
 });
 
 it('gives one sentence for a wrong password, and does not say which half was wrong', function (): void {
@@ -114,8 +116,10 @@ it('counts the attempts per address, so one slow typist cannot lock the instance
         $this->post('/login', ['email' => 'anna@example.com', 'password' => 'fout']);
     }
 
+    // Bob's own address is untouched by Anna's five failures, and his right password
+    // takes him to his second factor like any other.
     $this->post('/login', ['email' => 'bob@example.com', 'password' => 'een-heel-lang-wachtwoord'])
-        ->assertRedirect('/mijn-cursussen');
+        ->assertRedirect(route('two_factor.enrol.choose'));
 
-    $this->assertAuthenticatedAs($bob, 'trainee');
+    $this->assertGuest('trainee');
 });

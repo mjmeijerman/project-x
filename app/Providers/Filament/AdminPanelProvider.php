@@ -6,6 +6,7 @@ namespace App\Providers\Filament;
 
 use App\Http\Middleware\AdminPanelAuthenticate;
 use App\Http\Middleware\ApplyAdminLocale;
+use App\Http\Middleware\RequireTwoFactor;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -139,6 +140,10 @@ final class AdminPanelProvider extends PanelProvider
                 // Not Filament's own: a trainee session gets 403 here instead of a
                 // login form it can never pass.
                 AdminPanelAuthenticate::class,
+                // And the second factor, after the account is known: a panel session
+                // that has not passed it is not a session (it is sent to the challenge
+                // with nothing but a pending id in the cookie).
+                RequireTwoFactor::class,
             ]);
     }
 }

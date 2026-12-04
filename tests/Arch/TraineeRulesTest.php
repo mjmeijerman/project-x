@@ -49,7 +49,7 @@ it('never lets the trainee context import another context', function (): void {
 it('keeps the password and the plaintext token out of every event payload', function (): void {
     $events = glob(base_path('src/Trainee/Domain/Event/*.php')) ?: [];
 
-    expect($events)->toHaveCount(12);
+    expect($events)->toHaveCount(18);
 
     foreach ($events as $path) {
         $source = (string) file_get_contents($path);
@@ -117,7 +117,9 @@ it('gives the learner shell no Filament class, no model save and no command', fu
 it('puts every learner route behind the trainee guard', function (): void {
     $routes = (string) file_get_contents(base_path('routes/web.php'));
 
-    preg_match("/Route::middleware\('auth:trainee'\)->group\(function \(\): void \{(.*?)\n\}\);/s", $routes, $group);
+    // The learner shell carries both doors: the guard that says who the person is, and
+    // the factor that says they got in. A group with only one of them is not this group.
+    preg_match("/Route::middleware\(\['auth:trainee', 'two-factor:trainee'\]\)->group\(function \(\): void \{(.*?)\n\}\);/s", $routes, $group);
 
     $guarded = $group[1] ?? '';
 

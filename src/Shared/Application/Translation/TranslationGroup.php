@@ -37,6 +37,8 @@ enum TranslationGroup: string
      */
     private const PREFIXES = [
         'trainee.mail' => self::Emails,
+        'two_factor.mail' => self::Emails,
+        'two_factor' => self::Login,
         'admin.reset' => self::Emails,
         'admin.invitation' => self::Invitations,
         'admin.set' => self::Invitations,

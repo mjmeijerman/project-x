@@ -58,6 +58,16 @@ final class AdminUser extends Authenticatable implements FilamentUser
      */
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'revoked_at' => 'datetime', 'deleted_at' => 'datetime'];
+        return [
+            'password' => 'hashed',
+            'revoked_at' => 'datetime',
+            'deleted_at' => 'datetime',
+            // Encrypted at rest by the framework's own cast: the column holds a TOTP
+            // secret, and a database dump is the one artefact that outlives the
+            // instance it came from. The recovery codes are hashes already, so they are
+            // stored as they are.
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+        ];
     }
 }

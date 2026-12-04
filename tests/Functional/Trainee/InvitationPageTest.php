@@ -54,11 +54,11 @@ it('creates the account, signs the person in and lands them on their courses', f
     expect($row->status)->toBe('active')
         ->and(Hash::check('een-heel-lang-wachtwoord', (string) $row->password))->toBeTrue();
 
-    // The same request that set the password signed them in: the next page is theirs,
-    // without a detour past a form that would ask for the secret they just typed twice.
+    // The same request that set the password signed them in: the next door is the second
+    // factor, not a form that would ask for the secret they just typed twice.
     expect(auth('trainee')->id())->toBe(uuid(1)->toString());
 
-    $this->get('/mijn-cursussen')->assertOk();
+    $this->passSecondFactor()->get('/mijn-cursussen')->assertOk();
 });
 
 it('goes straight to the course the invitation reserved, not to the list', function (): void {

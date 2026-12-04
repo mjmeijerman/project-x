@@ -262,8 +262,11 @@ it('answers 404 for a lesson of a course somebody else is enrolled in', function
 it('brings a deep link back to the lesson after signing in', function (): void {
     $this->get(navigationLesson(2))->assertRedirect('/login');
 
+    // The lesson is kept as the intended page and the factor is what opens the door:
+    // the challenge redirects back to the lesson, not to the list.
     $this->post('/login', ['email' => 'anna@example.com', 'password' => 'een-heel-lang-wachtwoord'])
-        ->assertRedirect(navigationLesson(2));
+        ->assertRedirect(route('two_factor.enrol.choose'))
+        ->assertSessionHas('url.intended', url(navigationLesson(2)));
 });
 
 it('keeps the exam as the last door, closed until every lesson is done', function (): void {

@@ -18,6 +18,8 @@ use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Account\AccountRemoval;
 use Vakproef\Shared\Domain\Event\AdminInvitationRequested;
 use Vakproef\Shared\Domain\Event\AdminRemovalRequested;
+use Vakproef\Shared\Domain\Event\AdminTwoFactorClearRequested;
+use Vakproef\Shared\Domain\Exception\CannotClearOwnTwoFactor;
 use Vakproef\Shared\Domain\Id;
 
 /**
@@ -61,6 +63,16 @@ final class AdminResource extends Resource
             ->columns([
                 TextColumn::make('name')->label(__('admin.invite_name'))->searchable(),
                 TextColumn::make('email')->label(__('admin.invite_email'))->searchable(),
+                // Which factor, not whether: "not set up yet" is a normal state for a
+                // freshly invited admin and the column has to say so without alarm.
+                TextColumn::make('two_factor_method')
+                    ->label(__('two_factor.panel.section'))
+                    ->badge()
+                    ->formatStateUsing(fn (mixed $state): string => match ($state) {
+                        'app' => __('two_factor.panel.method_app'),
+                        'email' => __('two_factor.panel.method_email'),
+                        default => __('two_factor.panel.not_enrolled'),
+                    }),
                 TextColumn::make('created_at')->label(__('admin.since'))->dateTime()->sortable()->placeholder('-'),
             ])
             ->headerActions([
@@ -81,6 +93,34 @@ final class AdminResource extends Resource
                     ->successNotificationTitle(__('admin.invite_sent')),
             ])
             ->recordActions([
+                // "Lost my phone and my codes" ends here: an admin takes the factor away
+                // and the account sets it up again at its next sign-in. Their own factor
+                // is refused by the command, and the refusal is a sentence.
+                Action::make('clearTwoFactor')
+                    ->label(__('two_factor.panel.clear'))
+                    ->icon('heroicon-o-shield-exclamation')
+                    ->color('warning')
+                    ->visible(fn (AdminUser $record): bool => $record->two_factor_method !== null)
+                    ->requiresConfirmation()
+                    ->modalHeading(__('two_factor.panel.clear'))
+                    ->modalDescription(__('two_factor.panel.clear_help'))
+                    ->modalSubmitActionLabel(__('two_factor.panel.clear'))
+                    ->action(fn (AdminUser $record) => DomainRefusal::guard(function () use ($record): void {
+                        $actor = (string) auth('admin')->id();
+
+                        if ((string) $record->getKey() === $actor) {
+                            throw CannotClearOwnTwoFactor::create();
+                        }
+
+                        app(EventDispatcher::class)->dispatch(new AdminTwoFactorClearRequested(
+                            Id::generate(),
+                            new \DateTimeImmutable('now'),
+                            (string) $record->getKey(),
+                            $actor,
+                            'admin_cleared',
+                        ));
+                    }))
+                    ->successNotificationTitle(__('two_factor.panel.clear_success')),
                 // Revoked, not removed: the row stays, the history stays, and the
                 // account can do nothing. The command refuses the two cases the panel
                 // should not decide (yourself, the last admin) with a sentence.

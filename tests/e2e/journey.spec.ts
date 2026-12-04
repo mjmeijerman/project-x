@@ -19,6 +19,8 @@
 
 import { expect, test } from '@playwright/test';
 
+import { demoKeyFor, passSecondFactor } from './support/second-factor';
+
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 const chosen = ['een-heel-lang', 'wachtwoord'].join('-');
 
@@ -79,9 +81,12 @@ async function acceptInvitation(
   await page.getByLabel('Wachtwoord', { exact: true }).fill(chosen);
   await page.getByLabel('Nog een keer').fill(chosen);
 
-  await expect(page.getByText('Je bent direct ingelogd en gaat meteen naar je cursus.')).toBeVisible();
+  await expect(page.getByText('Je account is zo aangemaakt; daarna vul je je tweede factor in.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Account aanmaken' }).click();
+
+  // Anna and Bram were seeded with a key, so this is the challenge and not an enrolment.
+  await passSecondFactor(page, demoKeyFor(address));
 
   await expect(page).toHaveURL(landsOn);
 }
@@ -133,6 +138,9 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
   await page.getByLabel('Wachtwoord', { exact: true }).fill(chosen);
   await page.getByLabel('Nog een keer').fill(chosen);
   await page.getByRole('button', { name: 'Account aanmaken' }).click();
+
+  // The seeder gave her a key, so the door has a second step before it opens.
+  await passSecondFactor(page, demoKeyFor(ANNA));
 
   // Straight into the course the invitation reserved, without a form asking for the
   // password typed twice a moment ago.

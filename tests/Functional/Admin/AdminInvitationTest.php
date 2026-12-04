@@ -86,7 +86,9 @@ it('sets the password behind the link once, and only once', function (): void {
     // instead of asking for the password that was typed in the request just before.
     expect(auth('admin')->id())->toBe($admin?->id);
 
-    $this->get('/admin')->assertOk();
+    // The account is signed in, and the panel's second-factor gate is the next page it
+    // sees; answered here, because this test is about the link and the password.
+    $this->passSecondFactor()->get('/admin')->assertOk();
 
     // Single use: the same link answered twice is a page that says so, not a 500.
     $this->get(route('admin.invitation.show', ['token' => $secret]))

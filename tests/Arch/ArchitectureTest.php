@@ -180,7 +180,7 @@ it('documents every domain event in docs/events.md', function (): void {
         $names[] = $match[1];
     }
 
-    expect($names)->toHaveCount(58);
+    expect($names)->toHaveCount(68);
 
     foreach ($names as $name) {
         expect($documented)->toContain(sprintf('`%s`', $name));

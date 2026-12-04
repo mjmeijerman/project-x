@@ -62,7 +62,19 @@ x-test-app: &test-app
     TRAINEE_DB_DATABASE: vakproef_testing
     DB_USERNAME: vakproef
     DB_PASSWORD: vakproef
+    # The default store stays per request in this stack. That is what the throttle reads,
+    # so a spec is not spending the login form's budget on the challenge, and it is what
+    # the cropper's previews read: a 429 in the middle of a drag hangs the Livewire
+    # request that uploads the crop, which cost two minutes of timeout before this line
+    # said `array`. The suites force the same driver for themselves.
     CACHE_STORE: array
+    # The second factor is the one thing that cannot live there: the pending sign-in, the
+    # mailed code and the spent TOTP step all have to survive from the POST that starts a
+    # sign-in to the GET that asks for the code, and the array driver forgets them when
+    # the request ends. The database store lives in the schema `make e2e` reseeds before
+    # every spec file, so a spec starts with no half-finished enrolment from the one
+    # before it. Production names no store at all: it uses the cache it already has.
+    TWO_FACTOR_CACHE_STORE: database
     # phpunit.xml forces the suite onto the array driver (a test never needs a session
     # across requests). The browser journey does: it signs in through the real
     # application, so the container gets a store that outlives one request. The suite
@@ -202,6 +214,10 @@ services:
     environment:
       APP_URL: http://nginx
       MAILPIT_URL: http://mailpit:8025
+      # Which spec file to run. `make e2e` sets one per invocation, because each spec
+      # starts from a freshly seeded instance; empty means the whole folder, which is
+      # what a hand-run of this service does.
+      E2E_SPEC: "${E2E_SPEC:-}"
     volumes:
       - ../tests/e2e:/e2e
       # No volume over node_modules: an anonymous volume is root-owned when Docker
@@ -212,7 +228,7 @@ services:
     command:
       - sh
       - -c
-      - npm install --no-save --no-package-lock @playwright/test@1.56.0 && npx playwright test
+      - npm install --no-save --no-package-lock @playwright/test@1.56.0 && npx playwright test $${E2E_SPEC:-}
     restart: "no"
 
   mariadb:
