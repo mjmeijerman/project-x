@@ -75,7 +75,7 @@ it('writes a token hash and mails a link whose token is not in the row', functio
     expect($row)->not->toBeNull()
         ->and($row->email)->toBe('anna@example.com')
         ->and($row->status)->toBe('invited')
-        ->and($row->password)->toBeNull()
+        ->and(identityHash('anna@example.com'))->toBeNull()
         ->and($row->invitation_token_hash)->toMatch('/^[0-9a-f]{64}$/')
         ->and($row->invitation_expires_at)->toStartWith('2026-01-03 09:00:00');
 
@@ -154,8 +154,8 @@ it('accepts the invitation once, storing a hash a login can verify', function ()
 
     expect($row->status)->toBe('active')
         ->and($row->activated_at)->toStartWith('2026-01-01 10:00:00')
-        ->and(Hash::check($chosen, (string) $row->password))->toBeTrue()
-        ->and((string) $row->password)->not->toContain($chosen)
+        ->and(Hash::check($chosen, (string) identityHash('anna@example.com')))->toBeTrue()
+        ->and((string) identityHash('anna@example.com'))->not->toContain($chosen)
         ->and($row->invitation_token_hash)->toMatch('/^[0-9a-f]{64}$/')
         // Ordered by when the fact happened, never by the order a storage engine
         // happens to return: the invitation is the earlier fact and the outbox is
