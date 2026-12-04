@@ -77,4 +77,9 @@ return [
     'admin_email_already_in_use' => 'Deze beheerder bestaat al.',
     'account_not_found' => 'Dit account bestaat niet (meer).',
     'relayed_fact_refused' => 'Deze stap is geweigerd; het bericht staat op mislukt in de outbox.',
+    // Access: the two verbs refuse in a sentence, never with a hidden button.
+    'self_removal_refused' => 'Je kunt je eigen account niet intrekken of verwijderen. Laat een andere beheerder dat doen.',
+    'last_admin_refused' => 'Dit is de laatste actieve beheerder; deze omgeving zou daarna geen ingang meer hebben. Nodig eerst een tweede beheerder uit.',
+    'removal_confirmation_mismatch' => 'Het getypte e-mailadres komt niet overeen met dit account.',
+    'trainee_has_active_enrolment' => 'Deze deelnemer staat nog ingeschreven voor :course; trek die inschrijving eerst in.',
 ];

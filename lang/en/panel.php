@@ -199,6 +199,18 @@ return [
     'language.label' => 'Language',
     'language.nl' => 'Dutch',
     'language.en' => 'English',
+    // Removing an account: two verbs, and the sentences that go with them.
+    'accounts.revoke' => 'Revoke access',
+    'accounts.revoke_explain' => 'The account and everything attached to it stay, but this person can no longer sign in. Open sessions end immediately.',
+    'accounts.revoked' => 'Access revoked.',
+    'accounts.delete' => 'Delete permanently',
+    'accounts.delete_explain' => 'Access is revoked first, then the person is removed: the name and email address are replaced, and old records read "Deleted administrator" or "Deleted trainee".',
+    'accounts.deleted' => 'Account deleted.',
+    'accounts.confirm_label' => 'Type the email address to confirm',
+    'accounts.confirm_help' => 'Type :email to confirm you want to delete this account.',
+    'accounts.deleted_admin_name' => 'Deleted administrator',
+    'accounts.deleted_trainee_name' => 'Deleted trainee',
+
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Group',
     'translations.group.appearance' => 'Appearance',
