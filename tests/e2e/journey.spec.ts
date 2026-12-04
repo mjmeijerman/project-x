@@ -190,7 +190,7 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
   const index = page.locator('nav.lesson-index');
   await expect(index.getByRole('link', { name: /De hulpverleningsketen/ })).toHaveCount(1);
   await expect(index.getByRole('link', { name: /Reanimatie bij een volwassene/ })).toHaveCount(0);
-  await expect(index.getByText('Wacht op les 1. De hulpverleningsketen')).toBeVisible();
+  await expect(index.getByText('Rond eerst de voorgaande les af')).toBeVisible();
   await expect(index.getByRole('link', { name: 'Eindtoets', exact: true })).toHaveCount(0);
 
   await index.getByRole('link', { name: /De hulpverleningsketen/ }).click();

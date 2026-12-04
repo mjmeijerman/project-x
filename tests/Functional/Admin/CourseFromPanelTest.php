@@ -207,7 +207,7 @@ it('builds a whole course in the panel and hands a trainee its certificate', fun
     }
 
     $this->post('/mijn-cursussen/'.$course->id.'/lessen/'.$first->toString().'/quiz', ['answers' => $answers])
-        ->assertRedirect('/mijn-cursussen/'.$course->id.'/les/1');
+        ->assertRedirect('/mijn-cursussen/'.$course->id.'/les/1#quiz');
 
     $this->post('/mijn-cursussen/'.$course->id.'/lessen/'.$second->toString())
         ->assertRedirect('/mijn-cursussen/'.$course->id.'/les/2');
