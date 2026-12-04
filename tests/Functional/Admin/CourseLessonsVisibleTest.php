@@ -29,7 +29,7 @@ function courseWithTwoLessons(AdminUser $admin): string
 {
     Livewire::actingAs($admin, 'admin')
         ->test(ListCourses::class)
-        ->callAction(TestAction::make('create')->table(), data: ['code' => 'EHBO-1', 'title' => 'EHBO voor de praktijk'])
+        ->callAction(TestAction::make('create')->table(), data: ['code' => 'EHBO-1', 'title_nl' => 'EHBO voor de praktijk', 'title_en' => 'First aid in practice'])
         ->assertHasNoActionErrors();
 
     $courseId = (string) CourseRecord::query()->where('code', 'EHBO-1')->value('id');

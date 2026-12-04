@@ -71,7 +71,7 @@ it('builds a whole course in the panel and hands a trainee its certificate', fun
     // 1. The course, and the two lessons it is made of.
     Livewire::actingAs($admin, 'admin')
         ->test(ListCourses::class)
-        ->callAction(TestAction::make('create')->table(), data: ['code' => 'EHBO-1', 'title' => 'EHBO voor de praktijk'])
+        ->callAction(TestAction::make('create')->table(), data: ['code' => 'EHBO-1', 'title_nl' => 'EHBO voor de praktijk', 'title_en' => 'First aid in practice'])
         ->assertHasNoActionErrors();
 
     $course = CourseRecord::query()->where('code', 'EHBO-1')->firstOrFail();
@@ -260,7 +260,7 @@ it('serves the exam the panel configured with the pass mark it was given', funct
 
     Livewire::actingAs($admin, 'admin')
         ->test(ListCourses::class)
-        ->callAction(TestAction::make('create')->table(), data: ['code' => 'EHBO-2', 'title' => 'EHBO herhaling'])
+        ->callAction(TestAction::make('create')->table(), data: ['code' => 'EHBO-2', 'title_nl' => 'EHBO herhaling', 'title_en' => 'First aid refresher'])
         ->assertHasNoActionErrors();
 
     $course = CourseRecord::query()->where('code', 'EHBO-2')->firstOrFail();

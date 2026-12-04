@@ -124,7 +124,11 @@ test('a draft course offers no invitation, and says on the button what it needs'
 
   const modal = page.locator('.fi-modal');
   await modal.locator('[id$=".code"]').fill('E2E-DRAFT');
-  await modal.locator('[id$=".title"]').fill('Proefcursus');
+  // The title is typed once per language now, and the button says why the invitation
+  // is disabled until the course is published - the same draft, in a form that can
+  // actually publish it.
+  await modal.locator('[id$=".title_nl"]').fill('Proefcursus');
+  await modal.locator('[id$=".title_en"]').fill('Trial course');
   await modal.getByRole('button', { name: 'Verzenden' }).click();
 
   const row = page.locator('table tbody tr', { hasText: 'E2E-DRAFT' });

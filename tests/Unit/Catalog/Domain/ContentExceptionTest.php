@@ -32,6 +32,16 @@ it('names the field and the locales a publish is still missing', function (): vo
         ->and($exception->getMessage())->toContain('nl/en');
 });
 
+it('lets the panel name the field and the locales without reading the message', function (): void {
+    // The domain says what is wrong in English; the panel says it in Dutch, names the
+    // field the admin has to fill in, and links to it. That needs the parts, not a sentence.
+    $exception = IncompleteTranslation::for('course', uuid(3)->toString(), 'title', ['en']);
+
+    expect($exception->field())->toBe('title')
+        ->and($exception->locales())->toBe(['en'])
+        ->and($exception->errorCode())->toBe('incomplete_translation');
+});
+
 it('names the duration and the field that cannot be translated', function (): void {
     $minutes = InvalidLessonMinutes::because(0);
     $field = UnknownContentField::named('lesson', 'subtitle');

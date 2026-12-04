@@ -35,7 +35,7 @@ function draftCourse(AdminUser $admin, string $code = 'EHBO-1'): string
 {
     Livewire::actingAs($admin, 'admin')
         ->test(ListCourses::class)
-        ->callAction(TestAction::make('create')->table(), data: ['code' => $code, 'title' => 'EHBO voor de praktijk'])
+        ->callAction(TestAction::make('create')->table(), data: ['code' => $code, 'title_nl' => 'EHBO voor de praktijk', 'title_en' => 'First aid in practice'])
         ->assertHasNoActionErrors();
 
     return (string) CourseRecord::query()->where('code', $code)->value('id');

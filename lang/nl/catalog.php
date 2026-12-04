@@ -4,6 +4,26 @@ declare(strict_types=1);
 
 return [
     'title' => 'Cursussen',
+
+    'field.code' => 'Code',
+    'field.title_nl' => 'Titel (Nederlands)',
+    'field.title_en' => 'Titel (Engels)',
+    'course_title' => 'Titel',
+    // The panel names the language and the field a publish refusal is about, because the
+    // domain message carries a uuid and English and is meant for a log.
+    'publish_refusal.incomplete' => 'Deze cursus heeft nog geen :field in :locale.',
+    'publish_refusal.action' => 'Tekst invullen',
+    'content_field.title' => 'titel',
+    'content_field.summary' => 'samenvatting',
+    'content_field.body' => 'lesinhoud',
+    'content_field.objectives' => 'leerdoelen',
+    'content_field.done_when' => 'klaar-als-lijst',
+    'content_field.prompt' => 'vraagtekst',
+    'content_field.explanation' => 'uitleg',
+    'content_field.label' => 'antwoord',
+    // "in het Engels", not "in Engels": the sentence is a Dutch sentence first.
+    'locale.nl' => 'het Nederlands',
+    'locale.en' => 'het Engels',
     'published' => 'Gepubliceerd',
     'archived' => 'Gearchiveerd',
     'lessons' => 'Lessen',
