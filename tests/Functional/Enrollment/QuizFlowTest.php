@@ -175,7 +175,7 @@ it('completes the lesson when its quiz is answered, with feedback per question',
         ->post('/mijn-cursussen/'.uuid(2)->toString().'/lessen/'.uuid(10)->toString().'/quiz', [
             'answers' => [quizId(1) => quizOptionId(1, 1), quizId(2) => quizOptionId(2, 1)],
         ])
-        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1');
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1#quiz');
 
     expect(DB::connection('enrollment')->table('enrollment_progress')->count())->toBe(1)
         ->and(DB::connection('enrollment')->table('enrollment_attempts')->firstOrFail()->score_basis_points)->toBe(5000);
@@ -443,7 +443,7 @@ it('scores a quiz where every question is answered', function (): void {
                 quizId(4) => quizOptionId(4, 0),
             ],
         ])
-        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1');
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1#quiz');
 
     expect(DB::connection('enrollment')->table('enrollment_attempts')->value('score_basis_points'))->toBe(10000)
         ->and(DB::connection('enrollment')->table('enrollment_attempts')->count())->toBe(1);
@@ -463,7 +463,7 @@ it('scores three of four and still records the attempt', function (): void {
                 quizId(4) => quizOptionId(4, 1),
             ],
         ])
-        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1');
+        ->assertRedirect('/mijn-cursussen/'.uuid(2)->toString().'/les/1#quiz');
 
     expect(DB::connection('enrollment')->table('enrollment_attempts')->value('score_basis_points'))->toBe(7500);
 });

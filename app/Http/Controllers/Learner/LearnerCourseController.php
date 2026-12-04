@@ -133,7 +133,10 @@ final readonly class LearnerCourseController
 
         // The verdict, the score and the next door are on the lesson the attempt was
         // about: the attempt is recorded by now, so this page already shows all three.
-        return $this->redirects->to($this->lessonPage($learner, $courseId, $course, $lesson));
+        // The fragment is the whole point of the redirect: a browser lands at the top of
+        // the page it is sent to, and the top of a lesson is the beginning of it. The
+        // quiz carries the id, so the verdict arrives where it was asked for.
+        return $this->redirects->to($this->lessonPage($learner, $courseId, $course, $lesson).'#quiz');
     }
 
     /**

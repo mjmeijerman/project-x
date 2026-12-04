@@ -77,6 +77,11 @@
             </ul>
         @endif
 
+        {{-- The quiz, and the verdict on the attempt just made, are one block: checking
+             answers lands on `#quiz`, so the sentence and the questions that earned it are
+             on screen together. The block carries `scroll-margin-top` in the stylesheet so
+             the anchor does not park the first line under the header. --}}
+        <div class="quiz-block" id="quiz">
         @if ($feedback !== [])
             {{-- The verdict on this attempt, read from the attempt that was recorded: the
                  page says the same thing after a reload, and one sentence for the whole
@@ -114,12 +119,17 @@
                 </form>
             </div>
         @endif
+        </div>
     </section>
 
-    {{-- Vorige always, volgende only once this lesson is done: a door that is not open yet
-         is not a greyed-out door, it is no door. Both are secondary, because the one
-         primary action of this page is the quiz, or the tick that finishes the lesson. --}}
-    @if ($previous !== null || ($lesson->completed && $next !== null))
+    {{-- Vorige always, and the way on once this lesson is done. On the last lesson "volgende
+         les" has nowhere to go, so the way on is the final exam when the course has one and
+         the course overview when it has not - a button that says where it goes instead of a
+         dead one. An exam that is still closed says what has to happen first, in the same
+         sentence the course list uses, instead of sending the learner back to the top. --}}
+    @php($hasExam = $exam !== null && ! $exam->isEmpty())
+
+    @if ($previous !== null || $lesson->completed)
         <nav class="lesson-nav" aria-label="{{ __('trainee.courses.lesson_nav') }}">
             @if ($previous !== null)
                 <a class="button button--secondary" rel="prev" href="{{ route('learner.lessons.show', ['course' => $course->courseId, 'lesson' => $previous->position]) }}">
@@ -130,6 +140,17 @@
             @if ($lesson->completed && $next !== null)
                 <a class="button button--secondary" rel="next" href="{{ route('learner.lessons.show', ['course' => $course->courseId, 'lesson' => $next->position]) }}">
                     {{ __('trainee.courses.next_lesson') }} &rarr;
+                </a>
+            @elseif ($lesson->completed && $hasExam && $course->isCompleted())
+                <a class="button button--primary" rel="next" href="{{ route('learner.exam.show', ['course' => $course->courseId]) }}">
+                    {{ __('trainee.quiz.to_exam') }} &rarr;
+                </a>
+            @elseif ($lesson->completed && $hasExam)
+                <span class="button button--secondary" aria-disabled="true">{{ __('trainee.quiz.to_exam') }}</span>
+                <p class="meta">{{ __('trainee.quiz.exam_locked') }}</p>
+            @elseif ($lesson->completed)
+                <a class="button button--primary" href="{{ route('learner.courses.show', ['course' => $course->courseId]) }}">
+                    {{ __('trainee.courses.back_to_course') }}
                 </a>
             @endif
         </nav>

@@ -201,11 +201,11 @@ it('shows the locked lessons as text with a lock, and only the open one as a lin
         ->and(array_column($rows, 'links'))->toBe([1, 0, 0])
         ->and($rows[0]['current'])->toBeTrue()
         ->and($rows[1]['text'])->toContain('Les 2')
-        // The sentence names the lesson it waits for, not just a number.
-        ->and($rows[1]['text'])->toContain(__('trainee.quiz.locked_lesson', ['lesson' => '1. Les 1']))
-        // Lesson three waits for lesson one as well: the order rule names the lesson that
-        // blocks the road, not the one just before this row.
-        ->and($rows[2]['text'])->toContain(__('trainee.quiz.locked_lesson', ['lesson' => '1. Les 1']));
+        // The sentence says what to do, not which number is stuck (PR 19c §12).
+        ->and($rows[1]['text'])->toContain(__('trainee.quiz.locked_lesson'))
+        // Lesson three has two lessons still open ahead of it, so the sentence is plural -
+        // counted from the domain's answer, never from the row's index.
+        ->and($rows[2]['text'])->toContain(__('trainee.quiz.locked_lessons'));
 });
 
 it('opens the next lesson as soon as the one before it is done, in the same answer', function (): void {
@@ -302,7 +302,7 @@ it('shows the score a finished lesson earned', function (): void {
         ->post(navigationComplete(10).'/quiz', [
             'answers' => [uuid(1001)->toString() => uuid(2001)->toString()],
         ])
-        ->assertRedirect(navigationLesson(1));
+        ->assertRedirect(navigationLesson(1).'#quiz');
 
     expect(DB::connection('enrollment')->table('enrollment_attempts')->value('score_basis_points'))->toBe(10000);
 

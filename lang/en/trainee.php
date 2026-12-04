@@ -86,6 +86,9 @@ return [
         'back' => 'Back to my courses',
         'back_to_course' => 'Back to the course',
         'lessons' => 'Lessons',
+        'lessons_done' => 'Lessons (:done of :total completed)',
+        'lessons_done_now' => 'Lessons (:done of :total completed) · now: :title',
+        'lessons_here' => 'Lesson :position of :total · :title',
         'now' => 'Now',
         'lesson_position' => 'Lesson :position of :total',
         'lesson_nav' => 'On in this course',
@@ -130,7 +133,9 @@ return [
         'summary_empty' => 'This course has no summary yet.',
         'answered' => ':answered of :total answered',
         'remaining' => ':count questions to go',
-        'locked_lesson' => 'Waiting for lesson :lesson',
+        'locked_lesson' => 'Finish the previous lesson first',
+        'locked_lessons' => 'Finish the previous lessons first',
+        'to_exam' => 'To the final exam',
     ],
 
     'certificates' => [

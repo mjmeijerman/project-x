@@ -116,7 +116,13 @@
        and a lesson that is not open yet as plain text with a lock - a lock is a state, not
        something to press. `nav` wants to be a row of links, so the list takes the block
        back rather than turning twenty lessons into one line. */
-    .vp nav.lesson-index { display: block; margin-bottom: var(--vakproef-density-section); }
+    /* The list folds: a twenty-lesson course would otherwise push the lesson somebody came
+       for off the first screen. Native details, so there is no state to keep and nothing to
+       load before it works. The summary is the position, so a closed list still answers. */
+    .vp .lesson-fold { display: block; margin-bottom: var(--vakproef-density-section); }
+    .vp .lesson-fold > summary { cursor: pointer; padding: var(--vakproef-density-row) 0; border-bottom: 1px solid var(--vakproef-border); font-weight: 600; }
+    .vp .lesson-fold > summary:focus-visible { outline: 3px solid var(--vakproef-accent); outline-offset: 2px; }
+    .vp nav.lesson-index { display: block; margin-top: .75rem; }
     .vp .lesson-index ol { list-style: none; margin: 0; padding: 0; }
     .vp .lesson-index li { padding: var(--vakproef-density-row) 0; border-top: 1px solid var(--vakproef-border); }
     .vp .lesson-index li:first-child { border-top: 0; }
@@ -464,6 +470,10 @@
     .vp .progress-row .progress { margin: 0; }
 
     .vp .lesson { scroll-margin-top: 1rem; }
+    /* Checking answers lands on `#quiz`: the verdict and the questions it is about are the
+       same block, and the anchor parks that block below the header instead of under it. */
+    .vp .quiz-block { scroll-margin-top: 5rem; }
+    .vp .quiz-block .feedback { margin-bottom: 1.5rem; }
     .vp .lesson h2 { font-size: 1.2rem; }
     .vp .lesson .meta { margin: 0; }
 
