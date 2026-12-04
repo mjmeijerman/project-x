@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Vakproef\Certification\Domain\Certificate;
-use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\CertificateReference;
 use Vakproef\Certification\Domain\Event\CertificateIssued;
 use Vakproef\Certification\Domain\Event\CertificateRevoked;
 use Vakproef\Certification\Domain\Exception\CertificateAlreadyRevoked;
@@ -23,7 +23,7 @@ function aCertificate(
 ): Certificate {
     return Certificate::issue(
         uuid(500),
-        CertificateNumber::forSequence(2026, 123),
+        CertificateReference::fromString('CERT-2026-7F6K-9QX2'),
         uuid(2),
         $learnerName ?? '',
         uuid(3),
@@ -41,7 +41,7 @@ it('issues a certificate and records the fact', function (): void {
 
     assert($issued instanceof CertificateIssued);
 
-    expect($certificate->number()->toString())->toBe('CERT-2026-000123')
+    expect($certificate->reference()->toString())->toBe('CERT-2026-7F6K-9QX2')
         ->and($certificate->learnerId()->equals(uuid(2)))->toBeTrue()
         ->and($certificate->learnerName())->toBe('Anna de Vries')
         ->and($certificate->courseId()->equals(uuid(3)))->toBeTrue()
@@ -52,7 +52,7 @@ it('issues a certificate and records the fact', function (): void {
         ->and($certificate->revokedAt())->toBeNull()
         ->and($certificate->revokeReason())->toBeNull()
         ->and($events)->toHaveCount(1)
-        ->and($issued->number())->toBe('CERT-2026-000123')
+        ->and($issued->number())->toBe('CERT-2026-7F6K-9QX2')
         // Pulling drains: a second pull must not hand the same fact to the outbox twice.
         ->and($certificate->pullEvents())->toBe([]);
 });
@@ -77,7 +77,7 @@ it('refuses to be issued before the enrollment finished', function (): void {
 it('keeps an unknown course title as nothing instead of an empty line', function (): void {
     $certificate = Certificate::issue(
         uuid(500),
-        CertificateNumber::forSequence(2026, 1),
+        CertificateReference::fromString('CERT-2026-7F6K-9QX2'),
         uuid(2),
         'Anna de Vries',
         uuid(3),
@@ -87,7 +87,7 @@ it('keeps an unknown course title as nothing instead of an empty line', function
     );
     $withoutTitle = Certificate::issue(
         uuid(501),
-        CertificateNumber::forSequence(2026, 2),
+        CertificateReference::fromString('CERT-2026-2P4N-8VJC'),
         uuid(2),
         'Anna de Vries',
         uuid(4),
@@ -115,8 +115,10 @@ it('revokes once, keeps the row, and records the fact', function (): void {
         ->and($certificate->canBeRevoked())->toBeFalse()
         ->and($certificate->revokedAt())->toEqual(at('2026-03-01 12:00:00'))
         ->and($certificate->revokeReason())->toBe('Verkeerde deelnemer')
+        // Revoking keeps the reference: the copy an employer holds must keep resolving.
+        ->and($certificate->reference()->toString())->toBe('CERT-2026-7F6K-9QX2')
         ->and($events)->toHaveCount(1)
-        ->and($revoked->number())->toBe('CERT-2026-000123')
+        ->and($revoked->number())->toBe('CERT-2026-7F6K-9QX2')
         ->and($revoked->reason())->toBe('Verkeerde deelnemer');
 });
 
@@ -141,7 +143,7 @@ it('refuses a reason nobody could read on a page', function (): void {
 it('restores a revoked certificate without recording anything', function (): void {
     $certificate = Certificate::reconstitute(
         uuid(500),
-        CertificateNumber::forSequence(2026, 123),
+        CertificateReference::fromString('CERT-2026-7F6K-9QX2'),
         uuid(2),
         'Anna de Vries',
         uuid(3),

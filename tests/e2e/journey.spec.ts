@@ -233,7 +233,7 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
   // round later than the second lesson; the page is refreshed until it is there.
   await expect(async () => {
     await page.reload();
-    await expect(page.getByText(/CERT-\d{4}-\d{6}/)).toBeVisible({ timeout: 1_000 });
+    await expect(page.getByText(/CERT-\d{4}-[0-9BCDFGHJKMNPQRSTVWXYZ]{4}-[0-9BCDFGHJKMNPQRSTVWXYZ]{4}/)).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
 
   // A certificate is something she shows to somebody else - an employer, a client - so it
@@ -243,7 +243,8 @@ test('a trainee is invited, chooses a password, learns, and holds a certificate'
     page.getByRole('link', { name: /Openen/ }).first().click(),
   ]);
 
-  await expect(certificate).toHaveURL(/\/certificates\/CERT-\d{4}-\d{6}$/);
+  // The reference on the paper and the public URL are the same random string.
+  await expect(certificate).toHaveURL(/\/certificates\/CERT-\d{4}-[0-9BCDFGHJKMNPQRSTVWXYZ]{4}-[0-9BCDFGHJKMNPQRSTVWXYZ]{4}$/);
   await expect(page.getByRole('heading', { name: 'Mijn certificaten' })).toBeVisible();
 });
 

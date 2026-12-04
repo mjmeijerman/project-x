@@ -55,7 +55,7 @@ return [
     'certificate_issued_before_completion' => 'Een certificaat kan niet worden afgegeven voordat de cursus is afgerond.',
     'certificate_not_found' => 'Dit certificaat bestaat niet of niet meer.',
     'invalid_certificate_holder' => 'Een certificaat heeft de naam van de deelnemer nodig.',
-    'invalid_certificate_number' => 'Dit certificaatnummer is ongeldig.',
+    'invalid_certificate_reference' => 'Deze referentie op het certificaat is ongeldig.',
     'invalid_revocation_reason' => 'Geef een reden op waarom dit certificaat wordt ingetrokken.',
 
     // Trainee
