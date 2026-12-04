@@ -129,11 +129,11 @@ it('puts every learner route behind the trainee guard', function (): void {
         expect($guarded)->toContain($path);
     }
 
-    // And nothing outside the group serves course content: the eight course routes - the
+    // And nothing outside the group serves course content: the nine course routes - the
     // list, the course, one lesson on its own page, a lesson done, a lesson quiz, the exam
-    // page, the exam attempt and "Verwijderen" - and the certificate page appear once
-    // each, inside it. A new page is a new line here on purpose: the count is what notices
-    // a route that was added outside the guard.
-    expect(substr_count($routes, "'/mijn-cursussen"))->toBe(8)
+    // page, the exam attempt, "Verwijderen" and one checklist item ticked - and the
+    // certificate page appear once each, inside it. A new page is a new line here on
+    // purpose: the count is what notices a route that was added outside the guard.
+    expect(substr_count($routes, "'/mijn-cursussen"))->toBe(9)
         ->and(substr_count($routes, "'/mijn-certificaten"))->toBe(1);
 });

@@ -69,6 +69,7 @@ enum TranslationGroup: string
         'enrollment' => self::Courses,
         'trainee.courses' => self::Courses,
         'trainee.quiz' => self::Courses,
+        'lesson_checklist' => self::Courses,
         'app.steps' => self::Courses,
     ];
 

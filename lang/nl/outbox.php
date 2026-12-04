@@ -69,6 +69,8 @@ return [
     'event.enrollment.enrollment_completed' => 'Cursus afgerond',
     'event.enrollment.enrollment_requested' => 'Inschrijven gevraagd',
     'event.enrollment.learner_enrolled' => 'Cursist ingeschreven',
+    'event.enrollment.lesson_checklist_item_toggle_requested' => 'Afvinken gevraagd',
+    'event.enrollment.lesson_checklist_item_toggled' => 'Afvinkpunt omgezet',
     'event.enrollment.lesson_completed' => 'Les afgerond',
     'event.enrollment.lesson_completion_requested' => 'Les afronden gevraagd',
     'event.enrollment.quiz_attempted' => 'Quiz ingeleverd',

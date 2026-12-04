@@ -54,9 +54,19 @@
             </ul>
         @endif
 
-        @if ($material !== null && $material->body !== '')
-            <div class="lesson-body">{{ \App\Support\Markdown::html($material->body) }}</div>
+        @if ($checklist->body !== '')
+            <div class="lesson-body">{{ \App\Support\Markdown::html($checklist->body) }}</div>
         @endif
+
+        {{-- The task items of that body, where the author wrote them, as real checkboxes
+             this learner ticks. The body above was rendered without those lines: one list,
+             not a tickable copy under a read-only one. --}}
+        @include('trainee.checklist', [
+            'checklist' => $checklist,
+            'course' => $course,
+            'lesson' => $lesson,
+            'legend' => $material?->title ?? $titles[$lesson->lessonId] ?? $lesson->title,
+        ])
 
         @if ($material !== null && $material->doneWhen !== [])
             <h3>{{ __('trainee.quiz.done_when') }}</h3>

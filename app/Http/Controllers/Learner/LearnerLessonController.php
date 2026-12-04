@@ -11,6 +11,7 @@ use Vakproef\Enrollment\Application\Query\LearnerCourse;
 use Vakproef\Enrollment\Application\Query\LearnerCourses;
 use Vakproef\Enrollment\Application\Query\LearnerLesson;
 use Vakproef\Enrollment\Application\Query\ReadCourseMaterial;
+use Vakproef\Enrollment\Application\Query\ReadLessonChecklist;
 use Vakproef\Enrollment\Application\Query\ReadQuiz;
 use Vakproef\Enrollment\Domain\Exception\LessonOutOfOrder;
 use Vakproef\Shared\Application\Exception\DomainErrorPresenter;
@@ -34,6 +35,7 @@ final readonly class LearnerLessonController
     public function __construct(
         private LearnerCourses $courses,
         private ReadCourseMaterial $material,
+        private ReadLessonChecklist $checklists,
         private ReadQuiz $quizzes,
         private DomainErrorPresenter $errors,
     ) {}
@@ -79,12 +81,19 @@ final readonly class LearnerLessonController
         }
 
         $lessonId = Id::fromString($entry->lessonId);
+        $lessonMaterial = $material->lesson($entry->lessonId);
+
+        // The checklist is one thing: the items this lesson's body carries, with this
+        // learner's own ticks in them, and the body with those lines taken out - the page
+        // draws the boxes, so the markdown does not draw a read-only copy underneath.
+        $checklist = $this->checklists->for($enrollment, $entry->lessonId, $lessonMaterial->body ?? '');
 
         return view('learner.lesson', [
             'course' => $view,
             'lesson' => $entry,
             'titles' => $titles,
-            'material' => $material->lesson($entry->lessonId),
+            'material' => $lessonMaterial,
+            'checklist' => $checklist,
             'quiz' => $this->quizzes->lessonQuiz($enrollment, $courseId, $lessonId, app()->getLocale()),
             'feedback' => $this->quizzes->lessonFeedback($enrollment, $courseId, $lessonId, app()->getLocale()),
             'scores' => $this->quizzes->lessonScores($enrollment),

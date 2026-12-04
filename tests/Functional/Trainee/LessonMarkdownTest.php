@@ -147,23 +147,32 @@ function markdownElements(DOMXPath $xpath, string $query): array
     return $elements;
 }
 
-it('prints a task item as a checkbox with the state the author wrote, and nothing else', function (): void {
+it('prints a task item as a real checkbox in the checklist, with the state the author wrote', function (): void {
     $html = markdownPage($this, $this->trainee);
     $xpath = markdownBody($html);
 
-    $boxes = markdownElements($xpath, '//div[contains(@class, "lesson-body")]//input[@type="checkbox"]');
+    // A task item is a thing a trainee answers, so it leaves the body for the checklist:
+    // one box, one label, one form. The body keeps every other line and drops the boxes
+    // it used to print in place.
+    expect(markdownElements($xpath, '//div[contains(@class, "lesson-body")]//input'))->toBeEmpty();
+
+    $boxes = markdownElements($xpath, '//fieldset[contains(@class, "checklist")]//input[@type="checkbox"]');
 
     expect($boxes)->toHaveCount(2);
 
     [$empty, $ticked] = $boxes;
 
-    // `- [ ] ` is an empty box, `- [x] ` is a ticked one, and both are read-outs: a
-    // disabled input takes no focus and answers no key press, and there is no label
-    // pointing at it that would ask somebody to click it.
+    // `- [ ] ` is an empty box, `- [x] ` is a ticked one, and neither is disabled: they
+    // are the trainee's to change, and the author's mark is only where they start.
     expect($empty->hasAttribute('checked'))->toBeFalse()
         ->and($ticked->hasAttribute('checked'))->toBeTrue()
-        ->and($empty->hasAttribute('disabled'))->toBeTrue()
-        ->and($ticked->hasAttribute('disabled'))->toBeTrue();
+        ->and($empty->hasAttribute('disabled'))->toBeFalse()
+        ->and($ticked->hasAttribute('disabled'))->toBeFalse();
+
+    // Each box has a label pointing at it, and that label is the sentence the author wrote.
+    foreach ($boxes as $box) {
+        expect(markdownElements($xpath, '//label[@for="'.$box->getAttribute('id').'"]'))->toHaveCount(1);
+    }
 
     // The literal notation the box replaced is gone from the page.
     expect($html)->not->toContain('[ ]')
