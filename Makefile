@@ -92,10 +92,11 @@ NPM_KEY := $(shell sha256sum package-lock.json 2>/dev/null | cut -c1-32)
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-install test-down nuke-test test-reset test-db test-logs pest e2e mail demo coverage lint stan arch assets install image dev-image smoke ci ci-fast ci-full ci-quality ci-tests ci-browser doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap
+.PHONY: help env up down build restart sh logs ps test test-up test-install test-down nuke-test test-reset test-db test-logs pest e2e mail demo coverage lint stan arch assets install image dev-image smoke ci ci-fast ci-full ci-quality ci-tests ci-browser doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap e2e-check
 
 help: ## Show this overview
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@# The pattern has to accept digits: `e2e` is a target and `e2e` was never listed.
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example when it is missing (best effort)
 	@test -f .env || { cp .env.example .env 2>/dev/null && echo "env: created .env from .env.example" || echo "env: checkout is read-only; the compose environment is used instead (tests will log a phpdotenv warning about the missing .env)" >&2; }
@@ -241,6 +242,27 @@ pest: ## Run every Pest suite in parallel in the current stack (STACK=dev|test)
 # Reseeding between spec files costs a few seconds and buys a failure that means something.
 E2E_SPECS := $(sort $(notdir $(wildcard tests/e2e/*.spec.ts)))
 
+# `make e2e SPEC=cropper` and `make e2e SPEC=cropper.spec.ts` both name
+# tests/e2e/cropper.spec.ts; nothing means every spec. The name is resolved here, in
+# make, so what reaches the container is never a shell variable run through a make
+# function - the mistake that once handed Playwright the literal `$spec` and a path
+# that does not exist inside /e2e, twice, with someone's afternoon charged to it.
+SPEC ?=
+E2E_SPEC := $(if $(strip $(SPEC)),$(if $(filter %.spec.ts,$(strip $(SPEC))),$(strip $(SPEC)),$(strip $(SPEC)).spec.ts),)
+E2E_RUN := $(if $(E2E_SPEC),$(E2E_SPEC),$(E2E_SPECS))
+
+# A SPEC that names no spec stops here, before a container starts. A path is refused
+# by the same sentence, because SPEC is a file name in tests/e2e and the folder is
+# what the container mounts at /e2e.
+e2e-check:
+	@spec="$(E2E_SPEC)"; \
+	if [ -z "$$spec" ]; then exit 0; fi; \
+	case " $(E2E_SPECS) " in \
+		*" $$spec "*) exit 0;; \
+	esac; \
+	echo "e2e: SPEC=$(SPEC) is not a spec in tests/e2e; choose one of: $(E2E_SPECS)" >&2; \
+	exit 2
+
 # One line, because a recipe line is one shell: the loop below has to see every command
 # of the reseed before it starts the spec.
 E2E_RESEED := $(TEST_DC) php artisan migrate:fresh --force >/dev/null \
@@ -252,12 +274,18 @@ E2E_RESEED := $(TEST_DC) php artisan migrate:fresh --force >/dev/null \
 	&& $(TEST_DC) php artisan certification:outbox:relay --limit=1000 >/dev/null \
 	&& $(TEST_DC) php artisan vakproef:outbox:relay --limit=1000 >/dev/null
 
-e2e: ## Run the browser journey in the test stack (Playwright, no host browser needed)
+e2e: e2e-check ## Run the browser journey in the test stack (Playwright, no host browser needed; SPEC=<name> runs one spec)
 	@$(MAKE) --no-print-directory test-up
+	@# The panel builds FilePond from the compiled assets, and without them there is no
+	@# file input on the appearance page at all: `cropper.spec.ts` then fails with "No logo
+	@# file field on this page.", which reads like a page bug and is a missing
+	@# `npm run build`. `make ci-full` has built them by the time it gets here; a bare
+	@# `make e2e` on a cold stack has not.
+	@$(TEST_DC) test -f public/build/manifest.json || STACK=test $(MAKE) --no-print-directory assets
 	@$(TEST_COMPOSE) --profile e2e up -d --no-build --wait --wait-timeout 120 mailpit
 	@$(TEST_COMPOSE) --profile e2e up -d --no-build --force-recreate nginx
 	@$(TEST_COMPOSE) --profile scheduler up -d --no-build --force-recreate scheduler
-	@status=0; for spec in $(E2E_SPECS); do \
+	@status=0; for spec in $(E2E_RUN); do \
 		echo "e2e: $$spec"; \
 		{ $(E2E_RESEED) && $(TEST_COMPOSE) --profile e2e run --rm -e E2E_SPEC=$$spec e2e; } || { status=$$?; break; }; \
 	done; \
