@@ -50,11 +50,11 @@ x-test-app: &test-app
     DB_HOST: mariadb
     DB_PORT: "3306"
     DB_DATABASE: vakproef_testing
-    # Every bounded context names its own schema (ADR-0004) and the connection
-    # config derives <DB_DATABASE>_catalog and friends when these are absent. A test
-    # run owns one database for all of them, so the entrypoint migration and the
-    # suite cannot drift apart. The Makefile overrides all of these with the same
-    # name it hands to `pest`.
+    # Every bounded context has a connection of its own (ADR-0004) and each one
+    # defaults to DB_DATABASE, so these five lines change nothing on their own. They
+    # stay because a split names a schema here, and because the Makefile overrides all
+    # of them with the same name it hands to `pest`: a test run owns one database for
+    # the entrypoint migration and the suite, so the two cannot drift apart.
     SHARED_DB_DATABASE: vakproef_testing
     CATALOG_DB_DATABASE: vakproef_testing
     ENROLLMENT_DB_DATABASE: vakproef_testing

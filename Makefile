@@ -369,10 +369,15 @@ admin: ## Create an admin for the panel: make admin EMAIL=you@example.com
 schemas: ## Create every schema the app connects to (idempotent, also on an existing volume)
 	@$(COMPOSE) exec -T mariadb sh -c 'i=0; until mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" -e "select 1" >/dev/null 2>&1; do i=$$((i+1)); if [ $$i -gt 60 ]; then echo "schemas: MariaDB did not answer" >&2; exit 1; fi; sleep 1; done; mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" < /docker-entrypoint-initdb.d/10-schemas.sql'
 	@# A replay that quietly did nothing is the bug this catches: every schema the file
-	@# names has to answer afterwards, on a fresh volume and on one that predates a
-	@# context. docker/mariadb-init.sql is the single list; tests/Arch/SchemaFilesTest.php
+	@# names has to answer afterwards, on a fresh volume and on one that predates this
+	@# change. docker/mariadb-init.sql is the single list; tests/Arch/SchemaFilesTest.php
 	@# keeps it in step with config/database.php.
-	@expected="$$(awk 'tolower($$1)=="create" && tolower($$2)=="database" {gsub(/[^a-z0-9_]/, "", $$5); print $$5}' docker/mariadb-init.sql | sort -u)"; \
+	@#
+	@# It adds and it verifies; it never drops. A volume can hold a schema from before
+	@# the contexts shared one database, and emptying a developer's data to make the
+	@# list look tidy is not this target's call.
+	@expected="$$(awk 'tolower($$1)=="create" && tolower($$2)=="database" {for (i=3; i<=NF; i++) if ($$i ~ /^`/) {gsub(/[^a-z0-9_]/, "", $$i); print $$i; break}}' docker/mariadb-init.sql | sort -u)"; \
+		test -n "$$expected" || { echo "schemas: docker/mariadb-init.sql names no database" >&2; exit 1; }; \
 	actual="$$($(COMPOSE) exec -T mariadb sh -c 'mariadb -uroot -p"$$MARIADB_ROOT_PASSWORD" -N -B -e "show databases"' | sort -u)"; \
 	for db in $$expected; do \
 		echo "$$actual" | grep -qx "$$db" || { echo "schemas: $$db is missing after the replay" >&2; exit 1; }; \
