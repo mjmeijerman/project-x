@@ -9,6 +9,7 @@ use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Application\Exception\UnexpectedCommand;
 use Vakproef\Shared\Application\Outbox;
 use Vakproef\Shared\Application\TransactionManager;
+use Vakproef\Shared\Domain\Account\Identities;
 use Vakproef\Shared\Domain\Command\Command;
 use Vakproef\Shared\Domain\Event\DomainEvent;
 use Vakproef\Shared\Domain\Id;
@@ -33,6 +34,13 @@ use Vakproef\Trainee\Domain\TraineeRepository;
  * - the address has an account and already holds a seat in this course: refuse, in a
  *   sentence, and mail nothing. A second enrollment for the same person in the same
  *   course is the one thing a double click must not produce.
+ *
+ * And one more, which is the fourth address in the matrix: the address has no trainee
+ * account, but somebody on this instance already signs in with it - an admin. That person
+ * gets a seat, not an invitation: the row is attached to the identity they already have,
+ * so the password, the second factor and the session they use for the panel are the ones
+ * that open the course. Mailing them a set-password link would ask them to set up a second
+ * account they do not need.
  */
 final readonly class InviteTraineeHandler implements CommandHandler
 {
@@ -42,6 +50,7 @@ final readonly class InviteTraineeHandler implements CommandHandler
         private TransactionManager $transactions,
         private EventDispatcher $events,
         private InvitationMailer $mailer,
+        private Identities $identities,
     ) {}
 
     public function handle(Command $command): void
@@ -62,6 +71,10 @@ final readonly class InviteTraineeHandler implements CommandHandler
 
             if ($existing !== null) {
                 return $this->forExistingAccount($existing, $command);
+            }
+
+            if ($command->courseId !== null && $command->enrollmentId !== null && $this->identities->byEmail($command->email->toString()) !== null) {
+                return $this->forKnownPerson($command);
             }
 
             $token = InvitationToken::mint();
@@ -138,5 +151,42 @@ final readonly class InviteTraineeHandler implements CommandHandler
         // The notice needs the course, and the aggregate keeps no seat on the account:
         // the seat lives in the SeatGranted event, so the command's answer carries it.
         return [null, $existing, $events, [$existing, $courseId]];
+    }
+
+    /**
+     * The address belongs to somebody who already signs in here: attach a learner role to
+     * their identity and hand over the seat.
+     *
+     * No token is minted and no password is touched, so nothing about the admin door
+     * changes; the ``save`` writes a trainee row that points at the identity the address
+     * already owns.
+     *
+     * @return array{0: InvitationToken|null, 1: Trainee|null, 2: list<DomainEvent>, 3: array{0: Trainee, 1: Id}|null}
+     */
+    private function forKnownPerson(InviteTrainee $command): array
+    {
+        /** @var Id $courseId */
+        $courseId = $command->courseId;
+        /** @var Id $enrollmentId */
+        $enrollmentId = $command->enrollmentId;
+
+        $trainee = Trainee::attachSeat(
+            $command->traineeId,
+            $command->name,
+            $command->email,
+            $courseId,
+            $enrollmentId,
+            $command->requestedAt,
+        );
+
+        $this->trainees->save($trainee);
+
+        $events = $trainee->pullEvents();
+
+        foreach ($events as $event) {
+            $this->outbox->record($event);
+        }
+
+        return [null, $trainee, $events, [$trainee, $courseId]];
     }
 }
