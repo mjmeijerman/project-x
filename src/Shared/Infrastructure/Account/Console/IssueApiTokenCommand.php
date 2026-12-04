@@ -111,6 +111,8 @@ final class IssueApiTokenCommand extends Command
 
     private function account(string $email, Audience $audience): AdminUser|TraineeUser|null
     {
+        // A token names a role, because that is what a policy checks and what a request is
+        // made for - never the identity a second door also uses.
         return $audience === Audience::Admin
             ? AdminUser::query()->where('email', $email)->first()
             : TraineeUser::query()->where('email', $email)->first();

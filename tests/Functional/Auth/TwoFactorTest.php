@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Vakproef\Shared\Application\Account\TwoFactorCodeMailer;
 use Vakproef\Shared\Domain\Account\Audience;
@@ -159,17 +158,17 @@ it('enrols a trainee who has no factor, and shows the ten codes once', function 
 
     $this->assertAuthenticatedAs($trainee, 'trainee');
 
-    $row = DB::connection('trainee')->table('trainees')->firstOrFail();
+    $row = identityRow((string) $trainee->email);
 
-    expect($row->two_factor_method)->toBe('app')
-        ->and($row->two_factor_confirmed_at)->not->toBeNull()
-        ->and(json_decode((string) $row->two_factor_recovery_codes, true))->toHaveCount(RecoveryCodes::COUNT);
+    expect($row['two_factor_method'] ?? null)->toBe('app')
+        ->and($row['two_factor_confirmed_at'] ?? null)->not->toBeNull()
+        ->and(json_decode((string) ($row['two_factor_recovery_codes'] ?? ''), true))->toHaveCount(RecoveryCodes::COUNT);
 
     // The plaintext codes are gone from the process: the row keeps hashes and the page
     // that showed them is not a page a refresh can bring back.
     foreach ($found[0] as $code) {
-        expect((string) $row->two_factor_recovery_codes)->not->toContain($code)
-            ->and((string) $row->two_factor_secret)->not->toContain($secret);
+        expect((string) ($row['two_factor_recovery_codes'] ?? ''))->not->toContain($code)
+            ->and((string) ($row['two_factor_secret'] ?? ''))->not->toContain($secret);
     }
 });
 
@@ -284,8 +283,8 @@ it('enrols a trainee who has no factor yet, by a code that arrives in the mail',
     $this->assertAuthenticatedAs($trainee, 'trainee');
     $this->get('/mijn-cursussen')->assertOk();
 
-    $row = DB::connection('trainee')->table('trainees')->where('id', $id)->firstOrFail();
+    $row = identityRow((string) $trainee->email);
 
-    expect($row->two_factor_method)->toBe(TwoFactorMethod::Email->value)
-        ->and($row->two_factor_secret)->toBeNull();
+    expect($row['two_factor_method'] ?? null)->toBe(TwoFactorMethod::Email->value)
+        ->and($row['two_factor_secret'] ?? null)->toBeNull();
 });

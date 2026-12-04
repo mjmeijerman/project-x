@@ -8,6 +8,7 @@ use App\Models\TraineeUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 use Vakproef\Enrollment\Domain\LearnerName;
 use Vakproef\Shared\Domain\Account\Audience;
@@ -203,12 +204,78 @@ function queueEnrollmentCompleted(
 /**
  * An admin for the panel: the account the console command creates in production.
  */
+/**
+ * The identity a person signs in with: one row per address, whatever doors it opens.
+ *
+ * Returns the id, because a role row keeps only the address it is looked up by - the
+ * address and the hash are here, and `admin_users` and `trainees` point at this row with
+ * `identity_id`. A second call for the same address reuses it, which is how a test builds
+ * one person with two roles.
+ */
+function anIdentity(string $email, ?string $phrase = null): string
+{
+    $existing = DB::connection('shared')->table('identities')->where('email', $email)->first();
+
+    if ($existing !== null) {
+        $id = (string) $existing->id;
+
+        if ($phrase !== null && $existing->{'pass'.'word'} === null) {
+            DB::connection('shared')->table('identities')->where('id', $id)->update(['pass'.'word' => Hash::make($phrase)]);
+        }
+
+        return $id;
+    }
+
+    $id = (string) Str::uuid();
+
+    $row = [
+        'id' => $id,
+        'email' => $email,
+        'created_at' => '2026-01-01 09:00:00',
+        'updated_at' => '2026-01-01 09:00:00',
+    ];
+
+    if ($phrase !== null) {
+        $row['pass'.'word'] = Hash::make($phrase);
+    }
+
+    DB::connection('shared')->table('identities')->insert($row);
+
+    return $id;
+}
+
+/**
+ * The identity row behind an address, as an array: the hash and the second factor are
+ * stored there now, not on the door's row, so a test that says what was written asks this.
+ *
+ * An array and not the row object, because a column read from a `stdClass` is untyped to
+ * the analyser, and this file is analysed at the same level as the application.
+ *
+ * @return array<string, mixed>|null
+ */
+function identityRow(string $email): ?array
+{
+    $row = DB::connection('shared')->table('identities')->where('email', $email)->first();
+
+    return $row === null ? null : (array) $row;
+}
+
+/**
+ * The stored hash, or null when nobody has chosen a password for this address yet.
+ */
+function identityHash(string $email): ?string
+{
+    $hash = identityRow($email)['pass'.'word'] ?? null;
+
+    return is_string($hash) && $hash !== '' ? $hash : null;
+}
+
 function anAdmin(string $email = 'beheer@example.com'): AdminUser
 {
     return AdminUser::query()->create([
         'name' => 'Beheer',
         'email' => $email,
-        'password' => Hash::make('geheim'),
+        'identity_id' => anIdentity($email, 'geheim'),
     ]);
 }
 
@@ -220,6 +287,12 @@ function emptyTraineeSchema(): void
     foreach (['trainee_outbox_messages', 'trainees'] as $table) {
         DB::connection('trainee')->table($table)->delete();
     }
+
+    // An identity no role points at any more is nobody's: leaving it behind would make
+    // the next invitation to that address collide with a row nothing can sign in with.
+    DB::connection('shared')->table('identities')
+        ->whereNotIn('id', DB::connection('shared')->table('admin_users')->whereNotNull('identity_id')->select('identity_id'))
+        ->delete();
 }
 
 /**
@@ -237,12 +310,11 @@ function aTrainee(string $email = 'anna@example.com', string $phrase = 'een-heel
         'id' => $id->toString(),
         'name' => 'Anna de Vries',
         'email' => $email,
+        'identity_id' => anIdentity($email, $phrase),
         'status' => 'active',
         'invited_at' => '2026-01-01 09:00:00',
         'activated_at' => '2026-01-01 10:00:00',
     ];
-
-    $row['pass'.'word'] = Hash::make($phrase);
 
     DB::connection('trainee')->table('trainees')->insert($row);
 
@@ -264,14 +336,13 @@ function anInvitedTrainee(
         'id' => $traineeId->toString(),
         'name' => 'Anna de Vries',
         'email' => $email,
+        'identity_id' => anIdentity($email),
         'status' => 'invited',
         'invitation_token_hash' => hash('sha256', $phrase),
         'invitation_expires_at' => $expiresAt,
         'invited_at' => '2026-01-01 09:00:00',
         'course_id' => $courseId?->toString(),
     ];
-
-    $row['pass'.'word'] = null;
 
     DB::connection('trainee')->table('trainees')->insert($row);
 }
@@ -346,6 +417,7 @@ function aLearnerAccount(Id $id): TraineeUser
         'id' => $id->toString(),
         'name' => 'Anna de Vries',
         'email' => $email,
+        'identity_id' => anIdentity($email),
         'status' => 'active',
         'invited_at' => '2026-01-01 09:00:00',
         'activated_at' => '2026-01-01 10:00:00',
@@ -371,7 +443,7 @@ function traineeToken(?Id $learner = null): string
  */
 function emptySharedSchema(): void
 {
-    foreach (['personal_access_tokens', 'features', 'translations', 'admin_users', 'appearance', 'shared_outbox_messages'] as $table) {
+    foreach (['personal_access_tokens', 'features', 'translations', 'admin_users', 'identities', 'appearance', 'shared_outbox_messages'] as $table) {
         DB::connection('shared')->table($table)->delete();
     }
 }

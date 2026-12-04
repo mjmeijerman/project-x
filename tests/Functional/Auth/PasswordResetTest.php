@@ -59,7 +59,7 @@ it('lets a learner choose a new password and refuses the old one afterwards', fu
         'password_confirmation' => 'nieuw-wachtwoord-lang',
     ])->assertRedirect(route('login'));
 
-    expect(Hash::check('nieuw-wachtwoord-lang', (string) DB::connection('trainee')->table('trainees')->value('password')))->toBeTrue();
+    expect(Hash::check('nieuw-wachtwoord-lang', (string) identityHash('leren@example.test')))->toBeTrue();
 
     // The link is spent: the page behind it offers a new one instead of a form.
     $this->get(route('password.reset.show', ['token' => $secret]))

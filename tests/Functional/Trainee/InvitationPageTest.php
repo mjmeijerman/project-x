@@ -52,7 +52,7 @@ it('creates the account, signs the person in and lands them on their courses', f
     $row = DB::connection('trainee')->table('trainees')->firstOrFail();
 
     expect($row->status)->toBe('active')
-        ->and(Hash::check('een-heel-lang-wachtwoord', (string) $row->password))->toBeTrue();
+        ->and(Hash::check('een-heel-lang-wachtwoord', (string) identityHash('anna@example.com')))->toBeTrue();
 
     // The same request that set the password signed them in: the next door is the second
     // factor, not a form that would ask for the secret they just typed twice.

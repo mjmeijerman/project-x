@@ -11,12 +11,15 @@ use Vakproef\Trainee\Infrastructure\Mail\InvitationMail;
 use Vakproef\Trainee\Infrastructure\Mail\SeatNoticeMail;
 
 /*
- * The three answers to "invite this address", and the two mails they produce.
+ * The four answers to "invite this address", and the two mails they produce.
  *
  * A new address gets a set-password link; an address whose account already works gets
  * a notice with no link at all; an address that already holds a seat in this course
- * gets a sentence in the panel and no mail. The tests below are the only thing that
- * keeps the second case from quietly becoming an invitation again.
+ * gets a sentence in the panel and no mail; and an address that signs in on this
+ * instance on the *other* door - an admin's - gets a seat under the identity it already
+ * has, never a set-password link that would hand the person a second password for the
+ * same account. The tests below are the only thing that keeps the last two cases from
+ * quietly becoming an invitation again.
  */
 
 beforeEach(function (): void {
@@ -70,6 +73,30 @@ it('mails a tokenless notice to an account that already works, and grants the se
     expect(DB::connection('trainee')->table('trainees')->count())->toBe(1);
     expect(DB::connection('trainee')->table('trainee_outbox_messages')->pluck('event_name')->all())
         ->toContain('trainee.seat_granted');
+});
+
+it('gives the address of an admin a seat under the identity it already has, and mails no invitation', function (): void {
+    $admin = anAdmin('beheer@example.com');
+
+    inviteByPanel('beheer@example.com', uuid(1), uuid(2));
+
+    Mail::assertSent(SeatNoticeMail::class);
+    Mail::assertNotSent(InvitationMail::class);
+
+    $trainee = DB::connection('trainee')->table('trainees')->where('email', 'beheer@example.com')->first();
+
+    expect($trainee?->status)->toBe('active')
+        ->and($trainee?->invitation_token_hash)->toBeNull()
+        // One person, two roles, one row that proves who they are.
+        ->and($trainee?->identity_id)->toBe($admin->identity_id)
+        ->and(DB::connection('shared')->table('identities')->count())->toBe(1)
+        // The password the panel already had is still the password: the seat did not reset it.
+        ->and(identityHash('beheer@example.com'))->toBe($admin->password)
+        ->and(DB::connection('trainee')->table('trainee_outbox_messages')->pluck('event_name')->all())
+        ->toContain('trainee.seat_granted');
+
+    // And that one password opens the learner's door too.
+    expect(Auth::guard('trainee')->attempt(['email' => 'beheer@example.com', 'password' => 'geheim']))->toBeTrue();
 });
 
 it('refuses in a sentence and mails nothing when the trainee already holds this seat', function (): void {

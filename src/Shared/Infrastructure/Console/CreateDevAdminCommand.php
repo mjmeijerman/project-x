@@ -6,7 +6,9 @@ namespace Vakproef\Shared\Infrastructure\Console;
 
 use App\Models\AdminUser;
 use Illuminate\Console\Command;
+use Vakproef\Shared\Application\Account\AccountPasswordHasher;
 use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Account\AdminAccounts;
 use Vakproef\Shared\Domain\Account\TwoFactorMethod;
 use Vakproef\Shared\Domain\Event\AdminTwoFactorEnrolmentRequested;
 use Vakproef\Shared\Domain\Id;
@@ -42,19 +44,23 @@ final class CreateDevAdminCommand extends Command
         }
 
         if ((bool) $this->option('check')) {
-            $exists = AdminUser::query()->where('email', self::EMAIL)->exists();
+            $exists = app(AdminAccounts::class)->byEmail(self::EMAIL) !== null;
 
             $this->line(sprintf('Demo admin %s %s.', self::EMAIL, $exists ? 'exists' : 'is missing'));
 
             return $exists ? self::SUCCESS : self::FAILURE;
         }
 
-        $admin = AdminUser::query()->firstOrCreate(
-            ['email' => self::EMAIL],
-            ['name' => 'Demo-beheerder', 'password' => self::PASSWORD],
-        );
+        $admins = app(AdminAccounts::class);
+        $known = $admins->byEmail(self::EMAIL);
 
-        $this->info($admin->wasRecentlyCreated
+        $id = $known === null
+            ? $admins->create('Demo-beheerder', self::EMAIL, app(AccountPasswordHasher::class)->make(self::PASSWORD))
+            : $known->id;
+
+        $admin = AdminUser::query()->whereKey($id)->firstOrFail();
+
+        $this->info($known === null
             ? sprintf('Demo admin %s created.', self::EMAIL)
             : sprintf('Demo admin %s already exists, left untouched.', self::EMAIL));
 

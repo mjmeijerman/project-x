@@ -63,6 +63,7 @@ use Vakproef\Shared\Domain\Account\AccountTokens;
 use Vakproef\Shared\Domain\Account\AdminAccounts;
 use Vakproef\Shared\Domain\Account\ApiTokens;
 use Vakproef\Shared\Domain\Account\EmailCodes;
+use Vakproef\Shared\Domain\Account\Identities;
 use Vakproef\Shared\Domain\Account\PendingEnrolment;
 use Vakproef\Shared\Domain\Account\PendingTwoFactor;
 use Vakproef\Shared\Domain\Account\SessionTerminator;
@@ -91,6 +92,7 @@ use Vakproef\Shared\Infrastructure\Account\CacheTotpStepGuard;
 use Vakproef\Shared\Infrastructure\Account\Console\IssueApiTokenCommand;
 use Vakproef\Shared\Infrastructure\Account\EloquentAccountTokens;
 use Vakproef\Shared\Infrastructure\Account\EloquentAdminAccounts;
+use Vakproef\Shared\Infrastructure\Account\EloquentIdentities;
 use Vakproef\Shared\Infrastructure\Account\EloquentTwoFactorAccounts;
 use Vakproef\Shared\Infrastructure\Account\LaravelAccountPasswordHasher;
 use Vakproef\Shared\Infrastructure\Account\SanctumApiTokens;
@@ -173,6 +175,10 @@ final class SharedServiceProvider extends ServiceProvider
         // and a forgotten password are the same kind of row, so they share the table.
         $this->app->bind(AccountTokens::class, EloquentAccountTokens::class);
         $this->app->bind(ApiTokens::class, SanctumApiTokens::class);
+        // One person, one identity: the address, the password hash and the second factor
+        // live on a row both doors point at, which is what makes an admin's address a seat
+        // in a course instead of a second account.
+        $this->app->bind(Identities::class, EloquentIdentities::class);
         $this->app->bind(AdminAccounts::class, EloquentAdminAccounts::class);
         $this->app->bind(AccountPasswordHasher::class, LaravelAccountPasswordHasher::class);
         $this->app->bind(AdminInvitationMailer::class, LaravelAdminInvitationMailer::class);

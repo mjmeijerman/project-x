@@ -24,14 +24,14 @@ it('creates the demo admin and reports it', function (): void {
 
     $admin = AdminUser::query()->where('email', CreateDevAdminCommand::EMAIL)->firstOrFail();
 
-    expect(Hash::check(CreateDevAdminCommand::PASSWORD, $admin->password))->toBeTrue();
+    expect(Hash::check(CreateDevAdminCommand::PASSWORD, (string) $admin->password))->toBeTrue();
 });
 
 it('creates the demo admin only once, so a changed password survives a restart', function (): void {
     AdminUser::query()->create([
         'email' => CreateDevAdminCommand::EMAIL,
+        'identity_id' => anIdentity(CreateDevAdminCommand::EMAIL, 'een-heel-ander-wachtwoord'),
         'name' => 'Zelf ingesteld',
-        'password' => 'een-heel-ander-wachtwoord',
     ]);
 
     expect(Artisan::call('vakproef:dev-admin'))->toBe(0)
@@ -40,7 +40,7 @@ it('creates the demo admin only once, so a changed password survives a restart',
     $admin = AdminUser::query()->where('email', CreateDevAdminCommand::EMAIL)->sole();
 
     expect($admin->name)->toBe('Zelf ingesteld')
-        ->and(Hash::check('een-heel-ander-wachtwoord', $admin->password))->toBeTrue();
+        ->and(Hash::check('een-heel-ander-wachtwoord', (string) $admin->password))->toBeTrue();
 });
 
 it('answers whether the demo admin exists, for the from-empty check', function (): void {

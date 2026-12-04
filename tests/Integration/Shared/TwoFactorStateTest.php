@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\DB;
 use Vakproef\Shared\Domain\Account\Audience;
 use Vakproef\Shared\Domain\Account\EmailCodeResult;
 use Vakproef\Shared\Domain\Account\EmailCodes;
@@ -55,7 +54,7 @@ it('writes the factor on the row, reads it back, and clears it again', function 
         ->and($state?->secret)->toBe('JBSWY3DPEHPK3PXP')
         ->and($state?->recoveryCodes)->toBe([['hash' => $codes, 'used' => false]]);
 
-    $stored = (string) DB::connection('trainee')->table('trainees')->value('two_factor_secret');
+    $stored = (string) (identityRow('anna@example.com')['two_factor_secret'] ?? '');
 
     expect($stored)->not->toBe('JBSWY3DPEHPK3PXP');
 

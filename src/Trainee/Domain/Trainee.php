@@ -193,6 +193,43 @@ final class Trainee
     }
 
     /**
+     * A seat for somebody who already signs in on this instance.
+     *
+     * The panel invited their address, and that address already has a password - it is the
+     * same person behind the admin door. So there is nothing to invite them *to*: no token,
+     * no password, no second factor, and no mail that asks them to set up a second time. The
+     * row is active the moment it exists, and the fact it records is the seat, not an
+     * invitation: Enrollment already knows what a granted seat means, and it enrols nobody
+     * twice because the command reserved the enrollment id before this row was written.
+     */
+    public static function attachSeat(
+        Id $id,
+        string $name,
+        Email $email,
+        Id $courseId,
+        Id $enrollmentId,
+        \DateTimeImmutable $at,
+    ): self {
+        $trainee = new self(
+            $id,
+            $email,
+            self::validName($name),
+            null,
+            TraineeStatus::Active,
+            null,
+            null,
+            $at,
+            $at,
+            $courseId,
+            $enrollmentId,
+        );
+
+        $trainee->record(new SeatGranted(Id::generate(), $at, $id, $trainee->name, $courseId, $enrollmentId));
+
+        return $trainee;
+    }
+
+    /**
      * A second course for somebody who is already signed up.
      *
      * No token, no password, no invitation: they have all three. The row keeps the
