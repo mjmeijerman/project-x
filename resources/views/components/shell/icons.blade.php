@@ -1,27 +1,24 @@
 {{--
-    The icon renditions, or nothing at all when the instance has no logo.
+    The icon links a browser reads, in the three states the instance can be in.
 
-    A logo that appears everywhere except the tab is the defect this pins (6f): the files
-    are already produced at 32, 96 and 180 pixels high, so the head links to the
-    renditions that exist and a browser asking for an apple-touch-icon gets a real one
-    instead of a 404 nobody sees. A rendition that was never written (a logo smaller than
-    180px) is simply left out rather than upscaled.
+    One list, decided by PublicIcon and never by this template: an uploaded favicon, else
+    the logo's contained square renditions, else the shipped icon. The defect this
+    replaces was the view guessing - it emitted a hand-written set of sizes, so the tab
+    showed the wordmark while the bookmark showed nothing.
+
+    No `.ico` of our own: an .ico needs a second encoder and every browser with a
+    `<link rel="icon">` reads PNG. `favicon.ico` only appears when there is nothing
+    uploaded at all, because a server that answers 404 for /favicon.ico shows a blank tab.
+
+    @var list<array{rel: string, type: string, sizes: string|null, href: string}> $links
 --}}
-@props(['icons' => []])
+@props(['links' => []])
 
-@php
-    // A logo smaller than 180px has no rendition at that height, so "all of them" is the
-    // test that matters here, not "the array is empty".
-    $available = array_filter($icons, static fn (?string $url): bool => $url !== null);
-@endphp
-
-@if ($available === [])
-    {{-- No logo, no upscaled fake: the shipped icon, so the tab is never blank and the
-         server is never asked for /favicon.ico that nobody uploaded. --}}
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
-@endif
-
-@foreach ($icons as $height => $url)
-    @continue($url === null)
-    <link rel="{{ $height === 180 ? 'apple-touch-icon' : 'icon' }}" type="image/png" sizes="{{ $height }}x{{ $height }}" href="{{ $url }}">
+@foreach ($links as $link)
+    <link
+        rel="{{ $link['rel'] }}"
+        type="{{ $link['type'] }}"
+        @if ($link['sizes'] !== null) sizes="{{ $link['sizes'] }}" @endif
+        href="{{ $link['href'] }}"
+    >
 @endforeach

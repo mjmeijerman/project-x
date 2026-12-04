@@ -36,6 +36,7 @@ final readonly class EloquentAppearanceRepository implements AppearanceRepositor
             return Appearance::reconstitute($record->instance, ThemeTokens::fromArray([
                 'brand' => $record->brand,
                 'logo' => $record->logo,
+                'icon' => $record->icon,
                 'primary' => $record->primary,
                 'secondary' => $record->secondary,
                 'accent' => $record->accent,
@@ -66,6 +67,7 @@ final readonly class EloquentAppearanceRepository implements AppearanceRepositor
             [
                 'brand' => $tokens['brand'],
                 'logo' => $tokens['logo'],
+                'icon' => $tokens['icon'],
                 'primary' => $tokens['primary'],
                 'secondary' => $tokens['secondary'],
                 'accent' => $tokens['accent'],

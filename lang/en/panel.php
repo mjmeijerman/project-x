@@ -44,6 +44,33 @@ return [
     'brand.remove_logo' => 'Remove logo',
     'brand.logo_removed' => 'Logo removed',
 
+    // Its own upload, because it is a different shape: a square seen at 32 pixels, not a
+    // wordmark seen at 200. Same page, same Save, two files.
+    'brand.favicon' => 'Favicon',
+    'brand.favicon_help' => 'PNG, JPEG, WebP or SVG, 512 kB at most. Square works best (512 × 512, for example); if your file is not square the whole image is placed on the brand colour, without stretching and without cropping.',
+    'brand.current_favicon' => 'Current favicon',
+    'brand.current_favicon_help' => 'This is what a visitor sees in the tab, on a bookmark and on a phone\'s home screen.',
+    'brand.favicon_state_own' => 'Your own favicon is in use.',
+    'brand.favicon_state_logo' => 'No favicon uploaded: the logo is used.',
+    'brand.favicon_state_default' => 'No favicon and no logo: the shipped favicon is used.',
+    'brand.favicon_preview_tab' => 'Tab',
+    'brand.favicon_preview_bookmark' => 'Bookmark',
+    'brand.favicon_preview_phone' => 'Phone home screen',
+    'brand.remove_favicon' => 'Remove favicon',
+    'brand.favicon_removed' => 'Favicon removed',
+    'brand.favicon_not_square' => 'Your favicon is not square: the whole image sits on the brand colour, without stretching or cropping.',
+
+    // What a refused upload says. The sentences live here and not in the exception: the
+    // admin reads their own language, the log keeps the English line.
+    'brand.logo_too_large' => 'The logo is larger than the 4 MB an upload may be.',
+    'brand.logo_type' => 'A logo has to be a PNG, JPEG or WebP file.',
+    'brand.logo_unreadable' => 'The file could not be read as an image.',
+    'brand.svg_logo_refused' => 'A logo cannot be an SVG: that is a document that can carry script. Use PNG, JPEG or WebP.',
+    'brand.favicon_too_large' => 'The favicon is larger than the 512 kB a favicon may be.',
+    'brand.favicon_type' => 'A favicon has to be a PNG, JPEG, WebP or SVG file.',
+    'brand.favicon_unreadable' => 'The file could not be read as an image or as an SVG.',
+    'brand.favicon_svg_unsafe' => 'This SVG carries script or a reference to another site. Save the favicon without script and try again.',
+
     'colours.title' => 'Colours',
     'colours.shared' => 'Brand colours',
     'colours.shared_help' => 'These apply to both modes, unless you change them per mode.',

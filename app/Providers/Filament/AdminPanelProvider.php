@@ -24,6 +24,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Infrastructure\Theme\PublicIcon;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 
 /**
@@ -61,7 +62,14 @@ final class AdminPanelProvider extends PanelProvider
             ->brandName(fn (): string => app(CurrentAppearance::class)->tokens()->brand)
             ->brandLogo(fn (): ?string => app(PublicLogo::class)->url(app(CurrentAppearance::class)->tokens()->logo))
             ->brandLogoHeight(fn (): string => app(CurrentAppearance::class)->tokens()->logoHeight.'px')
-            ->favicon(fn (): ?string => app(PublicLogo::class)->icon(app(CurrentAppearance::class)->tokens()->logo, 32))
+            // The panel's own tab icon is the same one the pages emit, in the same three
+            // states: an uploaded favicon, else the logo's square rendition, else the
+            // shipped icon. A panel that shows a different icon than the site is a second
+            // truth about the brand.
+            ->favicon(fn (): string => app(PublicIcon::class)->url(
+                app(CurrentAppearance::class)->tokens()->icon,
+                app(CurrentAppearance::class)->tokens()->logo,
+            ))
             ->colors(fn (): array => [
                 'primary' => Color::hex(app(CurrentAppearance::class)->tokens()->primary),
                 'success' => Color::hex(app(CurrentAppearance::class)->tokens()->success),

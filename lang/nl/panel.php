@@ -47,6 +47,33 @@ return [
     'brand.remove_logo' => 'Logo verwijderen',
     'brand.logo_removed' => 'Logo verwijderd',
 
+    // The favicon is its own upload, because it is a different shape: a square seen at 32
+    // pixels, not a wordmark seen at 200. Same page, same Save, two files.
+    'brand.favicon' => 'Favicon',
+    'brand.favicon_help' => 'PNG, JPEG, WebP of SVG, maximaal 512 kB. Vierkant is het mooist (bijvoorbeeld 512 × 512); is je bestand niet vierkant, dan komt het hele beeld op de merkkleur te staan, zonder uitrekken en zonder bijsnijden.',
+    'brand.current_favicon' => 'Huidige favicon',
+    'brand.current_favicon_help' => 'Dit is wat een bezoeker in het tabblad ziet, bij een bladwijzer en op het beginscherm van een telefoon.',
+    'brand.favicon_state_own' => 'Je eigen favicon wordt gebruikt.',
+    'brand.favicon_state_logo' => 'Geen favicon geüpload: het logo wordt gebruikt.',
+    'brand.favicon_state_default' => 'Geen favicon en geen logo: de meegeleverde favicon wordt gebruikt.',
+    'brand.favicon_preview_tab' => 'Tabblad',
+    'brand.favicon_preview_bookmark' => 'Bladwijzer',
+    'brand.favicon_preview_phone' => 'Beginscherm telefoon',
+    'brand.remove_favicon' => 'Favicon verwijderen',
+    'brand.favicon_removed' => 'Favicon verwijderd',
+    'brand.favicon_not_square' => 'Je favicon is niet vierkant: het hele beeld staat op de merkkleur, zonder uitrekken of bijsnijden.',
+
+    // What a refused upload says. The sentences live here and not in the exception: the
+    // admin reads their own language, the log keeps the English line.
+    'brand.logo_too_large' => 'Het logo is groter dan de 4 MB die een upload mag zijn.',
+    'brand.logo_type' => 'Een logo moet een PNG-, JPEG- of WebP-bestand zijn.',
+    'brand.logo_unreadable' => 'Het bestand kon niet als afbeelding worden gelezen.',
+    'brand.svg_logo_refused' => 'Een logo mag geen SVG zijn: dat is een document dat script kan bevatten. Gebruik PNG, JPEG of WebP.',
+    'brand.favicon_too_large' => 'De favicon is groter dan de 512 kB die een favicon mag zijn.',
+    'brand.favicon_type' => 'Een favicon moet een PNG-, JPEG-, WebP- of SVG-bestand zijn.',
+    'brand.favicon_unreadable' => 'Het bestand kon niet als afbeelding of als SVG worden gelezen.',
+    'brand.favicon_svg_unsafe' => 'Deze SVG bevat script of een verwijzing naar een andere site. Bewaar de favicon zonder script en probeer opnieuw.',
+
     'colours.title' => 'Kleuren',
     'colours.shared' => 'Merkkleuren',
     'colours.shared_help' => 'Deze gelden in beide modi, tenzij je ze per modus aanpast.',

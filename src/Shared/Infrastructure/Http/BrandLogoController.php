@@ -22,6 +22,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * same names, and the appearance row is what changes. A five-minute cache keeps a
  * re-upload visible without a hard refresh, which is worth more than a year of
  * staleness in the admin's own preview.
+ *
+ * One file here is not an image but a document: an uploaded SVG favicon. It is served
+ * from this instance's own origin, so it gets a policy that forbids script, subresources
+ * and navigation - the upload was already checked for script before it was stored, and
+ * this is the header for whatever got through that check.
  */
 final readonly class BrandLogoController
 {
@@ -40,15 +45,27 @@ final readonly class BrandLogoController
             throw new NotFoundHttpException;
         }
 
-        return new Response((string) $disk->get($path), 200, [
-            'Content-Type' => match (pathinfo($file, PATHINFO_EXTENSION)) {
-                'png' => 'image/png',
-                'webp' => 'image/webp',
-                default => 'image/jpeg',
-            },
+        $headers = [
+            'Content-Type' => $this->contentType($file),
             'Content-Length' => (string) $disk->size($path),
             'Cache-Control' => sprintf('public, max-age=%d', self::CACHE_SECONDS),
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ];
+
+        if (str_ends_with($file, '.svg')) {
+            $headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+        }
+
+        return new Response((string) $disk->get($path), 200, $headers);
+    }
+
+    private function contentType(string $file): string
+    {
+        return match (pathinfo($file, PATHINFO_EXTENSION)) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'svg' => 'image/svg+xml',
+            default => 'image/jpeg',
+        };
     }
 }

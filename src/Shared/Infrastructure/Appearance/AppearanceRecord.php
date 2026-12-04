@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $instance
  * @property string $brand
  * @property string|null $logo
+ * @property string|null $icon
  * @property string $primary
  * @property string $secondary
  * @property string $accent
@@ -48,6 +49,7 @@ final class AppearanceRecord extends Model
         return [
             'radius' => 'integer',
             'logo' => 'string',
+            'icon' => 'string',
             'logo_height' => 'integer',
             // The per-mode overrides: mode => token => #rrggbb, validated by
             // ThemeTokens on the way in and again on the way out.
