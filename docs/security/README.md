@@ -21,6 +21,20 @@ cd docs/security/scripts
 ./stack.sh seed        # demo admin, learners, invitations, one published course
 ```
 
+### Fixtures
+
+`./stack.sh seed` creates them; the passwords are throwaway and belong to a stack that is
+already gone when you read this.
+
+| account | password | second factor | what it is for |
+|---|---|---|---|
+| `admin@markmeijerman.eu` | `admin` | TOTP printed by `vakproef:dev-admin` on first run | the panel, impersonation, appearance |
+| `anna@example.com` | whatever you type at `/uitnodiging/<token>` | TOTP printed by `E2eSeeder` | a learner with a course and progress |
+| `bram@example.com`, `carlijn@example.com`, `daan@example.com` | — | — | invited-but-unused, a second course, an untouched third |
+
+The demo admin password is public by design: `vakproef:dev-admin` refuses to run outside
+`local` and `testing`, and `stack.sh seed` flips `APP_ENV` for that one command only.
+
 Two deviations from the shipped compose, both deliberate and both in `compose.pentest.yml`:
 `MAIL_MAILER=smtp` pointing at Mailpit (the image carries no `sendmail`, so otherwise no mail is
 readable), and `DB_HOST=mariadb` instead of the host bridge (the shipped stack expects MariaDB on
