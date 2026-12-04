@@ -76,7 +76,12 @@ return [
     | providers to represent the model / table. These providers may then
     | be assigned to any extra authentication guards you have defined.
     |
-    | Supported: "database", "eloquent"
+    | Supported: "database", "eloquent", "active-accounts"
+    |
+    | Both account providers use "active-accounts": the same Eloquent lookup, with one
+    | extra rule - a row whose access was revoked, or whose person was removed, is not an
+    | account any more. It is one word here instead of a check in two guards, because a
+    | guard that forgets the check is a revoked admin who still gets in.
     |
     */
 
@@ -87,12 +92,12 @@ return [
         ],
 
         'admins' => [
-            'driver' => 'eloquent',
+            'driver' => 'active-accounts',
             'model' => AdminUser::class,
         ],
 
         'trainees' => [
-            'driver' => 'eloquent',
+            'driver' => 'active-accounts',
             'model' => TraineeUser::class,
         ],
 

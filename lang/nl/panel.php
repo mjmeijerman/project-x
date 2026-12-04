@@ -202,6 +202,18 @@ return [
     'language.label' => 'Taal',
     'language.nl' => 'Nederlands',
     'language.en' => 'English',
+    // Removing an account: two verbs, and the sentences that go with them.
+    'accounts.revoke' => 'Toegang intrekken',
+    'accounts.revoke_explain' => 'Het account en alles wat eraan hangt blijft staan, maar deze persoon kan niet meer inloggen. Open sessies eindigen meteen.',
+    'accounts.revoked' => 'Toegang ingetrokken.',
+    'accounts.delete' => 'Definitief verwijderen',
+    'accounts.delete_explain' => 'Eerst wordt de toegang ingetrokken, daarna verdwijnt de persoon: de naam en het e-mailadres worden vervangen, en oude gegevens lezen "Verwijderde beheerder" of "Verwijderde deelnemer".',
+    'accounts.deleted' => 'Account verwijderd.',
+    'accounts.confirm_label' => 'Typ het e-mailadres om te bevestigen',
+    'accounts.confirm_help' => 'Typ :email om te bevestigen dat je dit account wilt verwijderen.',
+    'accounts.deleted_admin_name' => 'Verwijderde beheerder',
+    'accounts.deleted_trainee_name' => 'Verwijderde deelnemer',
+
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Groep',
     'translations.group.appearance' => 'Weergave',

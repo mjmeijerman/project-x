@@ -13,12 +13,15 @@ use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Account\AccountRemoval;
 use Vakproef\Shared\Domain\Event\AdminInvitationRequested;
+use Vakproef\Shared\Domain\Event\AdminRemovalRequested;
 use Vakproef\Shared\Domain\Id;
 
 /**
- * The instance's admins, and the one action that adds one.
+ * The instance's admins, the action that adds one, and the two that take it away.
  *
  * There is no password field here on purpose: inviting a colleague mails them a link and
  * they choose their own. The artisan command still exists for the first account on a
@@ -40,6 +43,15 @@ final class AdminResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('admin.title');
+    }
+
+    /**
+     * An account that lost its access is not in this list, and that is the whole of "it
+     * leaves every picker": the panel has one query per resource.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->whereNull('revoked_at')->whereNull('deleted_at');
     }
 
     public static function table(Table $table): Table
@@ -67,6 +79,52 @@ final class AdminResource extends Resource
                         (string) $data['email'],
                     ))))
                     ->successNotificationTitle(__('admin.invite_sent')),
+            ])
+            ->recordActions([
+                // Revoked, not removed: the row stays, the history stays, and the
+                // account can do nothing. The command refuses the two cases the panel
+                // should not decide (yourself, the last admin) with a sentence.
+                Action::make('revokeAccess')
+                    ->label(__('panel.accounts.revoke'))
+                    ->icon('heroicon-o-no-symbol')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading(__('panel.accounts.revoke'))
+                    ->modalDescription(__('panel.accounts.revoke_explain'))
+                    ->modalSubmitActionLabel(__('panel.accounts.revoke'))
+                    ->action(fn (AdminUser $record) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new AdminRemovalRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        (string) $record->getKey(),
+                        (string) auth('admin')->id(),
+                        AccountRemoval::Revoke,
+                        '',
+                    ))))
+                    ->successNotificationTitle(__('panel.accounts.revoked')),
+                // Typing the address, not clicking twice: the action that ends a person's
+                // account is the one that has to be hard to do by accident.
+                Action::make('deleteAccount')
+                    ->label(__('panel.accounts.delete'))
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->schema([
+                        TextInput::make('confirmation')
+                            ->label(__('panel.accounts.confirm_label'))
+                            ->helperText(fn (AdminUser $record): string => __('panel.accounts.confirm_help', ['email' => (string) $record->email]))
+                            ->required(),
+                    ])
+                    ->modalHeading(__('panel.accounts.delete'))
+                    ->modalDescription(__('panel.accounts.delete_explain'))
+                    ->modalSubmitActionLabel(__('panel.accounts.delete'))
+                    ->action(fn (AdminUser $record, array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new AdminRemovalRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        (string) $record->getKey(),
+                        (string) auth('admin')->id(),
+                        AccountRemoval::Delete,
+                        (string) $data['confirmation'],
+                    ))))
+                    ->successNotificationTitle(__('panel.accounts.deleted')),
             ]);
     }
 

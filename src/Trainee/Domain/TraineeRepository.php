@@ -21,4 +21,9 @@ interface TraineeRepository
     public function byToken(string $tokenHash): ?Trainee;
 
     public function save(Trainee $trainee): void;
+
+    /**
+     * Removes the row outright, for an account nothing outside it names any more.
+     */
+    public function delete(Id $traineeId): void;
 }

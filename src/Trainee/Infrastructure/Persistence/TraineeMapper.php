@@ -31,6 +31,8 @@ final readonly class TraineeMapper
             'activated_at' => $trainee->activatedAt()?->format('Y-m-d H:i:s'),
             'course_id' => $trainee->courseId()?->toString(),
             'enrollment_id' => $trainee->enrollmentId()?->toString(),
+            'revoked_at' => $trainee->revokedAt()?->format('Y-m-d H:i:s'),
+            'deleted_at' => $trainee->deletedAt()?->format('Y-m-d H:i:s'),
         ];
     }
 
@@ -48,6 +50,8 @@ final readonly class TraineeMapper
             self::moment($record->activated_at),
             $record->course_id === null ? null : Id::fromString($record->course_id),
             $record->enrollment_id === null ? null : Id::fromString($record->enrollment_id),
+            self::moment($record->revoked_at),
+            self::moment($record->deleted_at),
         );
     }
 

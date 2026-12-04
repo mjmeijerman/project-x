@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $activated_at
  * @property string|null $course_id
  * @property string|null $enrollment_id
+ * @property string|null $revoked_at
+ * @property string|null $deleted_at
  */
 final class TraineeRecord extends Model
 {

@@ -185,6 +185,26 @@ token is not in any event either — the page that follows the link verifies it,
 it, and dispatches the intent for the account it names, so a replayed outbox row cannot
 change a password twice.
 
+## Removing an account
+
+Two verbs, and each has one fact: revoking keeps the row and every record that names it,
+deleting removes the person behind it. Both are dispatched from the panel as one intent,
+turned into one command by one listener, and recorded in the shared outbox in the
+transaction that wrote the row.
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `admin.removal_requested` | The panel's "Toegang intrekken" and "Definitief verwijderen" actions | `Shared/Application/Listener/RemoveAdminAccountOnAdminRemovalRequested` | `admin_id`, `requested_by`, `removal` (`revoke` or `delete`), `confirmed_email`, `occurred_at` | 1 |
+| `admin.access_revoked` | `Shared/Application/Command/RemoveAdminAccountHandler` | none yet — the guard reads the row, so nothing has to react | `admin_id`, `name`, `email`, `occurred_at` | 1 |
+| `admin.deleted` | `Shared/Application/Command/RemoveAdminAccountHandler` | none yet | `admin_id`, `occurred_at` | 1 |
+| `trainee.removal_requested` | The panel's "Toegang intrekken" and "Definitief verwijderen" actions | `Trainee/Application/Listener/RemoveTraineeAccountOnTraineeRemovalRequested` | `trainee_id`, `removal`, `confirmed_email`, `occurred_at` | 1 |
+| `trainee.access_revoked` | `Trainee/Application/Command/RemoveTraineeAccountHandler` | none yet | `trainee_id`, `name`, `email`, `occurred_at` | 1 |
+| `trainee.deleted` | `Trainee/Application/Command/RemoveTraineeAccountHandler` | none yet | `trainee_id`, `occurred_at` | 1 |
+
+The deleted facts carry an id and nothing else: a name or an address in a table nobody
+prunes would put back exactly what the deletion took away. The `confirmed_email` on the
+intents is the typed confirmation of a delete, never a second copy of the account.
+
 ## Impersonation
 
 An admin who looks through a learner's eyes leaves three rows, not one: the request, the

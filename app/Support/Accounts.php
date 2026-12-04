@@ -30,13 +30,16 @@ final readonly class Accounts
     {
         $trainee = $this->trainee($email);
 
-        if ($trainee !== null) {
+        // A revoked or removed account gets the same answer as an address nobody knows:
+        // a reset link would be a way back in, and "forgotten password" is not the door
+        // an admin uses to hand access back.
+        if ($trainee !== null && $trainee->maySignIn()) {
             return new ResetTarget(Audience::Trainee, $trainee->id()->toString(), $trainee->name());
         }
 
         $admin = $this->admins->byEmail($email);
 
-        if ($admin !== null) {
+        if ($admin !== null && $admin->maySignIn()) {
             return new ResetTarget(Audience::Admin, $admin->id, $admin->name);
         }
 

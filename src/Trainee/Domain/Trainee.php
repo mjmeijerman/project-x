@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Vakproef\Trainee\Domain;
 
 use Vakproef\Shared\Domain\Event\DomainEvent;
+use Vakproef\Shared\Domain\Exception\RemovalConfirmationMismatch;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Trainee\Domain\Event\InvitationAccepted;
 use Vakproef\Trainee\Domain\Event\InvitationReissued;
 use Vakproef\Trainee\Domain\Event\SeatGranted;
+use Vakproef\Trainee\Domain\Event\TraineeAccessRevoked;
+use Vakproef\Trainee\Domain\Event\TraineeDeleted;
 use Vakproef\Trainee\Domain\Event\TraineeInvited;
 use Vakproef\Trainee\Domain\Event\TraineePasswordReset;
 use Vakproef\Trainee\Domain\Exception\InvalidTraineeName;
@@ -45,7 +48,7 @@ final class Trainee
 
     private function __construct(
         private readonly Id $id,
-        private readonly Email $email,
+        private Email $email,
         private string $name,
         private ?string $passwordHash,
         private TraineeStatus $status,
@@ -55,6 +58,8 @@ final class Trainee
         private ?\DateTimeImmutable $activatedAt,
         private readonly ?Id $courseId,
         private readonly ?Id $enrollmentId,
+        private ?\DateTimeImmutable $revokedAt = null,
+        private ?\DateTimeImmutable $deletedAt = null,
     ) {}
 
     /**
@@ -110,8 +115,19 @@ final class Trainee
         ?\DateTimeImmutable $activatedAt,
         ?Id $courseId,
         ?Id $enrollmentId,
+        ?\DateTimeImmutable $revokedAt = null,
+        ?\DateTimeImmutable $deletedAt = null,
     ): self {
-        return new self($id, $email, $name, $passwordHash, $status, $invitationTokenHash, $invitationExpiresAt, $invitedAt, $activatedAt, $courseId, $enrollmentId);
+        return new self($id, $email, $name, $passwordHash, $status, $invitationTokenHash, $invitationExpiresAt, $invitedAt, $activatedAt, $courseId, $enrollmentId, $revokedAt, $deletedAt);
+    }
+
+    /**
+     * The address a deleted account keeps: nobody owns it, nobody can be invited to it,
+     * and it is unique per account so two tombstones cannot collide.
+     */
+    public static function tombstoneEmail(Id $id): string
+    {
+        return sprintf('verwijderd-%s@verwijderd.invalid', $id->toString());
     }
 
     /**
@@ -191,6 +207,84 @@ final class Trainee
         }
 
         $this->record(new SeatGranted(Id::generate(), $at, $this->id, $this->name, $courseId, $enrollmentId));
+    }
+
+    /**
+     * Takes the account's ability away and leaves everything else alone.
+     *
+     * The outstanding invitation dies here: an unused link is a way in, and the whole
+     * point of revoking is that there is none. The password stays, because a restore
+     * should not mean a new invitation round - and because nothing can use it while the
+     * sign-in refuses (the account provider and the app's own check both ask this
+     * aggregate's two moments).
+     *
+     * Idempotent: asking twice is one fact.
+     */
+    public function revokeAccess(\DateTimeImmutable $at): void
+    {
+        if ($this->revokedAt !== null) {
+            return;
+        }
+
+        $this->revokedAt = $at;
+        $this->invitationTokenHash = null;
+        $this->invitationExpiresAt = null;
+
+        $this->events[] = new TraineeAccessRevoked(Id::generate(), $at, $this->id, $this->name, $this->email->toString());
+    }
+
+    /**
+     * Revocation plus the person: what the seats and the certificates keep naming is an
+     * id and a placeholder, never a name or an address.
+     */
+    public function deletePerson(string $placeholderName, \DateTimeImmutable $at): void
+    {
+        if ($this->deletedAt !== null) {
+            return;
+        }
+
+        $this->revokedAt ??= $at;
+        $this->deletedAt = $at;
+        $this->name = $placeholderName;
+        $this->email = Email::fromString(self::tombstoneEmail($this->id));
+        $this->passwordHash = null;
+        $this->invitationTokenHash = null;
+        $this->invitationExpiresAt = null;
+
+        $this->events[] = new TraineeDeleted(Id::generate(), $at, $this->id);
+    }
+
+    /**
+     * A delete is confirmed by typing the account's address, and this is not it.
+     */
+    public function assertConfirmationMatches(string $typedEmail): void
+    {
+        if (! hash_equals($this->email->toString(), mb_strtolower(trim($typedEmail)))) {
+            throw RemovalConfirmationMismatch::becauseTheAddressDoesNotMatch();
+        }
+    }
+
+    /**
+     * Whether this account can still open the shell: not revoked, not deleted.
+     */
+    public function maySignIn(): bool
+    {
+        return $this->revokedAt === null && $this->deletedAt === null;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt !== null;
+    }
+
+    public function revokedAt(): ?\DateTimeImmutable
+    {
+        return $this->revokedAt;
+    }
+
+    public function deletedAt(): ?\DateTimeImmutable
+    {
+        return $this->deletedAt;
     }
 
     public function isExpiredAt(\DateTimeImmutable $at): bool

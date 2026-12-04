@@ -75,4 +75,9 @@ return [
     'admin_email_already_in_use' => 'This administrator already exists.',
     'account_not_found' => 'This account does not exist (any more).',
     'relayed_fact_refused' => 'This step was refused; the message is marked failed in the outbox.',
+    // Access: the two verbs refuse in a sentence, never with a hidden button.
+    'self_removal_refused' => 'You cannot revoke or delete your own account. Ask another admin to do it.',
+    'last_admin_refused' => 'This is the last active admin; the instance would have no way in afterwards. Invite a second admin first.',
+    'removal_confirmation_mismatch' => 'The email address you typed does not match this account.',
+    'trainee_has_active_enrolment' => 'This trainee still holds a seat in :course; withdraw that enrollment first.',
 ];
