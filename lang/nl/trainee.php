@@ -88,6 +88,11 @@ return [
         'back' => 'Terug naar mijn cursussen',
         'back_to_course' => 'Terug naar de cursus',
         'lessons' => 'Lessen',
+        // De hele lijst vouwt dicht: een cursus van twintig lessen duwt anders de les waar je
+        // komt bovenaan weg. De samenvatting zegt waar je staat, ook als de lijst dicht is.
+        'lessons_done' => 'Lessen (:done van :total afgerond)',
+        'lessons_done_now' => 'Lessen (:done van :total afgerond) · nu: :title',
+        'lessons_here' => 'Les :position van :total · :title',
         // De les die je al hebt afgerond en de les die nu aan de beurt is: één regel in de
         // lesslijst, zodat je ziet waar je staat zonder de hele cursus te openen.
         'now' => 'Nu',
@@ -143,7 +148,11 @@ return [
         'answered' => ':answered van :total beantwoord',
         'remaining' => 'Nog :count vragen te gaan',
         // Een les die nog niet aan de beurt is blijft leesbaar; alleen de knop wacht.
-        'locked_lesson' => 'Wacht op les :lesson',
+        // De regel, niet het lesnummer: elke dichte regel noemde dezelfde les, en een
+        // lesnummer zegt de lerende niets. Meervoud zodra er meer dan één les wacht.
+        'locked_lesson' => 'Rond eerst de voorgaande les af',
+        'locked_lessons' => 'Rond eerst de voorgaande lessen af',
+        'to_exam' => 'Naar de eindtoets',
     ],
 
     'certificates' => [
