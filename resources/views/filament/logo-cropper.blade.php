@@ -456,6 +456,7 @@
             // Shown before the image decodes: a dialog that appears only once a decode
             // finished is a dialog the admin waits for after picking a file.
             root.hidden = false;
+            delete root.dataset.cropperOutput;
             canvas.focus();
 
             reader.onload = () => {
@@ -527,13 +528,18 @@
 
         root.querySelector('.cropper-cancel').addEventListener('click', close);
         root.querySelector('.cropper-use').addEventListener('click', () => {
-            cropped().toBlob((blob) => {
-                if (blob) {
-                    upload(new File([blob], 'logo.png', { type: 'image/png' }));
-                }
+            const dataUrl = cropped().toDataURL('image/png');
 
-                root.hidden = true;
-            }, 'image/png');
+            // The upload library owns the input node and may replace it, so the crop that
+            // was handed over is published here, on the element this script owns: a
+            // reader that samples the field instead is reading a node nobody promised.
+            // The file below is built from these very bytes, so the two cannot drift.
+            root.dataset.cropperOutput = dataUrl;
+
+            const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (character) => character.charCodeAt(0));
+
+            upload(new File([bytes], 'logo.png', { type: 'image/png' }));
+            root.hidden = true;
         });
 
         root.querySelector('.cropper-fit').addEventListener('click', fit);
@@ -667,6 +673,10 @@
                 close();
             }
         });
+
+        // Readiness, said out loud: the labels above are filled in the same pass, but a
+        // reader that infers "the listener is attached" from one of them is guessing.
+        root.dataset.cropperReady = '1';
         };
 
         boot();
