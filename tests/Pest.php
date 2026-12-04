@@ -142,7 +142,7 @@ function emptyCatalogSchema(): void
  */
 function emptyCertificationSchema(): void
 {
-    foreach (['certification_course_titles', 'certification_processed_events', 'certification_outbox_messages', 'certificate_sequences', 'certificates'] as $table) {
+    foreach (['certification_course_titles', 'certification_processed_events', 'certification_outbox_messages', 'certificates'] as $table) {
         DB::connection('certification')->table($table)->delete();
     }
 }

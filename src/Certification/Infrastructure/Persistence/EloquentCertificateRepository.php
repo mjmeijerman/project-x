@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vakproef\Certification\Infrastructure\Persistence;
 
 use Vakproef\Certification\Domain\Certificate;
-use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\CertificateReference;
 use Vakproef\Certification\Domain\CertificateRepository;
 use Vakproef\Shared\Domain\Id;
 
@@ -18,9 +18,9 @@ final readonly class EloquentCertificateRepository implements CertificateReposit
         return $this->domain(CertificateRecord::query()->find($certificateId->toString()));
     }
 
-    public function byNumber(CertificateNumber $number): ?Certificate
+    public function byReference(CertificateReference $reference): ?Certificate
     {
-        return $this->domain(CertificateRecord::query()->where('number', $number->toString())->first());
+        return $this->domain(CertificateRecord::query()->where('number', $reference->toString())->first());
     }
 
     public function issuedTo(Id $learnerId, Id $courseId): ?Certificate

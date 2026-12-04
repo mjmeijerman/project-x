@@ -6,7 +6,7 @@ namespace Vakproef\Certification\Infrastructure\Persistence;
 
 use Vakproef\Certification\Application\Query\CertificateView;
 use Vakproef\Certification\Application\Query\FindCertificate;
-use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\CertificateReference;
 use Vakproef\Shared\Domain\Id;
 
 final readonly class RepositoryCertificateFinder implements FindCertificate
@@ -16,9 +16,9 @@ final readonly class RepositoryCertificateFinder implements FindCertificate
         return $this->view(CertificateRecord::query()->find($certificateId->toString()));
     }
 
-    public function byNumber(CertificateNumber $number): ?CertificateView
+    public function byReference(CertificateReference $reference): ?CertificateView
     {
-        return $this->view(CertificateRecord::query()->where('number', $number->toString())->first());
+        return $this->view(CertificateRecord::query()->where('number', $reference->toString())->first());
     }
 
     private function view(?CertificateRecord $record): ?CertificateView

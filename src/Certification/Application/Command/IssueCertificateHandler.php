@@ -7,7 +7,7 @@ namespace Vakproef\Certification\Application\Command;
 use Vakproef\Certification\Application\CourseTitles;
 use Vakproef\Certification\Application\EventLedger;
 use Vakproef\Certification\Domain\Certificate;
-use Vakproef\Certification\Domain\CertificateNumbers;
+use Vakproef\Certification\Domain\CertificateReferences;
 use Vakproef\Certification\Domain\CertificateRepository;
 use Vakproef\Certification\Domain\Exception\CertificateAlreadyIssued;
 use Vakproef\Shared\Application\CommandHandler;
@@ -23,14 +23,14 @@ use Vakproef\Shared\Domain\Id;
 /**
  * Writes the certificate, its outbox row and its dedupe row in one transaction.
  *
- * A re-delivered enrollment event stops at the ledger before a number is allocated, so
- * a replay cannot burn a number or issue a second certificate.
+ * A re-delivered enrollment event stops at the ledger before a reference is drawn, so a
+ * replay cannot burn a reference or issue a second certificate.
  */
 final readonly class IssueCertificateHandler implements CommandHandler
 {
     public function __construct(
         private CertificateRepository $certificates,
-        private CertificateNumbers $numbers,
+        private CertificateReferences $references,
         private CourseTitles $titles,
         private EventLedger $ledger,
         private Outbox $outbox,
@@ -59,7 +59,7 @@ final readonly class IssueCertificateHandler implements CommandHandler
 
             $certificate = Certificate::issue(
                 Id::generate(),
-                $this->numbers->next($issuedAt),
+                $this->references->next($issuedAt),
                 $command->learnerId,
                 $command->learnerName,
                 $command->courseId,

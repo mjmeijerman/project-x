@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Vakproef\Certification\Application\Query;
 
-use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\CertificateReference;
 use Vakproef\Shared\Domain\Id;
 
 /**
@@ -14,5 +14,5 @@ interface FindCertificate
 {
     public function byId(Id $certificateId): ?CertificateView;
 
-    public function byNumber(CertificateNumber $number): ?CertificateView;
+    public function byReference(CertificateReference $reference): ?CertificateView;
 }

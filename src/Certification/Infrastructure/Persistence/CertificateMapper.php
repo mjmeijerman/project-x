@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Vakproef\Certification\Infrastructure\Persistence;
 
 use Vakproef\Certification\Domain\Certificate;
-use Vakproef\Certification\Domain\CertificateNumber;
+use Vakproef\Certification\Domain\CertificateReference;
 use Vakproef\Shared\Domain\Id;
 
 /**
@@ -20,7 +20,7 @@ final readonly class CertificateMapper
     {
         return [
             'id' => $certificate->id()->toString(),
-            'number' => $certificate->number()->toString(),
+            'number' => $certificate->reference()->toString(),
             'learner_id' => $certificate->learnerId()->toString(),
             'learner_name' => $certificate->learnerName(),
             'course_id' => $certificate->courseId()->toString(),
@@ -35,7 +35,7 @@ final readonly class CertificateMapper
     {
         return Certificate::reconstitute(
             Id::fromString($record->id),
-            CertificateNumber::fromString($record->number),
+            CertificateReference::fromString($record->number),
             Id::fromString($record->learner_id),
             $record->learner_name,
             Id::fromString($record->course_id),

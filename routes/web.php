@@ -46,11 +46,17 @@ Route::get('/brand/{instance}/{file}', [BrandLogoController::class, 'show'])
     ->name('brand.logo');
 
 /*
- * The public check of a certificate: anyone holding the number may open it, no login
- * and no javascript. An unknown or malformed number answers 404, which is the same
- * answer for a typo and for a number that was never issued.
+ * The public check of a certificate: anyone holding the reference may open it, no login
+ * and no javascript. An unknown or malformed reference answers 404, which is the same
+ * answer for a typo, for a number-shaped path and for a reference that was never issued.
+ *
+ * Throttled on purpose: the references are random (CERT-2026-7F6K-9QX2, ~39 bits), so
+ * the only cheap way to find one is to ask for many - 30 a minute per IP, 429 past it,
+ * which the operator can tell apart from a typo in the access log.
  */
-Route::get('/certificates/{number}', [CertificatePageController::class, 'show'])->name('certificates.show');
+Route::get('/certificates/{number}', [CertificatePageController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->name('certificates.show');
 
 /*
  * Two preferences, no javascript: the shell posts a value and the server writes the

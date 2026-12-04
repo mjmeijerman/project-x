@@ -18,7 +18,8 @@ use Vakproef\Certification\Application\Listener\RevokeCertificateOnCertificateRe
 use Vakproef\Certification\Application\Query\FindCertificate;
 use Vakproef\Certification\Application\Query\FindLearnerCertificates;
 use Vakproef\Certification\Domain\Certificate;
-use Vakproef\Certification\Domain\CertificateNumbers;
+use Vakproef\Certification\Domain\CertificateReferenceBytes;
+use Vakproef\Certification\Domain\CertificateReferences;
 use Vakproef\Certification\Domain\CertificateRepository;
 use Vakproef\Certification\Domain\Event\CertificateRevocationRequested;
 use Vakproef\Certification\Infrastructure\Console\RelayOutboxCommand;
@@ -26,9 +27,10 @@ use Vakproef\Certification\Infrastructure\Http\CertificatePolicy;
 use Vakproef\Certification\Infrastructure\Persistence\CertificationTransactionManager;
 use Vakproef\Certification\Infrastructure\Persistence\DatabaseOutbox;
 use Vakproef\Certification\Infrastructure\Persistence\EloquentCertificateRepository;
+use Vakproef\Certification\Infrastructure\Persistence\GeneratedCertificateReferences;
+use Vakproef\Certification\Infrastructure\Persistence\RandomCertificateReferenceBytes;
 use Vakproef\Certification\Infrastructure\Persistence\RepositoryCertificateFinder;
 use Vakproef\Certification\Infrastructure\Persistence\RepositoryLearnerCertificates;
-use Vakproef\Certification\Infrastructure\Persistence\SequenceCertificateNumbers;
 use Vakproef\Certification\Infrastructure\Persistence\TableEventLedger;
 use Vakproef\Certification\Infrastructure\Projection\CourseTitleProjector;
 use Vakproef\Certification\Infrastructure\Projection\ProjectionCourseTitles;
@@ -60,7 +62,8 @@ final class CertificationServiceProvider extends ServiceProvider
         $this->app->when(CourseTitleProjector::class)->needs(TransactionManager::class)->give(CertificationTransactionManager::class);
 
         $this->app->bind(CertificateRepository::class, EloquentCertificateRepository::class);
-        $this->app->bind(CertificateNumbers::class, SequenceCertificateNumbers::class);
+        $this->app->bind(CertificateReferenceBytes::class, RandomCertificateReferenceBytes::class);
+        $this->app->bind(CertificateReferences::class, GeneratedCertificateReferences::class);
         $this->app->bind(FindCertificate::class, RepositoryCertificateFinder::class);
         $this->app->bind(FindLearnerCertificates::class, RepositoryLearnerCertificates::class);
         $this->app->bind(CourseTitles::class, ProjectionCourseTitles::class);

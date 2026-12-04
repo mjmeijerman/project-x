@@ -13,7 +13,7 @@ interface CertificateRepository
 {
     public function get(Id $certificateId): ?Certificate;
 
-    public function byNumber(CertificateNumber $number): ?Certificate;
+    public function byReference(CertificateReference $reference): ?Certificate;
 
     /**
      * The certificate a learner already holds for a course, if any: one certificate per

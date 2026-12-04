@@ -21,8 +21,9 @@ use Vakproef\Shared\Domain\Id;
  * course or a person afterwards changes nothing here - a certificate states what was
  * true the day it was issued.
  *
- * Revoking keeps the row: the number stays reserved, the page keeps answering, and the
- * difference between "never issued" and "withdrawn" stays visible to a third party.
+ * Revoking keeps the row and keeps its reference, unchanged: an employer's copy has to
+ * keep resolving to a page that says "ingetrokken", and the difference between "never
+ * issued" and "withdrawn" stays visible to a third party.
  */
 final class Certificate
 {
@@ -31,7 +32,7 @@ final class Certificate
 
     private function __construct(
         private readonly Id $id,
-        private readonly CertificateNumber $number,
+        private readonly CertificateReference $reference,
         private readonly Id $learnerId,
         private readonly string $learnerName,
         private readonly Id $courseId,
@@ -46,7 +47,7 @@ final class Certificate
      */
     public static function issue(
         Id $id,
-        CertificateNumber $number,
+        CertificateReference $reference,
         Id $learnerId,
         string $learnerName,
         Id $courseId,
@@ -74,7 +75,7 @@ final class Certificate
 
         $certificate = new self(
             $id,
-            $number,
+            $reference,
             $learnerId,
             $learnerName,
             $courseId,
@@ -88,7 +89,7 @@ final class Certificate
             Id::generate(),
             $issuedAt,
             $id,
-            $number->toString(),
+            $reference->toString(),
             $learnerId,
             $courseId,
         ));
@@ -101,7 +102,7 @@ final class Certificate
      */
     public static function reconstitute(
         Id $id,
-        CertificateNumber $number,
+        CertificateReference $reference,
         Id $learnerId,
         string $learnerName,
         Id $courseId,
@@ -110,13 +111,13 @@ final class Certificate
         ?\DateTimeImmutable $revokedAt,
         ?string $revokeReason,
     ): self {
-        return new self($id, $number, $learnerId, $learnerName, $courseId, $courseTitle, $issuedAt, $revokedAt, $revokeReason);
+        return new self($id, $reference, $learnerId, $learnerName, $courseId, $courseTitle, $issuedAt, $revokedAt, $revokeReason);
     }
 
     public function revoke(\DateTimeImmutable $revokedAt, string $reason): void
     {
         if (! $this->canBeRevoked()) {
-            throw CertificateAlreadyRevoked::for($this->number);
+            throw CertificateAlreadyRevoked::for($this->reference);
         }
 
         $reason = trim($reason);
@@ -136,7 +137,7 @@ final class Certificate
             Id::generate(),
             $revokedAt,
             $this->id,
-            $this->number->toString(),
+            $this->reference->toString(),
             $reason,
         ));
     }
@@ -155,9 +156,13 @@ final class Certificate
         return $this->id;
     }
 
-    public function number(): CertificateNumber
+    /**
+     * The reference, printed on the certificate and used as its public URL. Drawn once
+     * and never rewritten, whoever reads it afterwards.
+     */
+    public function reference(): CertificateReference
     {
-        return $this->number;
+        return $this->reference;
     }
 
     public function learnerId(): Id

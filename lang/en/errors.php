@@ -53,7 +53,7 @@ return [
     'certificate_issued_before_completion' => 'A certificate cannot be issued before the course was completed.',
     'certificate_not_found' => 'This certificate does not exist, or no longer exists.',
     'invalid_certificate_holder' => 'A certificate needs the name of the learner it belongs to.',
-    'invalid_certificate_number' => 'This certificate number is not valid.',
+    'invalid_certificate_reference' => 'This reference on the certificate is not valid.',
     'invalid_revocation_reason' => 'Give a reason for revoking this certificate.',
 
     // Trainee
