@@ -24,11 +24,13 @@ use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
 /**
  * The state a browser journey needs before it can be about the trainee.
  *
- * Two published courses and three invitations: Anna to the first course, Bram to the
- * second, and Carlijn to nothing at all, because the shell has to say something
- * sensible to a trainee who has no course yet. Everything else the journey does
- * happens in the browser. It seeds through the intent events, the same door the panel
- * uses, so the fixture cannot describe a state the application cannot reach on its own.
+ * Three published courses and four invitations: Anna to the first course, Bram to the
+ * second, Carlijn to nothing at all (the shell has to say something sensible to a trainee
+ * who has no course yet), and Daan to a third course whose last lesson carries a task
+ * list, because the checklist needs lessons a trainee can actually reach. Everything else
+ * the journey does happens in the browser. It seeds through the intent events, the same
+ * door the panel uses, so the fixture cannot describe a state the application cannot
+ * reach on its own.
  *
  * The ids are constants and not freshly generated: the second trainee's test types the
  * first trainee's course url, and the browser test is not allowed to ask the database
@@ -45,6 +47,8 @@ final class E2eSeeder extends Seeder
 
     public const THIRD_EMAIL = 'carlijn@example.com';
 
+    public const CHECKLIST_EMAIL = 'daan@example.com';
+
     public const COURSE = 'EHBO voor de praktijk';
 
     public const OTHER_COURSE = 'Bedrijfshulpverlening op de werkvloer';
@@ -54,6 +58,21 @@ final class E2eSeeder extends Seeder
 
     /** The course Bram is invited to. */
     public const OTHER_COURSE_ID = '00000000-0000-4000-8000-00000000c002';
+
+    public const CHECKLIST_COURSE = 'Veiligheid op de werkvloer';
+
+    /** The course Daan is invited to: three lessons, and a checklist on the last one. */
+    public const CHECKLIST_COURSE_ID = '00000000-0000-4000-8000-00000000c003';
+
+    /** @var list<string> */
+    public const CHECKLIST_LESSONS = ['De eerste stappen', 'De tweede stap', 'Opdrachten voor de dienst'];
+
+    /**
+     * The tasks of the last lesson, in the order the browser journey ticks two of them.
+     *
+     * @var list<string>
+     */
+    public const CHECKLIST_TASKS = ['Handschoenen aantrekken', 'De plek veilig stellen', '112 bellen'];
 
     /** @var list<string> */
     public const LESSONS = ['De hulpverleningsketen', 'Reanimatie bij een volwassene'];
@@ -95,17 +114,21 @@ final class E2eSeeder extends Seeder
 
         $this->publishedCourse($events, $now, self::course(self::COURSE_ID), 'EHBO-E2E', self::COURSE);
         $this->publishedCourse($events, $now, self::course(self::OTHER_COURSE_ID), 'BHV-E2E', self::OTHER_COURSE);
+        $this->checklistCourse($events, $now);
 
         $this->invite($events, $now, 1, 'Anna de Vries', self::EMAIL, self::COURSE_ID);
         $this->invite($events, $now, 2, 'Bram Jansen', self::OTHER_EMAIL, self::OTHER_COURSE_ID);
         // No course: an invitation alone, so the journey can see the empty state.
         $this->invite($events, $now, 3, 'Carlijn Visser', self::THIRD_EMAIL, null);
+        // The checklist journey: a course whose lessons can all be reached.
+        $this->invite($events, $now, 4, 'Daan de Wit', self::CHECKLIST_EMAIL, self::CHECKLIST_COURSE_ID);
 
         $this->command?->info(sprintf(
-            'Seeded an appearance with a logo, two published courses and invitations for %s, %s and %s.',
+            'Seeded an appearance with a logo, three published courses and invitations for %s, %s, %s and %s.',
             self::EMAIL,
             self::OTHER_EMAIL,
             self::THIRD_EMAIL,
+            self::CHECKLIST_EMAIL,
         ));
     }
 
@@ -206,6 +229,64 @@ final class E2eSeeder extends Seeder
         $events->dispatch(new ExamConfiguredRequested(Id::generate(), $now, $courseId, 70));
 
         $events->dispatch(new CoursePublicationRequested(Id::generate(), $now, $courseId));
+    }
+
+    /**
+     * A third course, for the checklist: two plain lessons and one that carries a task list.
+     *
+     * It is a course of its own and not a third lesson on Anna's, because the other journeys
+     * count Anna's lessons down from two, and a fixture that a rule of thumb can break is
+     * not a fixture. The first two lessons have no quiz on purpose: the button that marks a
+     * lesson done is then the only way on, and that is what gets the browser to lesson three
+     * without answering anything.
+     */
+    private function checklistCourse(EventDispatcher $events, \DateTimeImmutable $now): void
+    {
+        $courseId = self::course(self::CHECKLIST_COURSE_ID);
+
+        $events->dispatch(new CourseCreationRequested(Id::generate(), $now, $courseId, 'CHECK-E2E', self::CHECKLIST_COURSE));
+
+        foreach (['nl', 'en'] as $locale) {
+            $events->dispatch(new ContentTranslationRequested(Id::generate(), $now, $courseId, ContentFields::COURSE, $courseId, 'title', $locale, self::CHECKLIST_COURSE));
+            $events->dispatch(new ContentTranslationRequested(Id::generate(), $now, $courseId, ContentFields::COURSE, $courseId, 'summary', $locale, sprintf('%s — %s', self::CHECKLIST_COURSE, $locale === 'nl' ? 'een korte cursus met een afvinklijst.' : 'a short course with a checklist.')));
+        }
+
+        foreach (self::CHECKLIST_LESSONS as $position => $title) {
+            $lessonId = self::deterministic('e2e-checklist-lesson:'.$position);
+
+            $events->dispatch(new LessonAdditionRequested(Id::generate(), $now, $courseId, $lessonId, $title));
+
+            foreach (['nl', 'en'] as $locale) {
+                $events->dispatch(new ContentTranslationRequested(Id::generate(), $now, $courseId, ContentFields::LESSON, $lessonId, 'title', $locale, $title));
+                $events->dispatch(new ContentTranslationRequested(Id::generate(), $now, $courseId, ContentFields::LESSON, $lessonId, 'body', $locale, $this->checklistBody($position, $locale)));
+            }
+        }
+
+        foreach ([1, 2] as $number) {
+            $this->question($events, $now, $courseId, SetOwner::COURSE, $courseId, self::LESSON_QUESTION, 'checklist exam '.$number);
+        }
+
+        $events->dispatch(new ExamConfiguredRequested(Id::generate(), $now, $courseId, 70));
+
+        $events->dispatch(new CoursePublicationRequested(Id::generate(), $now, $courseId));
+    }
+
+    /**
+     * The body of one lesson of the checklist course: the last one is a task list.
+     */
+    private function checklistBody(int $position, string $locale): string
+    {
+        if ($position !== 2) {
+            return $locale === 'nl' ? 'Korte uitleg voor de journey.' : 'A short explanation for the journey.';
+        }
+
+        $tasks = $locale === 'nl'
+            ? self::CHECKLIST_TASKS
+            : ['Put on gloves', 'Make the place safe', 'Call 112'];
+
+        return $locale === 'nl'
+            ? "## Opdrachten\n\nWerk deze stappen af voordat je verder gaat.\n\n- [ ] ".implode("\n- [ ] ", $tasks)
+            : "## Assignments\n\nWork through these steps before you continue.\n\n- [ ] ".implode("\n- [ ] ", $tasks);
     }
 
     /**

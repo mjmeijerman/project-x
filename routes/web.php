@@ -14,6 +14,7 @@ use App\Http\Controllers\Learner\LearnerExamController;
 use App\Http\Controllers\Learner\LearnerLessonController;
 use App\Http\Controllers\Learner\MyCertificatesController;
 use App\Http\Controllers\Learner\MyCoursesController;
+use App\Http\Controllers\LessonChecklistController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -175,6 +176,13 @@ Route::middleware('auth:trainee')->group(function (): void {
         ->whereUuid('course')
         ->whereUuid('lesson')
         ->name('learner.lessons.quiz');
+    // One task item of one lesson's checklist: the checkbox is a form submit, and the item
+    // is named by the key its own text gave it, so an item inserted above it moves nothing.
+    Route::post('/mijn-cursussen/{course}/les/{lesson}/checklist/{item}', [LessonChecklistController::class, 'toggle'])
+        ->whereUuid('course')
+        ->whereNumber('lesson')
+        ->where('item', '[0-9a-f]{8}')
+        ->name('learner.checklist.toggle');
     // Verwijderen: the learner takes their own seat away. A POST, not a delete verb, so a
     // link cannot do it and a form always shows the sentence it is about to confirm.
     Route::post('/mijn-cursussen/{course}/verwijderen', [LearnerCourseController::class, 'withdraw'])

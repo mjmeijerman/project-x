@@ -69,6 +69,8 @@ return [
     'event.enrollment.enrollment_completed' => 'Course completed',
     'event.enrollment.enrollment_requested' => 'Enrollment requested',
     'event.enrollment.learner_enrolled' => 'Learner enrolled',
+    'event.enrollment.lesson_checklist_item_toggle_requested' => 'Checklist tick requested',
+    'event.enrollment.lesson_checklist_item_toggled' => 'Checklist item ticked',
     'event.enrollment.lesson_completed' => 'Lesson completed',
     'event.enrollment.lesson_completion_requested' => 'Lesson completion requested',
     'event.enrollment.quiz_attempted' => 'Quiz attempted',

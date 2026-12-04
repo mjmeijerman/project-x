@@ -110,7 +110,7 @@ function emptyEnrollmentSchema(): void
     $tables = [
         'course_curriculum', 'outbox_messages', 'processed_events', 'enrollment_progress',
         'enrollments', 'enrollment_attempts', 'enrollment_question_sets',
-        'enrollment_course_content', 'enrollment_lesson_content',
+        'enrollment_course_content', 'enrollment_lesson_content', 'lesson_checklist_items',
     ];
 
     foreach ($tables as $table) {

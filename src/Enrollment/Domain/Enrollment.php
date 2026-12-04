@@ -179,6 +179,32 @@ final class Enrollment
     }
 
     /**
+     * Refuses a checklist tick on a lesson this learner may not work on yet.
+     *
+     * A tick is the learner's own record of their own work, so it is allowed on a lesson
+     * that is done as well as on the open one - the point of a checklist is to go back to
+     * it. What it is not allowed on is a lesson behind the order rule: "a learner cannot
+     * tick lesson 12 from lesson 1" is the same road as "a learner cannot finish lesson
+     * 12 from lesson 1", and the refusal is the same sentence.
+     */
+    public function assertLessonIsOpen(Id $lessonId): void
+    {
+        if (! $this->status->isActive()) {
+            throw EnrollmentNotActive::for($this->id, $this->status);
+        }
+
+        if (! $this->teaches($lessonId)) {
+            throw LessonNotInCurriculum::for($this->id, $lessonId);
+        }
+
+        $access = LessonSequence::forLesson($this->curriculumIds(), $this->completedIds(), $lessonId->toString(), $this->lessonTitles);
+
+        if ($access !== null && $access->isLocked()) {
+            throw LessonOutOfOrder::behind($this->id, $lessonId, $access->waitingFor ?? '');
+        }
+    }
+
+    /**
      * Records one submission of a lesson quiz or of the final exam.
      *
      * A lesson quiz is formative: it completes the lesson whatever the score. The exam is

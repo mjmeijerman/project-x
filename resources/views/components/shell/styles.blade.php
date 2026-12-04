@@ -269,8 +269,19 @@
        somebody already did. */
     .vp ul.checks li::before { content: '☐'; position: absolute; left: 0; color: var(--vakproef-muted); }
 
-    /* A task list in a lesson body is a read-out: the box shows the state the author
-       wrote, and nothing on the page can tick it. */
+    /* The lesson's own checklist. Every item is its own form, because a tick is one
+       submit and one fact; the label is the hit area, so the text is clickable and not only
+       the box. Without javascript the submit button is what sends it. */
+    .vp fieldset.checklist { margin: 0 0 1.5rem; }
+    .vp fieldset.checklist > ul { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .25rem; }
+    .vp fieldset.checklist form { display: flex; gap: .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .vp fieldset.checklist label { display: flex; gap: .6rem; align-items: baseline; padding: .35rem 0; cursor: pointer; font-size: .95rem; }
+    .vp fieldset.checklist input[type="checkbox"] { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--vakproef-primary); }
+    .vp fieldset.checklist .button { padding: .25rem .75rem; font-size: .85rem; }
+
+    /* A task list left in a lesson body is a read-out: the box shows the state the author
+       wrote, and nothing on the page can tick it. Top-level items are lifted into the
+       checklist above, so this only ever matches an item the author nested inside another. */
     .vp .lesson-body input[type="checkbox"] { margin: 0 .5rem 0 0; accent-color: var(--vakproef-primary); pointer-events: none; }
     .vp .lesson-body ul:has(> li > input[type="checkbox"]) { list-style: none; padding-left: 0; }
     .vp .lesson-body > :first-child { margin-top: 0; }
