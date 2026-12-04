@@ -7,6 +7,9 @@ namespace App\Providers;
 use App\Filament\Support\CertificateRules;
 use App\Filament\Support\CourseRules;
 use App\Models\ApiToken;
+use App\Support\OnePersonOneSession;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
 
@@ -30,5 +33,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // One token table for both account kinds, on the shared connection: see ApiToken.
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
+
+        // One person, one sign-in: the same password opens every door that person holds a
+        // role on, so the second door is not a second login form.
+        Event::listen(Login::class, OnePersonOneSession::class);
     }
 }
