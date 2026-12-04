@@ -21,10 +21,8 @@
 
 import { expect, test } from '@playwright/test';
 
+import { expectMail } from './support/mail';
 import { satisfySecondFactor, signInAsAdmin } from './support/second-factor';
-
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
-
 
 const ANNAS_COURSE = '/admin/courses/00000000-0000-4000-8000-00000000c001';
 
@@ -34,36 +32,10 @@ const VISUAL_BUTTON = '[id="mountedActionSchema0.body_nl_mode-visueel"]';
 
 const CHOICE = 'een-heel-lang-wachtwoord';
 
-type MailpitMessage = { ID: string; To: { Address: string }[] };
-type MailpitBody = { Text: string; HTML: string };
+/** The one link an admin invitation carries: the set-password page, with its 64-hex token. */
+const ADMIN_INVITATION = /https?:\/\/[^\s"'<>]*\/uitnodiging-beheerder\/[0-9a-f]{64}/;
 
 const signIn = signInAsAdmin;
-
-async function newestAdminInvitation(address: string): Promise<string> {
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const response = await fetch(`${MAILPIT}/api/v1/messages?limit=50`);
-    const body = (await response.json()) as { messages?: MailpitMessage[] };
-    const message = (body.messages ?? []).find((candidate) =>
-      candidate.To.some((to) => to.Address === address),
-    );
-
-    if (message !== undefined) {
-      const detail = await fetch(`${MAILPIT}/api/v1/message/${message.ID}`);
-      const mail = (await detail.json()) as MailpitBody;
-      const match = (mail.Text || mail.HTML).match(
-        /https?:\/\/[^\s"'<>]*\/uitnodiging-beheerder\/[0-9a-f]{64}/,
-      );
-
-      if (match !== null) {
-        return match[0];
-      }
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-
-  throw new Error(`No admin invitation for ${address} arrived in Mailpit.`);
-}
 
 test('the editor carries the text between modes and keeps inline code a code span', async ({
   page,
@@ -147,11 +119,15 @@ test('a new admin chooses a password and lands in the panel, on the admin guard'
   const modal = page.locator('.fi-modal');
   const address = `nieuwe.beheerder.${Date.now()}@example.com`;
 
+  // Opened before the press: only a mail that arrives after this counts, and the wait
+  // for it is `mail.ts`'s deadline rather than a count of attempts.
+  const invitation = await expectMail(address);
+
   await modal.locator('[id$=".name"]').fill('Nieuwe Beheerder');
   await modal.locator('[id$=".email"]').fill(address);
   await modal.getByRole('button', { name: 'Verzenden' }).click();
 
-  await page.goto(await newestAdminInvitation(address));
+  await page.goto(await invitation.link(ADMIN_INVITATION));
 
   await expect(page.getByRole('heading', { name: 'Wachtwoord kiezen' })).toBeVisible();
 
