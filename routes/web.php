@@ -8,6 +8,9 @@ use App\Http\Controllers\Auth\AdminInvitationController;
 use App\Http\Controllers\Auth\RequestPasswordResetController;
 use App\Http\Controllers\Auth\RestorePasswordController;
 use App\Http\Controllers\Auth\TraineeLoginController;
+use App\Http\Controllers\Auth\TwoFactorChallengeController;
+use App\Http\Controllers\Auth\TwoFactorEnrolmentController;
+use App\Http\Controllers\Auth\TwoFactorManagementController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Learner\LearnerCourseController;
 use App\Http\Controllers\Learner\LearnerExamController;
@@ -149,6 +152,44 @@ Route::middleware('auth:admin')->group(function (): void {
 });
 
 Route::match(['get', 'post'], '/beheerder/terug-naar-beheer', [ImpersonationController::class, 'stop'])->name('admin.impersonate.stop');
+/*
+ * The second factor.
+ *
+ * One set of pages for both doors: the session already says which account is halfway and
+ * which guard it belongs to, so the panel and the learner shell share the challenge, the
+ * enrolment and the recovery codes instead of growing two of each. Nothing here is
+ * behind auth - a person in the middle of signing in is not signed in yet - and the
+ * pages that write are throttled, because a six-digit code is worth guessing.
+ *
+ * Each throttle carries its own name. Laravel's unnamed limiter buckets every throttled
+ * route of a domain under one key per client, so without a name a person who guessed a
+ * recovery code ten times would also be locked out of the page that types the ordinary
+ * one, and the browser journey would spend the login form's budget on the challenge.
+ */
+Route::prefix('twee-factor')->name('two_factor.')->group(function (): void {
+    Route::get('/', [TwoFactorChallengeController::class, 'show'])->name('show');
+    Route::post('/', [TwoFactorChallengeController::class, 'verify'])->middleware('throttle:10,1,two-factor')->name('verify');
+    Route::post('/opnieuw', [TwoFactorChallengeController::class, 'resend'])->middleware('throttle:3,15,two-factor-resend')->name('resend');
+    Route::get('/herstel', [TwoFactorChallengeController::class, 'showRecovery'])->name('recovery');
+    Route::post('/herstel', [TwoFactorChallengeController::class, 'recover'])->middleware('throttle:10,1,two-factor-recovery')->name('recovery.verify');
+
+    Route::get('/instellen', [TwoFactorEnrolmentController::class, 'choose'])->name('enrol.choose');
+    Route::post('/instellen/app', [TwoFactorEnrolmentController::class, 'startApp'])->name('enrol.app');
+    Route::get('/instellen/app', [TwoFactorEnrolmentController::class, 'showApp'])->name('enrol.app.show');
+    Route::get('/instellen/qr.svg', [TwoFactorEnrolmentController::class, 'qr'])->name('enrol.qr');
+    Route::post('/instellen/email', [TwoFactorEnrolmentController::class, 'startEmail'])->name('enrol.email');
+    Route::get('/instellen/email', [TwoFactorEnrolmentController::class, 'showEmail'])->name('enrol.email.show');
+    Route::post('/instellen/bevestigen', [TwoFactorEnrolmentController::class, 'confirm'])->middleware('throttle:10,1,two-factor-enrol')->name('enrol.confirm');
+    Route::post('/klaar', [TwoFactorEnrolmentController::class, 'finish'])->name('finish');
+
+    // Switching the method needs a session that already passed the factor, on either
+    // door: the current code is the proof that the person switching is the person.
+    Route::middleware('auth:admin,trainee')->group(function (): void {
+        Route::get('/wijzigen', [TwoFactorManagementController::class, 'show'])->name('manage');
+        Route::post('/wijzigen', [TwoFactorManagementController::class, 'verify'])->middleware('throttle:10,1,two-factor-manage')->name('manage.verify');
+    });
+});
+
 Route::post('/logout', [TraineeLoginController::class, 'destroy'])->middleware('auth:trainee')->name('logout');
 
 /*
@@ -156,7 +197,7 @@ Route::post('/logout', [TraineeLoginController::class, 'destroy'])->middleware('
  * it takes the learner id from the session: the pages cannot be asked about somebody
  * else's course, because the only account they can name is the one that is signed in.
  */
-Route::middleware('auth:trainee')->group(function (): void {
+Route::middleware(['auth:trainee', 'two-factor:trainee'])->group(function (): void {
     Route::get('/mijn-cursussen', [MyCoursesController::class, 'index'])->name('learner.courses.index');
     Route::get('/mijn-cursussen/{course}', [LearnerCourseController::class, 'show'])
         ->whereUuid('course')

@@ -21,10 +21,10 @@
 
 import { expect, test } from '@playwright/test';
 
+import { satisfySecondFactor, signInAsAdmin } from './support/second-factor';
+
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 
-const ADMIN = 'admin@markmeijerman.eu';
-const ADMIN_PASSWORD = 'admin';
 
 const ANNAS_COURSE = '/admin/courses/00000000-0000-4000-8000-00000000c001';
 
@@ -37,15 +37,7 @@ const CHOICE = 'een-heel-lang-wachtwoord';
 type MailpitMessage = { ID: string; To: { Address: string }[] };
 type MailpitBody = { Text: string; HTML: string };
 
-async function signIn(page: import('@playwright/test').Page): Promise<void> {
-  await page.goto('/admin/login');
-
-  await page.locator('input[type=email]').fill(ADMIN);
-  await page.locator('input[type=password]').fill(ADMIN_PASSWORD);
-  await page.locator('button[type=submit]').click();
-
-  await page.waitForURL(/\/admin$/);
-}
+const signIn = signInAsAdmin;
 
 async function newestAdminInvitation(address: string): Promise<string> {
   for (let attempt = 0; attempt < 30; attempt++) {
@@ -169,12 +161,14 @@ test('a new admin chooses a password and lands in the panel, on the admin guard'
   await page.getByLabel('Wachtwoord', { exact: true }).fill(CHOICE);
   await page.getByLabel('Nog een keer').fill(CHOICE);
 
-  await expect(page.getByText('Je bent direct ingelogd op het beheer.')).toBeVisible();
+  await expect(page.getByText('Je account is zo aangemaakt; daarna vul je je tweede factor in.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Wachtwoord opslaan' }).click();
 
-  // No sign-in page in between: the password saves, the session regenerates, and the
-  // panel is right there.
+  // A brand-new admin has no second factor yet, so the panel sends them to the
+  // enrolment page before it shows anything else: that is the whole of the requirement.
+  await satisfySecondFactor(page);
+
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole('button', { name: 'Gebruikersmenu' })).toBeVisible();
 });

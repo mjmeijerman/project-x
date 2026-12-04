@@ -35,4 +35,21 @@ final class TraineeUser extends Authenticatable
     {
         return (string) $this->password;
     }
+
+    /**
+     * The second factor, on the row the learner's guard reads - the same three columns
+     * and the same encrypted cast as the panel's account, so the two doors cannot
+     * disagree about how a secret is kept.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'revoked_at' => 'datetime',
+            'deleted_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+        ];
+    }
 }

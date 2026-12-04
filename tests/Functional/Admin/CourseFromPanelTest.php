@@ -175,6 +175,10 @@ it('builds a whole course in the panel and hands a trainee its certificate', fun
         'password_confirmation' => 'een-heel-lang-wachtwoord',
     ])->assertRedirect('/mijn-cursussen/'.$course->id);
 
+    // The account is signed in and its second factor is the next page it would see; the
+    // enrolment itself is proven in tests/Functional/Auth/TwoFactorTest.php.
+    $this->passSecondFactor();
+
     // 7. The learner reads the course as a list, opens lesson one, answers its quiz and
     // marks the second lesson done - each on its own page.
     $this->get('/mijn-cursussen/'.$course->id)

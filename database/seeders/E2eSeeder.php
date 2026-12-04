@@ -15,11 +15,14 @@ use Vakproef\Catalog\Domain\Event\LessonAdditionRequested;
 use Vakproef\Catalog\Domain\Event\QuestionAuthoredRequested;
 use Vakproef\Catalog\Domain\Quiz\SetOwner;
 use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Account\TwoFactorMethod;
 use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Shared\Domain\Instance\Instance;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Infrastructure\Account\DemoTwoFactor;
 use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
+use Vakproef\Trainee\Domain\Event\TraineeTwoFactorEnrolmentRequested;
 
 /**
  * The state a browser journey needs before it can be about the trainee.
@@ -122,6 +125,10 @@ final class E2eSeeder extends Seeder
         $this->invite($events, $now, 3, 'Carlijn Visser', self::THIRD_EMAIL, null);
         // The checklist journey: a course whose lessons can all be reached.
         $this->invite($events, $now, 4, 'Daan de Wit', self::CHECKLIST_EMAIL, self::CHECKLIST_COURSE_ID);
+
+        $this->enrolSecondFactor($events, $now, 1, self::EMAIL);
+        $this->enrolSecondFactor($events, $now, 2, self::OTHER_EMAIL);
+        $this->enrolSecondFactor($events, $now, 3, self::THIRD_EMAIL);
 
         $this->command?->info(sprintf(
             'Seeded an appearance with a logo, three published courses and invitations for %s, %s, %s and %s.',
@@ -350,6 +357,32 @@ final class E2eSeeder extends Seeder
             // from the fact event and never asks for one.
             $courseId === null ? null : Id::fromString(sprintf('00000000-0000-4000-8000-0000000e00%02d', $number)),
         ));
+    }
+
+    /**
+     * The three invitees already have their second factor, through the same intent event
+     * the enrolment page dispatches, with the key DemoTwoFactor derives from the address.
+     *
+     * Without it the journey would have to enrol first and then sign in, and the thing it
+     * exists to prove - that a person who is invited reaches her course - would be buried
+     * under a fixture step. The printed key is what the browser test types; a code is
+     * never printed, because a code in a log line is a code somebody else can use.
+     */
+    private function enrolSecondFactor(EventDispatcher $events, \DateTimeImmutable $now, int $number, string $email): void
+    {
+        $key = DemoTwoFactor::keyFor($email);
+
+        $events->dispatch(new TraineeTwoFactorEnrolmentRequested(
+            Id::generate(),
+            $now,
+            sprintf('00000000-0000-4000-8000-0000000b00%02d', $number),
+            TwoFactorMethod::App,
+            $key,
+            $now,
+            DemoTwoFactor::recoveryCodeHashes(),
+        ));
+
+        $this->command?->line(sprintf('Second factor for %s: key %s, %s', $email, $key, DemoTwoFactor::uri($email)));
     }
 
     private static function course(string $id): Id

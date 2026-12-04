@@ -27,7 +27,7 @@ return [
         'password' => 'Wachtwoord',
         'confirmation' => 'Nog een keer',
         'submit' => 'Account aanmaken',
-        'signed_in' => 'Je bent direct ingelogd en gaat meteen naar je cursus.',
+        'signed_in' => 'Je account is zo aangemaakt; daarna vul je je tweede factor in.',
         'resend' => 'Stuur mij een nieuwe link',
         'email' => 'Je e-mailadres',
         'problem' => [

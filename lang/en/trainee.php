@@ -25,7 +25,7 @@ return [
         'password' => 'Password',
         'confirmation' => 'Once more',
         'submit' => 'Create account',
-        'signed_in' => 'You are signed in right away and go straight to your course.',
+        'signed_in' => 'Your account is created next; after that you enter your second factor.',
         'resend' => 'Send me a new link',
         'email' => 'Your email address',
         'problem' => [

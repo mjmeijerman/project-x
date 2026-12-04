@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AssignCorrelationId;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\RequireTwoFactor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -38,6 +39,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // The visitor's own language and light/dark choice, on the public shell only:
         // the panel keeps its own locale and its own mode (Filament stores both).
         $middleware->web(append: [VisitorPreferences::class]);
+
+        // The second factor, in front of both doors: the panel appends it to its own
+        // list, the learner group names it with its guard.
+        $middleware->alias(['two-factor' => RequireTwoFactor::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

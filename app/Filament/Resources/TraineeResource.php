@@ -23,6 +23,7 @@ use Vakproef\Shared\Domain\Account\AccountRemoval;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Trainee\Domain\Event\InvitationResendRequested;
 use Vakproef\Trainee\Domain\Event\TraineeRemovalRequested;
+use Vakproef\Trainee\Domain\Event\TraineeTwoFactorClearRequested;
 use Vakproef\Trainee\Infrastructure\Persistence\TraineeRecord;
 
 /**
@@ -66,12 +67,39 @@ final class TraineeResource extends Resource
                 TextColumn::make('name')->label(__('trainee.shell.greeting'))->searchable(),
                 TextColumn::make('email')->label(__('trainee.login.email'))->searchable(),
                 TextColumn::make('status')->label('Status')->badge(),
+                TextColumn::make('two_factor_method')
+                    ->label(__('two_factor.panel.section'))
+                    ->badge()
+                    ->formatStateUsing(fn (mixed $state): string => match ($state) {
+                        'app' => __('two_factor.panel.method_app'),
+                        'email' => __('two_factor.panel.method_email'),
+                        default => __('two_factor.panel.not_enrolled'),
+                    }),
                 TextColumn::make('course_id')->label(__('trainee.certificates.course'))->searchable()->placeholder('-'),
                 TextColumn::make('invited_at')->label(__('trainee.invitation.title'))->dateTime(),
                 TextColumn::make('activated_at')->label(__('trainee.invitation.chosen'))->dateTime()->placeholder('-'),
             ])
             ->recordActions([
                 ViewAction::make(),
+                // A learner who lost their phone calls the school; this is what the desk
+                // presses. Their factor is cleared and the next sign-in enrols again.
+                Action::make('clearTwoFactor')
+                    ->label(__('two_factor.panel.clear'))
+                    ->icon('heroicon-o-shield-exclamation')
+                    ->color('warning')
+                    ->visible(fn (TraineeRecord $record): bool => $record->two_factor_method !== null)
+                    ->requiresConfirmation()
+                    ->modalHeading(__('two_factor.panel.clear'))
+                    ->modalDescription(__('two_factor.panel.clear_help'))
+                    ->modalSubmitActionLabel(__('two_factor.panel.clear'))
+                    ->action(fn (TraineeRecord $record) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new TraineeTwoFactorClearRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        (string) $record->getKey(),
+                        (string) auth('admin')->id(),
+                        'admin_cleared',
+                    ))))
+                    ->successNotificationTitle(__('two_factor.panel.clear_success')),
                 Action::make('resend')
                     ->label(__('trainee.invitation.resend'))
                     ->requiresConfirmation()

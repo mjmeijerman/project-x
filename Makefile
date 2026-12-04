@@ -232,20 +232,38 @@ pest: ## Run every Pest suite in parallel in the current stack (STACK=dev|test)
 # every hop the browser looks at - the reserved seat after an invitation, the certificate
 # after a pass - is published inside the request that causes it, so the journey does not
 # wait for a scheduler tick.
+#
+# One spec file per invocation, each from its own seeded instance. Two specs in one run
+# share a schema, a mail catcher and a throttle bucket per client, so the second one meets
+# what the first left: a spent thirty-second code, a mail that belongs to a database that
+# has been reseeded since, ten POSTs inside one minute. Those are the harness's artefacts,
+# not the application's behaviour - a person arrives at an instance nobody has just used.
+# Reseeding between spec files costs a few seconds and buys a failure that means something.
+E2E_SPECS := $(sort $(notdir $(wildcard tests/e2e/*.spec.ts)))
+
+# One line, because a recipe line is one shell: the loop below has to see every command
+# of the reseed before it starts the spec.
+E2E_RESEED := $(TEST_DC) php artisan migrate:fresh --force >/dev/null \
+	&& $(TEST_DC) php artisan vakproef:dev-admin >/dev/null \
+	&& $(TEST_DC) php artisan db:seed --class=E2eSeeder --force >/dev/null \
+	&& $(TEST_DC) php artisan catalog:outbox:relay --limit=1000 >/dev/null \
+	&& $(TEST_DC) php artisan trainee:outbox:relay --limit=1000 >/dev/null \
+	&& $(TEST_DC) php artisan outbox:relay --limit=1000 >/dev/null \
+	&& $(TEST_DC) php artisan certification:outbox:relay --limit=1000 >/dev/null \
+	&& $(TEST_DC) php artisan vakproef:outbox:relay --limit=1000 >/dev/null
+
 e2e: ## Run the browser journey in the test stack (Playwright, no host browser needed)
 	@$(MAKE) --no-print-directory test-up
 	@$(TEST_COMPOSE) --profile e2e up -d --no-build --wait --wait-timeout 120 mailpit
-	@$(TEST_DC) php artisan migrate:fresh --force
-	@$(TEST_DC) php artisan vakproef:dev-admin
-	@$(TEST_DC) php artisan db:seed --class=E2eSeeder --force
-	@$(TEST_DC) php artisan catalog:outbox:relay --limit=1000
-	@$(TEST_DC) php artisan trainee:outbox:relay --limit=1000
-	@$(TEST_DC) php artisan outbox:relay --limit=1000
-	@$(TEST_DC) php artisan certification:outbox:relay --limit=1000
-	@$(TEST_DC) php artisan vakproef:outbox:relay --limit=1000
 	@$(TEST_COMPOSE) --profile e2e up -d --no-build --force-recreate nginx
 	@$(TEST_COMPOSE) --profile scheduler up -d --no-build --force-recreate scheduler
-	$(TEST_COMPOSE) --profile e2e run --rm e2e; status=$$?; $(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; $(TEST_COMPOSE) --profile scheduler stop scheduler >/dev/null 2>&1 || true; exit $$status
+	@status=0; for spec in $(E2E_SPECS); do \
+		echo "e2e: $$spec"; \
+		{ $(E2E_RESEED) && $(TEST_COMPOSE) --profile e2e run --rm -e E2E_SPEC=$$spec e2e; } || { status=$$?; break; }; \
+	done; \
+	$(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; \
+	$(TEST_COMPOSE) --profile scheduler stop scheduler >/dev/null 2>&1 || true; \
+	exit $$status
 
 demo: ## Seed the demo Laravel course, its lesson quizzes and its final exam (STACK=dev|test)
 	$(DC) php artisan db:seed --class=DemoCourseSeeder --force

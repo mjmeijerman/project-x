@@ -80,4 +80,6 @@ return [
     'last_admin_refused' => 'This is the last active admin; the instance would have no way in afterwards. Invite a second admin first.',
     'removal_confirmation_mismatch' => 'The email address you typed does not match this account.',
     'trainee_has_active_enrolment' => 'This trainee still holds a seat in :course; withdraw that enrollment first.',
+    'two_factor_not_enrolled' => 'You have not set up your second factor yet.',
+    'cannot_clear_own_two_factor' => 'You cannot clear your own second factor; ask another admin.',
 ];

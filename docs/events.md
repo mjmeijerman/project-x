@@ -187,6 +187,42 @@ token is not in any event either — the page that follows the link verifies it,
 it, and dispatches the intent for the account it names, so a replayed outbox row cannot
 change a password twice.
 
+## The second factor
+
+A second factor is per account and per instance: an admin's own code stands between a
+stolen password and the panel, and a trainee's stands between one and their certificates.
+Both audiences answer the same three intents and record the same three facts, so the
+rows below are one shape written twice - `admin.*` for the panel, `trainee.*` for the
+shell.
+
+The secret and the recovery codes never travel in an event. The intent carries what the
+command writes: for `app` that is the provisioning secret, which the row then holds
+encrypted; for `email` it is null, because there is no long-lived secret to keep. The
+recovery codes travel as the **sha256 hashes**, ten of them, and the plaintext exists
+in one response and nowhere else - not in a log, not in the outbox, not in a mail. A
+code spent at sign-in is spent in the transaction that reads it, so a re-delivered fact
+event cannot spend it twice.
+
+| Event | Producer | Consumers | Payload fields | Version |
+|---|---|---|---|---|
+| `admin.two_factor_enrolment_requested` | The enrolment pages (first sign-in), the seeder and `vakproef:dev-admin` | `Shared/Application/Listener/EnrolAdminTwoFactorOnAdminTwoFactorEnrolmentRequested` | `admin_id`, `method` (`app` or `email`), `secret` (nullable), `confirmed_at`, `recovery_code_hashes[]`, `occurred_at` | 1 |
+| `admin.two_factor_method_change_requested` | The enrolment pages, when the account already had a factor | `Shared/Application/Listener/ChangeAdminTwoFactorMethodOnAdminTwoFactorMethodChangeRequested` | `admin_id`, `method`, `secret`, `confirmed_at`, `recovery_code_hashes[]`, `occurred_at` | 1 |
+| `admin.two_factor_clear_requested` | The panel's "Tweede factor wissen" action, and a sign-in that spent a recovery code | `Shared/Application/Listener/ClearAdminTwoFactorOnAdminTwoFactorClearRequested` | `admin_id`, `actor_id`, `reason` (`admin_cleared` or `recovery_code_used`), `occurred_at` | 1 |
+| `admin.two_factor_enrolled` | `Shared/Application/Command/EnrolAdminTwoFactorHandler` | none yet - the gate reads the row | `admin_id`, `method`, `confirmed_at`, `occurred_at` | 1 |
+| `admin.two_factor_method_changed` | `Shared/Application/Command/ChangeAdminTwoFactorMethodHandler` | none yet | `admin_id`, `method`, `confirmed_at`, `occurred_at` | 1 |
+| `admin.two_factor_cleared` | `Shared/Application/Command/ClearAdminTwoFactorHandler` | none yet | `admin_id`, `actor_id`, `reason`, `occurred_at` | 1 |
+| `trainee.two_factor_enrolment_requested` | The enrolment pages (first sign-in) and the e2e seeder | `Trainee/Application/Listener/EnrolTraineeTwoFactorOnTraineeTwoFactorEnrolmentRequested` | `trainee_id`, `method`, `secret` (nullable), `confirmed_at`, `recovery_code_hashes[]`, `occurred_at` | 1 |
+| `trainee.two_factor_method_change_requested` | The enrolment pages, when the account already had a factor | `Trainee/Application/Listener/ChangeTraineeTwoFactorMethodOnTraineeTwoFactorMethodChangeRequested` | `trainee_id`, `method`, `secret`, `confirmed_at`, `recovery_code_hashes[]`, `occurred_at` | 1 |
+| `trainee.two_factor_clear_requested` | The panel's "Tweede factor wissen" action, and a sign-in that spent a recovery code | `Trainee/Application/Listener/ClearTraineeTwoFactorOnTraineeTwoFactorClearRequested` | `trainee_id`, `actor_id`, `reason`, `occurred_at` | 1 |
+| `trainee.two_factor_enrolled` | `Trainee/Application/Command/EnrolTraineeTwoFactorHandler` | none yet | `trainee_id`, `method`, `confirmed_at`, `occurred_at` | 1 |
+| `trainee.two_factor_method_changed` | `Trainee/Application/Command/ChangeTraineeTwoFactorMethodHandler` | none yet | `trainee_id`, `method`, `confirmed_at`, `occurred_at` | 1 |
+| `trainee.two_factor_cleared` | `Trainee/Application/Command/ClearTraineeTwoFactorHandler` | none yet | `trainee_id`, `actor_id`, `reason`, `occurred_at` | 1 |
+
+An admin may not clear their own factor: the last path into an instance is an admin who
+can still get in, and the panel refuses that one case with `cannot_clear_own_two_factor`.
+A trainee clearing their own is the ordinary case, not the exception - spending the last
+recovery code clears the factor so the next sign-in is an enrolment.
+
 ## Removing an account
 
 Two verbs, and each has one fact: revoking keeps the row and every record that names it,

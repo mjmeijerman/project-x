@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Support\TwoFactorGate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Vakproef\Shared\Domain\Account\Audience;
+use Vakproef\Shared\Domain\Account\TwoFactorAccounts;
 
 /**
  * Signing in as a trainee.
@@ -29,7 +32,10 @@ final readonly class TraineeLoginController
 
     private const DECAY_SECONDS = 60;
 
-    public function __construct(private Redirector $redirects) {}
+    public function __construct(
+        private Redirector $redirects,
+        private TwoFactorAccounts $factors,
+    ) {}
 
     public function show(): View
     {
@@ -49,7 +55,13 @@ final readonly class TraineeLoginController
             ]);
         }
 
-        if (! Auth::guard('trainee')->attempt($input, false)) {
+        // The password is checked without opening a session: attempt() would sign in,
+        // and a signed-in session is what the second factor stands in front of.
+        // once() answers the same question and remembers the account for this request
+        // only, so nothing is written to the session before the code is in.
+        $guard = Auth::guard('trainee');
+
+        if (! $guard->once($input)) {
             RateLimiter::hit($key, self::DECAY_SECONDS);
 
             throw ValidationException::withMessages(['email' => __('trainee.login.failed')]);
@@ -61,7 +73,23 @@ final readonly class TraineeLoginController
         // replayed after it.
         $request->session()->regenerate();
 
-        return $this->redirects->intended(route('learner.courses.index'));
+        $accountId = (string) $guard->id();
+
+        // once() remembered the account for this request so the id could be read; the
+        // guard lets go of it again, because from here on the only thing that may open a
+        // session is the code on the next page.
+        $guard->forgetUser();
+        TwoFactorGate::remember($request, Audience::Trainee, $accountId);
+
+        // No factor yet: the first sign-in is the enrolment, and the page says so before
+        // it asks for anything.
+        if ($this->factors->state(Audience::Trainee, $accountId) === null) {
+            return $this->redirects->route('two_factor.enrol.choose');
+        }
+
+        // The page they were reaching for stays in the session (url.intended) and the
+        // challenge hands it back; the redirect itself goes to the factor, never past it.
+        return $this->redirects->route('two_factor.show');
     }
 
     public function destroy(Request $request): RedirectResponse

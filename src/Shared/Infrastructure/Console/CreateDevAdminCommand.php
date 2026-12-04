@@ -6,6 +6,11 @@ namespace Vakproef\Shared\Infrastructure\Console;
 
 use App\Models\AdminUser;
 use Illuminate\Console\Command;
+use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Account\TwoFactorMethod;
+use Vakproef\Shared\Domain\Event\AdminTwoFactorEnrolmentRequested;
+use Vakproef\Shared\Domain\Id;
+use Vakproef\Shared\Infrastructure\Account\DemoTwoFactor;
 
 /**
  * The demo admin of a local stack, so a fresh clone can open /admin without a
@@ -52,6 +57,26 @@ final class CreateDevAdminCommand extends Command
         $this->info($admin->wasRecentlyCreated
             ? sprintf('Demo admin %s created.', self::EMAIL)
             : sprintf('Demo admin %s already exists, left untouched.', self::EMAIL));
+
+        // The demo account has to be able to sign in on a stack where the second factor
+        // is mandatory, so it gets the fixed key - through the same intent event the
+        // enrolment page dispatches, because a console command is not allowed to write
+        // a factor by hand.
+        if ($admin->two_factor_method === null) {
+            app(EventDispatcher::class)->dispatch(new AdminTwoFactorEnrolmentRequested(
+                Id::generate(),
+                new \DateTimeImmutable('now'),
+                (string) $admin->getKey(),
+                TwoFactorMethod::App,
+                DemoTwoFactor::keyFor(self::EMAIL),
+                new \DateTimeImmutable('now'),
+                DemoTwoFactor::recoveryCodeHashes(),
+            ));
+        }
+
+        $this->line(sprintf('Second factor: app (TOTP), key %s', DemoTwoFactor::keyFor(self::EMAIL)));
+        $this->line(sprintf('otpauth URI: %s', DemoTwoFactor::uri(self::EMAIL)));
+        $this->line('Recovery codes: '.implode(' ', DemoTwoFactor::recoveryCodes()));
 
         return self::SUCCESS;
     }

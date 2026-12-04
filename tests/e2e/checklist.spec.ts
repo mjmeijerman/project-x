@@ -17,13 +17,13 @@
 
 import { expect, test } from '@playwright/test';
 
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
+import { demoKeyFor, satisfySecondFactor } from './support/second-factor';
 
-const ADMIN = 'admin@markmeijerman.eu';
-const ADMIN_PASSWORD = 'admin';
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 
 const DAAN = 'daan@example.com';
 const CHECKLIST_COURSE = '/mijn-cursussen/00000000-0000-4000-8000-00000000c003';
+const CHECKLIST_COURSE_TITLE = 'Veiligheid op de werkvloer';
 const CHECKLIST_COURSE_ID = '00000000-0000-4000-8000-00000000c003';
 
 const LESSON = 'Opdrachten voor de dienst';
@@ -70,15 +70,29 @@ async function acceptInvitation(page: import('@playwright/test').Page, address: 
   await page.getByLabel('Nog een keer').fill(CHOICE);
   await page.getByRole('button', { name: 'Account aanmaken' }).click();
 
+  // A fresh account has no second factor yet, so the invitation lands on the choice page
+  // before the course: this spec enrols it with an app, like a person would.
+  await satisfySecondFactor(page);
+
+  // A trainee who has just enrolled lands on their course overview, not on the course the
+  // invitation was for: the factor came between the invitation and the course. Open it the
+  // way a person does, by its title.
+  await expect(page).toHaveURL(/\/mijn-cursussen$/);
+
+  await page.getByRole('link', { name: CHECKLIST_COURSE_TITLE }).click();
+
   await expect(page).toHaveURL(new RegExp(`${CHECKLIST_COURSE}$`));
 }
 
 async function signInToPanel(page: import('@playwright/test').Page): Promise<void> {
   await page.goto('/admin/login');
-  await page.locator('input[type=email]').fill(ADMIN);
-  await page.locator('input[type=password]').fill(ADMIN_PASSWORD);
+  await page.locator('input[type=email]').fill('admin@markmeijerman.eu');
+  await page.locator('input[type=password]').fill('admin');
   await page.locator('button[type=submit]').click();
-  await page.waitForURL(/\/admin$/);
+
+  await satisfySecondFactor(page, demoKeyFor('admin@markmeijerman.eu'));
+
+  await page.waitForURL(/\/admin/);
 }
 
 /** The form of one task: one item, one submit, and the box the label belongs to. */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vakproef\Shared\Infrastructure;
 
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Translation\Translator;
@@ -14,10 +15,19 @@ use InvalidArgumentException;
 use Vakproef\Shared\Application\Account\AccountPasswordHasher;
 use Vakproef\Shared\Application\Account\AdminInvitationMailer;
 use Vakproef\Shared\Application\Account\PasswordResetMailer;
+use Vakproef\Shared\Application\Account\TwoFactorChallenge;
+use Vakproef\Shared\Application\Account\TwoFactorCodeMailer;
+use Vakproef\Shared\Application\Account\TwoFactorEnrolment;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
 use Vakproef\Shared\Application\ChainGuard;
 use Vakproef\Shared\Application\Command\ApplyAppearance;
 use Vakproef\Shared\Application\Command\ApplyAppearanceHandler;
+use Vakproef\Shared\Application\Command\ChangeAdminTwoFactorMethod;
+use Vakproef\Shared\Application\Command\ChangeAdminTwoFactorMethodHandler;
+use Vakproef\Shared\Application\Command\ClearAdminTwoFactor;
+use Vakproef\Shared\Application\Command\ClearAdminTwoFactorHandler;
+use Vakproef\Shared\Application\Command\EnrolAdminTwoFactor;
+use Vakproef\Shared\Application\Command\EnrolAdminTwoFactorHandler;
 use Vakproef\Shared\Application\Command\InviteAdmin;
 use Vakproef\Shared\Application\Command\InviteAdminHandler;
 use Vakproef\Shared\Application\Command\RecordImpersonation;
@@ -34,6 +44,9 @@ use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Application\Exception\DomainErrorPresenter;
 use Vakproef\Shared\Application\Feature\EnabledFeatures;
 use Vakproef\Shared\Application\Listener\ApplyAppearanceOnAppearanceChangeRequested;
+use Vakproef\Shared\Application\Listener\ChangeAdminTwoFactorMethodOnAdminTwoFactorMethodChangeRequested;
+use Vakproef\Shared\Application\Listener\ClearAdminTwoFactorOnAdminTwoFactorClearRequested;
+use Vakproef\Shared\Application\Listener\EnrolAdminTwoFactorOnAdminTwoFactorEnrolmentRequested;
 use Vakproef\Shared\Application\Listener\InviteAdminOnAdminInvitationRequested;
 use Vakproef\Shared\Application\Listener\RecordImpersonationOnAdminImpersonationRequested;
 use Vakproef\Shared\Application\Listener\RemoveAdminAccountOnAdminRemovalRequested;
@@ -48,21 +61,35 @@ use Vakproef\Shared\Application\Translation\TranslationOverrides;
 use Vakproef\Shared\Application\Translation\TranslationResolver;
 use Vakproef\Shared\Domain\Account\AccountTokens;
 use Vakproef\Shared\Domain\Account\AdminAccounts;
+use Vakproef\Shared\Domain\Account\EmailCodes;
+use Vakproef\Shared\Domain\Account\PendingEnrolment;
+use Vakproef\Shared\Domain\Account\PendingTwoFactor;
 use Vakproef\Shared\Domain\Account\SessionTerminator;
+use Vakproef\Shared\Domain\Account\TotpStepGuard;
+use Vakproef\Shared\Domain\Account\TotpVerifier;
+use Vakproef\Shared\Domain\Account\TwoFactorAccounts;
 use Vakproef\Shared\Domain\Appearance\AppearanceRepository;
 use Vakproef\Shared\Domain\Clock;
 use Vakproef\Shared\Domain\Event\AdminImpersonationRequested;
 use Vakproef\Shared\Domain\Event\AdminInvitationRequested;
 use Vakproef\Shared\Domain\Event\AdminPasswordSetRequested;
 use Vakproef\Shared\Domain\Event\AdminRemovalRequested;
+use Vakproef\Shared\Domain\Event\AdminTwoFactorClearRequested;
+use Vakproef\Shared\Domain\Event\AdminTwoFactorEnrolmentRequested;
+use Vakproef\Shared\Domain\Event\AdminTwoFactorMethodChangeRequested;
 use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
 use Vakproef\Shared\Domain\Event\FeatureToggleRequested;
 use Vakproef\Shared\Domain\Feature\FeatureRepository;
 use Vakproef\Shared\Domain\Instance\Instance;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
 use Vakproef\Shared\Infrastructure\Account\ActiveAccountProvider;
+use Vakproef\Shared\Infrastructure\Account\CacheEmailCodes;
+use Vakproef\Shared\Infrastructure\Account\CachePendingEnrolment;
+use Vakproef\Shared\Infrastructure\Account\CachePendingTwoFactor;
+use Vakproef\Shared\Infrastructure\Account\CacheTotpStepGuard;
 use Vakproef\Shared\Infrastructure\Account\EloquentAccountTokens;
 use Vakproef\Shared\Infrastructure\Account\EloquentAdminAccounts;
+use Vakproef\Shared\Infrastructure\Account\EloquentTwoFactorAccounts;
 use Vakproef\Shared\Infrastructure\Account\LaravelAccountPasswordHasher;
 use Vakproef\Shared\Infrastructure\Appearance\Console\RelaySharedOutboxCommand;
 use Vakproef\Shared\Infrastructure\Appearance\EloquentAppearanceRepository;
@@ -74,6 +101,7 @@ use Vakproef\Shared\Infrastructure\Console\SyncTranslationsCommand;
 use Vakproef\Shared\Infrastructure\Feature\EloquentFeatureRepository;
 use Vakproef\Shared\Infrastructure\Mail\LaravelAdminInvitationMailer;
 use Vakproef\Shared\Infrastructure\Mail\LaravelPasswordResetMailer;
+use Vakproef\Shared\Infrastructure\Mail\LaravelTwoFactorCodeMailer;
 use Vakproef\Shared\Infrastructure\Session\LaravelSessionTerminator;
 use Vakproef\Shared\Infrastructure\Theme\LogoRenditions;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
@@ -159,6 +187,30 @@ final class SharedServiceProvider extends ServiceProvider
         // sessions live in the framework's store, so the domain asks this port.
         $this->app->bind(SessionTerminator::class, LaravelSessionTerminator::class);
 
+        // Second factors: one secret column per account row, the codes that travel by
+        // mail, the half-finished sign-in and the half-finished enrolment. All of it
+        // behind ports, because the domain is not allowed to know what a cache is.
+        $this->app->bind(TwoFactorAccounts::class, EloquentTwoFactorAccounts::class);
+        $this->app->bind(EmailCodes::class, fn (): EmailCodes => new CacheEmailCodes($this->twoFactorCache()));
+        $this->app->bind(PendingTwoFactor::class, fn (): PendingTwoFactor => new CachePendingTwoFactor($this->twoFactorCache()));
+        $this->app->bind(PendingEnrolment::class, fn (): PendingEnrolment => new CachePendingEnrolment($this->twoFactorCache()));
+        $this->app->bind(TotpStepGuard::class, fn (): TotpStepGuard => new CacheTotpStepGuard($this->twoFactorCache()));
+        $this->app->bind(TotpVerifier::class);
+        $this->app->bind(TwoFactorCodeMailer::class, LaravelTwoFactorCodeMailer::class);
+
+        // The three admin writes own a transaction and an outbox on the shared
+        // connection, exactly like the account writes above.
+        $this->app->when(EnrolAdminTwoFactorHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(EnrolAdminTwoFactorHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+        $this->app->when(ChangeAdminTwoFactorMethodHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(ChangeAdminTwoFactorMethodHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+        $this->app->when(ClearAdminTwoFactorHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(ClearAdminTwoFactorHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+
+        // The two application services are the sign-in path: same ports, one logger.
+        $this->app->bind(TwoFactorChallenge::class);
+        $this->app->bind(TwoFactorEnrolment::class);
+
         $this->app->bind(ShippedTranslations::class, fn (): LangFileTranslations => new LangFileTranslations(new KeyFlattener, lang_path()));
         $this->app->bind(TranslationOverrides::class, DatabaseTranslationOverrides::class);
         $this->app->singleton(TranslationResolver::class);
@@ -198,6 +250,9 @@ final class SharedServiceProvider extends ServiceProvider
             $registry->register(SetAdminPassword::class, SetAdminPasswordHandler::class);
             $registry->register(RecordImpersonation::class, RecordImpersonationHandler::class);
             $registry->register(RemoveAdminAccount::class, RemoveAdminAccountHandler::class);
+            $registry->register(EnrolAdminTwoFactor::class, EnrolAdminTwoFactorHandler::class);
+            $registry->register(ChangeAdminTwoFactorMethod::class, ChangeAdminTwoFactorMethodHandler::class);
+            $registry->register(ClearAdminTwoFactor::class, ClearAdminTwoFactorHandler::class);
         });
 
         // Both guards resolve their account through this provider, which hides every row
@@ -214,6 +269,9 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->make(Dispatcher::class)->listen(AdminPasswordSetRequested::class, SetAdminPasswordOnAdminPasswordSetRequested::class);
         $this->app->make(Dispatcher::class)->listen(AdminImpersonationRequested::class, RecordImpersonationOnAdminImpersonationRequested::class);
         $this->app->make(Dispatcher::class)->listen(AdminRemovalRequested::class, RemoveAdminAccountOnAdminRemovalRequested::class);
+        $this->app->make(Dispatcher::class)->listen(AdminTwoFactorEnrolmentRequested::class, EnrolAdminTwoFactorOnAdminTwoFactorEnrolmentRequested::class);
+        $this->app->make(Dispatcher::class)->listen(AdminTwoFactorMethodChangeRequested::class, ChangeAdminTwoFactorMethodOnAdminTwoFactorMethodChangeRequested::class);
+        $this->app->make(Dispatcher::class)->listen(AdminTwoFactorClearRequested::class, ClearAdminTwoFactorOnAdminTwoFactorClearRequested::class);
 
         // Saving or clearing an override bumps one version counter, which is the
         // whole cache bust: the next request reads the new values (ADR-0005).
@@ -227,5 +285,22 @@ final class SharedServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([CreateAdminCommand::class, CreateDevAdminCommand::class, SyncTranslationsCommand::class, RelaySharedOutboxCommand::class]);
         }
+    }
+
+    /**
+     * The store the second factor's between-request state lives in. Null in the config
+     * means "wherever the application already caches", which is one Redis in production;
+     * the test stack names the database store so the state outlives a request while the
+     * default store stays per request, as the browser journey's other specs expect.
+     */
+    private function twoFactorCache(): CacheRepository
+    {
+        $store = config('two_factor.cache_store');
+
+        if (is_string($store) && $store !== '') {
+            return $this->app->make(CacheFactory::class)->store($store);
+        }
+
+        return $this->app->make(CacheRepository::class);
     }
 }
