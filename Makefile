@@ -30,9 +30,6 @@ TEST_DC := $(TEST_COMPOSE) exec -T app
 # For the targets that need a service *started* (the mail catcher), not a command in a
 # running container: `make mail STACK=test` reads the catcher the gate just filled.
 STACK_COMPOSE := $(if $(filter test,$(STACK)),$(TEST_COMPOSE),$(COMPOSE))
-# The coverage run needs xdebug in coverage mode; docker/compose.test.yml sets it
-# to "off" for the plain suite runs, so this target overrides it for its own command.
-TEST_DC_COVERAGE := $(TEST_COMPOSE) exec -T -e XDEBUG_MODE=coverage app
 IMAGE := vakproef/app
 
 # Where the docker layer cache lives. Outside every checkout on purpose: a cache
@@ -54,7 +51,40 @@ APP_PORT ?= 8080
 STACK ?= dev
 ifeq ($(STACK),test)
 DC := $(TEST_DC)
+GATE_COMPOSE := $(TEST_COMPOSE)
+STACK_UP := test-up
+else
+GATE_COMPOSE := $(COMPOSE)
+STACK_UP := up
 endif
+
+# Everything that can reach a database is started with this. phpunit.xml forces the
+# suite settings but no longer names a database: the name comes from here, so a
+# parallel worker, CI and a laptop all get their schema from one place instead of a
+# constant in an XML file. tests/Integration/Database/TestEnvironmentTest.php pins it.
+TEST_DATABASE ?= vakproef_testing
+TEST_TEMPLATE_DATABASE ?= $(TEST_DATABASE)_template
+TEST_PROCESSES ?= 8
+DB_ENV := -e DB_DATABASE=$(TEST_DATABASE) \
+	-e SHARED_DB_DATABASE=$(TEST_DATABASE) \
+	-e CATALOG_DB_DATABASE=$(TEST_DATABASE) \
+	-e ENROLLMENT_DB_DATABASE=$(TEST_DATABASE) \
+	-e CERTIFICATION_DB_DATABASE=$(TEST_DATABASE) \
+	-e TRAINEE_DB_DATABASE=$(TEST_DATABASE)
+GATE := $(GATE_COMPOSE) exec -T $(DB_ENV) app
+
+# Where `make ci-fast` writes one log per step, and where the gate stops being a
+# sequence: lint, static analysis, the assets and the suites do not depend on each
+# other once the stack is up, so they run at the same time and the slowest one is
+# the cost instead of the sum.
+CI_LOG_DIR ?= /tmp/vakproef-gate
+export CI_LOG_DIR
+
+# The lock files are the cache keys of everything that installs: a dependency set is
+# rebuilt when, and only when, the file that describes it changed. A cached result
+# that can be stale is worse than no cache.
+COMPOSER_KEY := $(shell sha256sum composer.lock 2>/dev/null | cut -c1-32)
+NPM_KEY := $(shell sha256sum package-lock.json 2>/dev/null | cut -c1-32)
 
 # CI exports BUILDX_BUILDER (the builder docker/setup-buildx-action created) and passes
 # BUILD= to `make up` after it built the dev image itself. Both are empty on a laptop:
@@ -62,7 +92,7 @@ endif
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-down test-logs pest e2e mail demo coverage lint stan arch assets install image dev-image smoke ci doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap
+.PHONY: help env up down build restart sh logs ps test test-up test-install test-down nuke-test test-reset test-db test-logs pest e2e mail demo coverage lint stan arch assets install image dev-image smoke ci ci-fast ci-full ci-quality ci-tests ci-browser doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap
 
 help: ## Show this overview
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -107,39 +137,92 @@ install: ## Install Composer and Node dependencies inside the container
 # volumes belong to that project too, so `make test` cannot touch the vendor/,
 # storage/ or database of the stack the browser is talking to. The costs are
 # honest: a cold test stack installs both dependency sets once (Composer and npm,
-# ~1 min), and the stack is thrown away afterwards so nothing is left behind.
+# ~1 min), and after that nothing is re-installed until a lock file changes.
 #
 # Both sets, because every gate step that needs a dependency runs here: the suites
 # need vendor/, the asset build needs node_modules/. Installing them in the dev
 # stack only was the bug that made `make ci` fail with `vite: not found`.
+#
+# One stack, one install. `make ci` and `make e2e` both need the test stack, and a
+# second `up -d --wait` against a stack that is already healthy is a one-second no-op
+# while the install next to it was a minute; both are guarded here, so a step that
+# reuses the stack never pays for it again.
 #
 # The image is built only when it is missing. `docker compose build` would bypass
 # the buildx builder CI created, so a forced build here would be cold on every run
 # (the PR #2 lesson: a compose build step with 0 CACHED lines); CI loads
 # vakproef/app:dev before this runs, and on a laptop `make ci` builds it with
 # `make dev-image`.
-test-up: ## Start the test stack and install its dependencies
+test-up: ## Start the test stack, and install only what a lock file changed
 	@docker image inspect $(IMAGE):dev >/dev/null 2>&1 || $(TEST_COMPOSE) build app
-	$(TEST_COMPOSE) up -d --no-build --wait --wait-timeout 300
-	$(TEST_DC) composer install --no-interaction --prefer-dist --no-progress
-	$(TEST_DC) npm ci --no-audit --no-fund
+	@if [ -n "$$($(TEST_COMPOSE) ps --status running --quiet app 2>/dev/null)" ]; then \
+		echo "test-up: the test stack is already running"; \
+	else \
+		$(TEST_COMPOSE) up -d --no-build --wait --wait-timeout 300; \
+	fi
+	@$(MAKE) --no-print-directory test-install
 
-test-down: ## Remove the test stack, its database and its volumes
+# The keys live in the storage volume, which survives `make test-down`: a run whose
+# composer.lock and package-lock.json have not changed installs nothing at all.
+test-install: ## Install Composer and Node dependencies in the test stack, keyed on the lock files
+	@key=$$($(TEST_COMPOSE) exec -T app cat storage/.gate/composer.key 2>/dev/null || true); \
+	if [ "$$key" = "$(COMPOSER_KEY)" ]; then \
+		echo "test-install: vendor/ matches composer.lock ($(COMPOSER_KEY))"; \
+	else \
+		echo "test-install: composer install"; \
+		$(TEST_DC) sh -c 'mkdir -p storage/.gate && echo $(COMPOSER_KEY) > storage/.gate/composer.key'; \
+		$(TEST_DC) composer install --no-interaction --prefer-dist --no-progress; \
+		$(TEST_DC) sh -c 'echo $(COMPOSER_KEY) > storage/.gate/composer.key'; \
+	fi
+	@key=$$($(TEST_COMPOSE) exec -T app cat storage/.gate/npm.key 2>/dev/null || true); \
+	if [ "$$key" = "$(NPM_KEY)" ]; then \
+		echo "test-install: node_modules/ matches package-lock.json ($(NPM_KEY))"; \
+	else \
+		echo "test-install: npm ci"; \
+		$(TEST_DC) sh -c 'mkdir -p storage/.gate && echo $(NPM_KEY) > storage/.gate/npm.key'; \
+		$(TEST_DC) npm ci --no-audit --no-fund; \
+		$(TEST_DC) sh -c 'echo $(NPM_KEY) > storage/.gate/npm.key'; \
+	fi
+
+# Stopping is not deleting. The vendor, node_modules, phpstan and public/build
+# volumes are the result of minutes of work and they do not go stale: a test run that
+# starts by dropping them pays Composer, npm and a cold static analysis every time,
+# which is most of what made the local gate cost ten times what CI costs.
+test-down: ## Stop the test stack, keeping the dependency and cache volumes
+	$(TEST_COMPOSE) down --remove-orphans
+
+nuke-test: ## Remove the test stack and every volume it owns (the clean slate)
 	$(TEST_COMPOSE) down -v --remove-orphans
+
+test-reset: ## Recreate the test databases and the template the parallel suites clone
+	$(GATE) php artisan migrate:fresh --force
+	@$(TEST_COMPOSE) exec -T app rm -f storage/.gate/template.key
+	@$(MAKE) --no-print-directory test-db
+
+test-db: ## Build the migrated template database and one clone per parallel worker
+	@GATE_PROJECT=$(if $(filter test,$(STACK)),$(TEST_PROJECT),$(COMPOSE_PROJECT)) \
+	 GATE_COMPOSE_FILE=$(if $(filter test,$(STACK)),docker/compose.test.yml,docker/compose.yml) \
+	 GATE_OVERRIDE=$(COMPOSE_OVERRIDE) \
+	 ./scripts/test-databases.sh $(TEST_DATABASE) $(TEST_TEMPLATE_DATABASE) $(TEST_PROCESSES)
 
 test-logs: ## Tail the test stack's logs
 	$(TEST_COMPOSE) logs -f --tail=100
 
-test: ## Run every Pest suite in the test stack, which is removed afterwards
-	@$(MAKE) --no-print-directory test-up
-	@$(TEST_DC) php artisan test; status=$$?; $(TEST_COMPOSE) down -v --remove-orphans; exit $$status
+# The suites run in parallel: each worker gets its own clone of the migrated
+# template database (`make test-db`), so `RefreshDatabase` never has to migrate and
+# no worker can see another worker's rows. `Tests\TestCase` points every connection at
+# the clone that belongs to the worker's TEST_TOKEN, and refuses any other schema.
+test: ## Run every Pest suite in parallel, in the stack this target talks to
+	@$(MAKE) --no-print-directory $(STACK_UP)
+	@$(MAKE) --no-print-directory test-db
+	$(GATE) php -d memory_limit=1G ./vendor/bin/pest --parallel --processes=$(TEST_PROCESSES)
 
 mail: ## Print the newest mail Mailpit caught, links and all (STACK=dev|test)
 	@$(STACK_COMPOSE) up -d --wait mailpit
 	@$(STACK_COMPOSE) run --rm --no-deps -e MAILPIT_API=http://mailpit:8025 app php scripts/mail.php
 
-pest: ## Run every Pest suite in the current stack (STACK=dev|test)
-	$(DC) php artisan test
+pest: ## Run every Pest suite in parallel in the current stack (STACK=dev|test)
+	$(GATE) ./vendor/bin/pest --parallel --processes=$(TEST_PROCESSES)
 
 # The browser journey: invitation, password, sign-in, two lessons, a certificate.
 #
@@ -151,6 +234,7 @@ pest: ## Run every Pest suite in the current stack (STACK=dev|test)
 # wait for a scheduler tick.
 e2e: ## Run the browser journey in the test stack (Playwright, no host browser needed)
 	@$(MAKE) --no-print-directory test-up
+	@$(TEST_COMPOSE) --profile e2e up -d --no-build --wait --wait-timeout 120 mailpit
 	@$(TEST_DC) php artisan migrate:fresh --force
 	@$(TEST_DC) php artisan vakproef:dev-admin
 	@$(TEST_DC) php artisan db:seed --class=E2eSeeder --force
@@ -166,20 +250,27 @@ e2e: ## Run the browser journey in the test stack (Playwright, no host browser n
 demo: ## Seed the demo Laravel course, its lesson quizzes and its final exam (STACK=dev|test)
 	$(DC) php artisan db:seed --class=DemoCourseSeeder --force
 
-coverage: ## Run the suites once with coverage and enforce the coverage gates
+# pcov and not xdebug: xdebug is in the image for step debugging, and it charges for
+# every measured line. pcov is compiled in and stays off until a command turns it on
+# (docker/pcov.ini), so the plain suite pays nothing for it.
+#
+# Coverage stays serial: parallel workers cannot write one clover file, and the gate
+# reads exactly one (scripts/coverage-gate.php, unchanged).
+coverage: ## Run the suites once with coverage (pcov, serial) and enforce the coverage gates
+	@$(MAKE) --no-print-directory $(STACK_UP)
 	@# Coverage instruments every line the suites touch, and the arch tests parse the whole
 	@# source tree: the app's 256M is not the ceiling a measured run needs.
-	@$(TEST_DC_COVERAGE) php -d memory_limit=1G ./vendor/bin/pest --coverage --coverage-clover=/tmp/clover.xml
-	@$(TEST_DC_COVERAGE) php scripts/coverage-gate.php /tmp/clover.xml
+	$(GATE) php -d memory_limit=1G -d pcov.enabled=1 -d xdebug.mode=off ./vendor/bin/pest --coverage --coverage-clover=/tmp/clover.xml
+	@$(GATE) php -d pcov.enabled=0 scripts/coverage-gate.php /tmp/clover.xml
 
 lint: ## Check code style with Pint
-	$(DC) ./vendor/bin/pint --test
+	$(GATE) ./vendor/bin/pint --test
 
 stan: ## Static analysis with Larastan level 8
-	$(DC) ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+	$(GATE) ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
 assets: ## Build the frontend assets with Vite
-	$(DC) npm run build
+	$(GATE) npm run build
 
 image: ## Build the production image
 	./docker/buildx-build.sh prod $(IMAGE):prod
@@ -190,26 +281,68 @@ dev-image: ## Build the dev image with buildx (the gate builds it too)
 smoke: ## Boot the production image and check that /up answers 200
 	./docker/smoke-prod.sh $(IMAGE):prod
 
+# Two gates, and the difference between them is what a person waits for.
+#
+#   make ci        exactly what CI runs: code style, static analysis, assets and
+#                  the suites, then the production image and the smoke test. No
+#                  coverage, no browser journey - the workflow does not run those
+#                  either. `make ci` is the save-sized check.
+#   make ci-full   ci, and then the two expensive ones: coverage and e2e. This is
+#                  the definition of green a pull request needs; nothing was dropped.
+#
+# Neither ends by deleting the volumes: the next run installs nothing, static
+# analysis sees changed files only. `make test-down` stops the containers and
+# `make nuke-test` is the clean slate.
+#
 # The gate runs on the test stack from start to finish, so running it while the
 # development stack is open in the browser changes nothing there. A failing step
-# leaves the test stack up to look at (`make test-logs`); `make test-down` removes it.
+# leaves the test stack up to look at (`make test-logs`).
 #
 # `dev-image` comes first: the gate is also the thing that proves the dev target of
 # docker/Dockerfile still builds, and buildx is the builder whose cache works (the
 # test stack only builds an image when none exists).
-ci: ## The quality gate: identical locally and in CI, on the test stack
+ci: ## The gate CI runs: style, analysis, assets and the suites in parallel, then image and smoke
 	@$(MAKE) --no-print-directory guard
 	@$(MAKE) --no-print-directory dev-image
 	@$(MAKE) --no-print-directory doctor-uid
 	@$(MAKE) --no-print-directory test-up
-	@$(MAKE) --no-print-directory lint STACK=test
-	@$(MAKE) --no-print-directory stan STACK=test
-	@$(MAKE) --no-print-directory coverage
-	@$(MAKE) --no-print-directory assets STACK=test
-	@$(MAKE) --no-print-directory e2e
+	@$(MAKE) --no-print-directory ci-fast
 	@$(MAKE) --no-print-directory image
 	@$(MAKE) --no-print-directory smoke
 	@$(MAKE) --no-print-directory test-down
+
+ci-full: ## ci, plus coverage and the browser journey: what a pull request needs
+	@$(MAKE) --no-print-directory ci
+	@$(MAKE) --no-print-directory coverage STACK=test
+	@$(MAKE) --no-print-directory e2e
+	@$(MAKE) --no-print-directory test-down
+
+# Assets first, on purpose: a test that renders a view reads public/build/manifest.json,
+# and building Vite into that volume while the suites read it is a warning at best and
+# a partial manifest at worst. The build is seconds; the three steps after it are the
+# ones that actually wait for each other.
+ci-fast: ## Assets, then style, static analysis and the suites at once, a log each
+	@STACK=test $(MAKE) --no-print-directory assets
+	@STACK=test ./scripts/gate-steps.sh lint stan test
+
+# One target per CI job, so a workflow step cannot grow a second copy of a gate step.
+# Each runs its share on the test stack, like `make ci` does: every path a runner takes
+# is a path a laptop takes, and the dev stack of the runner is never asked to be a
+# second, differently configured test fixture. The image is built in the workflow's
+# image job first, so `test-up` finds `vakproef/app:dev` and starts in seconds.
+ci-quality: ## CI job "quality": the foreign-uid guard, assets, Pint and Larastan at once
+	@$(MAKE) --no-print-directory doctor-uid
+	@$(MAKE) --no-print-directory test-up STACK=test
+	@$(MAKE) --no-print-directory assets STACK=test
+	@STACK=test ./scripts/gate-steps.sh lint stan
+
+ci-tests: ## CI job "tests": the Pest suites, in parallel
+	@$(MAKE) --no-print-directory test STACK=test
+
+ci-browser: ## CI job "browser": the journey, the production image and the smoke test
+	@$(MAKE) --no-print-directory e2e
+	@$(MAKE) --no-print-directory image
+	@$(MAKE) --no-print-directory smoke
 
 guard: ## Fail when a workflow step reads a variable nothing set
 	@./scripts/workflow-env-guard.sh

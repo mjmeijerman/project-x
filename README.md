@@ -18,16 +18,22 @@ make filament              # CSS/JS van het beheerpaneel in public/ zetten (eenm
 curl localhost:8080/up     # -> 200
 ```
 
-De applicatie draait op <http://localhost:8080>. `make ci` draait de volledige
-kwaliteitspoort.
+De applicatie draait op <http://localhost:8080>. `make ci` draait de
+kwaliteitspoort die CI ook draait; `make ci-full` doet daar de coverage en de
+browsertest bij. Die twee heb je nodig voordat je een pull request opent.
 
 ## Testen naast je ontwikkelstack
 
 `make test` start een eigen stack (`docker/compose.test.yml`): eigen projectnaam,
 eigen containers, eigen MariaDB en géén gepubliceerde poorten. `make ci` draait er
 volledig in. Je ontwikkelstack blijft dus staan zoals hij stond, en de tests raken
-nooit de database die je in de browser bekijkt. De teststack wordt na de run weer
-opgeruimd; een mislukte run laat hem staan om in te kijken (`make test-logs`).
+nooit de database die je in de browser bekijkt. De suites draaien met acht parallelle
+workers, elk met een eigen kopie van de gemigreerde template-database.
+
+Na de run stopt de stack maar blijven de volumes staan: de volgende run installeert
+niets en analyseert alleen wat veranderd is. `make test-down` stopt de containers,
+`make nuke-test` is de schone lei, en `make test-reset` maakt de testdatabases
+opnieuw. Een mislukte run laat de stack staan om in te kijken (`make test-logs`).
 
 Elke checkout heeft zijn eigen projectnaam en dus zijn eigen volumes, ook een
 worktree. Wil je twee stacks tegelijk op één machine (twee klantinstances, of de

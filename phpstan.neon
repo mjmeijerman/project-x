@@ -8,5 +8,8 @@ parameters:
         - app
         - src
         - tests
+    # The result cache on a named volume (docker/compose.yml, docker/compose.test.yml):
+    # a second run then analyses what changed instead of the whole tree.
+    tmpDir: /tmp/phpstan
     treatPhpDocTypesAsCertain: false
     checkUninitializedProperties: true

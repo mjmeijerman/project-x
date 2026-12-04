@@ -61,6 +61,9 @@ x-app: &app
     - storage:/var/www/html/storage
     - bootstrap-cache:/var/www/html/bootstrap/cache
     - public-build:/var/www/html/public/build
+    # Larastan's result cache, on a volume and not in the container's /tmp: a
+    # recreated container would otherwise mean a cold analysis of the whole tree.
+    - phpstan:/tmp/phpstan
   restart: unless-stopped
 
 services:
@@ -224,3 +227,4 @@ volumes:
   storage:
   bootstrap-cache:
   public-build:
+  phpstan:

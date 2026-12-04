@@ -35,9 +35,10 @@ x-test-app: &test-app
   # The same image the development stack runs: isolation is about containers,
   # volumes and the database, not about compiling a second PHP.
   image: vakproef/app:dev
-  # phpunit.xml forces the same values again, so a bare `php artisan test` inside
-  # this container also lands on the testing database. APP_ENV=testing is what the
-  # guard test in tests/Integration/Database pins.
+  # The database name is not pinned in phpunit.xml (a parallel run needs one per
+  # worker): it comes from this environment, `make test` passes the same one, and
+  # Tests\TestCase refuses to start against anything that is not a vakproef_testing
+  # schema. APP_ENV=testing is what the guard test in tests/Integration/Database pins.
   environment:
     APP_ENV: testing
     APP_DEBUG: "true"
@@ -50,9 +51,10 @@ x-test-app: &test-app
     DB_PORT: "3306"
     DB_DATABASE: vakproef_testing
     # Every bounded context names its own schema (ADR-0004) and the connection
-    # config derives <DB_DATABASE>_catalog and friends when these are absent. A
-    # test run owns one database, the one phpunit.xml also names, so the entrypoint
-    # migration and the suite cannot drift apart.
+    # config derives <DB_DATABASE>_catalog and friends when these are absent. A test
+    # run owns one database for all of them, so the entrypoint migration and the
+    # suite cannot drift apart. The Makefile overrides all of these with the same
+    # name it hands to `pest`.
     SHARED_DB_DATABASE: vakproef_testing
     CATALOG_DB_DATABASE: vakproef_testing
     ENROLLMENT_DB_DATABASE: vakproef_testing
@@ -88,6 +90,10 @@ x-test-app: &test-app
     - storage:/var/www/html/storage
     - bootstrap-cache:/var/www/html/bootstrap/cache
     - public-build:/var/www/html/public/build
+    # Larastan's result cache: one volume, so a second run analyses the changed files
+    # instead of the tree. It used to live in the container's /tmp, which is gone every
+    # time the stack is recreated - a cold analysis for no reason.
+    - phpstan:/tmp/phpstan
   # A test run is not a service: nothing restarts when a suite fails.
   restart: "no"
 
@@ -107,11 +113,17 @@ services:
   # The same catcher the development stack runs, in the test stack too: the suite
   # fakes the mailer, but the browser journey reads a real invitation out of here.
   #
+  # It is behind the e2e profile: the suites never send mail (phpunit.xml forces the
+  # array mailer), so a plain `make test` used to start a container it could not use.
+  # `make e2e` and `make mail` name the service, which starts it regardless of the
+  # profile.
+  #
   # The web UI is published on the loopback interface and on its own port, one above
   # the development catcher's default, so `make e2e` can run while the development
   # stack is open. Nothing else in this file publishes a port.
   mailpit:
     image: axllent/mailpit:v1.34.1
+    profiles: ["e2e"]
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
       MP_SMTP_AUTH_ALLOW_INSECURE: "1"
@@ -225,3 +237,4 @@ volumes:
   storage:
   bootstrap-cache:
   public-build:
+  phpstan:
