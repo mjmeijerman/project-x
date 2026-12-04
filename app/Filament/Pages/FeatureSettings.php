@@ -29,6 +29,10 @@ use Vakproef\Shared\Infrastructure\Feature\FeatureRecord;
  * Nothing is written here: the toggle is an Action that dispatches one intent event,
  * and the row changes when the command behind it has run. A page that saved its own
  * table would be the second write path this panel exists not to be.
+ *
+ * What the switch controls is not only its own row: a feature that goes off takes its
+ * navigation entry with it, and that entry is drawn by the sidebar. The toggle answers
+ * by asking the chrome to re-render, so the effect is on screen in the same round trip.
  */
 final class FeatureSettings extends Page implements HasTable
 {
@@ -98,6 +102,17 @@ final class FeatureSettings extends Page implements HasTable
                             Feature::from($record->key),
                             $state,
                         )));
+
+                        // "bij toggles als je een toggle uit zet moet het ook gelijk
+                        // verdwijnen zonder refresh": the entry the switch controls lives
+                        // in the panel's chrome, which is two Livewire components of its
+                        // own and is built from this same state. Ask both to re-render in
+                        // this round trip - the state is already written, so what comes
+                        // back is the sidebar without the entry, before anyone could have
+                        // pressed F5. A redirect would also work and would be a page load
+                        // to show a row disappearing.
+                        $this->dispatch('refresh-sidebar');
+                        $this->dispatch('refresh-topbar');
 
                         return (bool) FeatureRecord::query()->whereKey($record->getKey())->value('enabled');
                     }),

@@ -17,7 +17,7 @@
                 type="submit"
                 title="{{ __('panel.language.'.$locale) }}"
                 aria-pressed="{{ $current === $locale ? 'true' : 'false' }}"
-                style="font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: .15rem .4rem; border-radius: .25rem; cursor: pointer; border: 1px solid var(--gray-300); background: transparent; {{ $current === $locale ? 'border-color: var(--primary-600); color: var(--primary-600);' : 'color: var(--gray-600);' }}"
+                style="font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: .15rem .4rem; border-radius: var(--radius-sm); cursor: pointer; border: 1px solid var(--gray-300); background: transparent; {{ $current === $locale ? 'border-color: var(--primary-600); color: var(--primary-600);' : 'color: var(--gray-600);' }}"
             >{{ $locale }}</button>
         </form>
     @endforeach

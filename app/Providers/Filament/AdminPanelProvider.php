@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\AppearanceSettings;
 use App\Http\Middleware\AdminPanelAuthenticate;
 use App\Http\Middleware\ApplyAdminLocale;
 use App\Http\Middleware\RequireTwoFactor;
@@ -95,10 +96,23 @@ final class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_START,
                 // Resolved when the head renders, not when the panel was configured: a
                 // long-lived worker must not keep serving the tokens it booted with.
+                //
+                // The element carries an id so a page that is already open can be handed
+                // the new block after Save (AppearanceSettings::reemit): a Livewire
+                // action re-renders the component, never the layout, and a token set the
+                // page cannot re-read is a save that needs F5.
                 static fn (): string => view('components.theme-tokens', [
                     'tokens' => app(CurrentAppearance::class)->tokens(),
                     'media' => false,
+                    'id' => AppearanceSettings::TOKENS_ELEMENT,
                 ])->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                // The rounding token, before the density rule that spends tokens of its
+                // own: the panel's radius scale is derived from it here, so every box
+                // Filament draws follows one saved value.
+                static fn (): string => view('filament.panel-radius')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
@@ -112,6 +126,13 @@ final class AdminPanelProvider extends PanelProvider
                 // Two small forms in the top bar: the language is stored per admin, so it
                 // belongs next to the account, not in the page being edited.
                 static fn (): string => view('filament.locale-switch')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_LOGO_AFTER,
+                // The instance's name, under the logo. Filament drops the name when a
+                // panel has a logo, so an instance with a wordmark had no name on its own
+                // admin page; this hook is the only place the top bar lends to it.
+                static fn (): string => view('filament.panel-brand-name')->render(),
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')

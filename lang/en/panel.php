@@ -38,7 +38,8 @@ return [
     'brand.logo' => 'Logo',
     'brand.logo_help' => 'PNG, JPEG or WebP, 4 MB at most. No SVG: that is a document that can carry script.',
     'brand.logo_height' => 'Logo height (px)',
-    'brand.logo_height_help' => 'Between 16 and 96 pixels. A logo is never scaled up beyond its own size.',
+    'brand.logo_height_bounds' => 'Between 16 and 96 pixels.',
+    'brand.logo_height_help' => 'A logo is never scaled up beyond its own size.',
     'brand.current_logo' => 'Current logo',
     'brand.current_logo_help' => 'A new logo replaces this one; removing it brings back the shipped logo.',
     'brand.remove_logo' => 'Remove logo',
@@ -72,8 +73,8 @@ return [
     'brand.favicon_svg_unsafe' => 'This SVG carries script or a reference to another site. Save the favicon without script and try again.',
 
     'colours.title' => 'Colours',
-    'colours.shared' => 'Brand colours',
-    'colours.shared_help' => 'These apply to both modes, unless you change them per mode.',
+    'colours.shared' => 'Brand colours: the base',
+    'colours.shared_help' => 'These apply to both modes. A colour you change per mode starts from this value.',
     'colours.surfaces' => 'Surface and text',
     'colours.per_mode' => 'Per mode',
     'colours.override' => 'Override a brand colour in this mode',
@@ -114,6 +115,7 @@ return [
 
     'shape.title' => 'Shape',
     'shape.radius' => 'Rounding (px)',
+    'shape.radius_bounds' => 'Between 0 and 32 pixels.',
     'shape.density' => 'Density',
     'shape.density_help' => 'The space inside a row and between two blocks: tighter or roomier, visible at once in the specimen and on the site.',
     'shape.density_compact' => 'Compact',
