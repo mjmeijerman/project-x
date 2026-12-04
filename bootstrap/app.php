@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AssignCorrelationId;
+use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,6 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // The appearance every view renders with, resolved once per request so a saved
         // colour is visible on the very next page.
         $middleware->append(ShareAppearance::class);
+
+        // An account whose access was revoked ends here, on its next request, whichever
+        // door it came through. Global on purpose: the panel and the learner shell are
+        // two route groups, and a revocation is not a property of either.
+        $middleware->append(EnsureAccountIsActive::class);
 
         // The visitor's own language and light/dark choice, on the public shell only:
         // the panel keeps its own locale and its own mode (Filament stores both).

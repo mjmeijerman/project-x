@@ -17,7 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * learner session is not an admin session. Framework plumbing, so it lives in App\
  * and not in a bounded context: no domain rule is stored here.
  */
-#[Fillable(['name', 'email', 'password', 'locale'])]
+#[Fillable(['name', 'email', 'password', 'locale', 'revoked_at', 'deleted_at'])]
 #[Hidden(['password', 'remember_token'])]
 final class AdminUser extends Authenticatable implements FilamentUser
 {
@@ -43,7 +43,13 @@ final class AdminUser extends Authenticatable implements FilamentUser
         }
 
         // One instance, one admin account, created on the server by `make admin`:
-        // there is nobody else the guard could let in.
+        // there is nobody else the guard could let in - unless access was taken away.
+        // The account provider already refuses to resolve a revoked row, and this is the
+        // second lock: a session that was signed in a moment ago is worthless now.
+        if ($this->revoked_at !== null || $this->deleted_at !== null) {
+            return false;
+        }
+
         return true;
     }
 
@@ -52,6 +58,6 @@ final class AdminUser extends Authenticatable implements FilamentUser
      */
     protected function casts(): array
     {
-        return ['password' => 'hashed'];
+        return ['password' => 'hashed', 'revoked_at' => 'datetime', 'deleted_at' => 'datetime'];
     }
 }

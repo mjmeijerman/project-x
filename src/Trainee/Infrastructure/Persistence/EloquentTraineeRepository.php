@@ -36,6 +36,11 @@ final readonly class EloquentTraineeRepository implements TraineeRepository
         );
     }
 
+    public function delete(Id $traineeId): void
+    {
+        TraineeRecord::query()->whereKey($traineeId->toString())->delete();
+    }
+
     private function one(?TraineeRecord $record): ?Trainee
     {
         return $record instanceof TraineeRecord ? $this->mapper->toDomain($record) : null;

@@ -6,18 +6,23 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\TraineeResource\Pages\ListTrainees;
 use App\Filament\Resources\TraineeResource\Pages\ViewTrainee;
+use App\Filament\Support\DomainRefusal;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Vakproef\Enrollment\Domain\Event\EnrollmentCancellationRequested;
 use Vakproef\Shared\Application\EventDispatcher;
+use Vakproef\Shared\Domain\Account\AccountRemoval;
 use Vakproef\Shared\Domain\Id;
 use Vakproef\Trainee\Domain\Event\InvitationResendRequested;
+use Vakproef\Trainee\Domain\Event\TraineeRemovalRequested;
 use Vakproef\Trainee\Infrastructure\Persistence\TraineeRecord;
 
 /**
@@ -42,6 +47,15 @@ final class TraineeResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('trainee.title');
+    }
+
+    /**
+     * A revoked or removed account is not in this list, so it is not in the impersonation
+     * picker either: the action lives on a row that no longer appears.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->whereNull('revoked_at')->whereNull('deleted_at');
     }
 
     public static function table(Table $table): Table
@@ -89,6 +103,47 @@ final class TraineeResource extends Resource
                         new \DateTimeImmutable('now'),
                         Id::fromString((string) $record->enrollment_id),
                     ))),
+                // Two verbs, and they are not degrees of the same one: revoking keeps the
+                // account and every record that names it, deleting removes the person.
+                // Both refuse out loud - a seat still held is a sentence naming the
+                // course, never a hidden button.
+                Action::make('revokeAccess')
+                    ->label(__('panel.accounts.revoke'))
+                    ->icon('heroicon-o-no-symbol')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading(__('panel.accounts.revoke'))
+                    ->modalDescription(__('panel.accounts.revoke_explain'))
+                    ->modalSubmitActionLabel(__('panel.accounts.revoke'))
+                    ->action(fn (TraineeRecord $record) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new TraineeRemovalRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        Id::fromString((string) $record->getKey()),
+                        AccountRemoval::Revoke,
+                        '',
+                    ))))
+                    ->successNotificationTitle(__('panel.accounts.revoked')),
+                Action::make('deleteAccount')
+                    ->label(__('panel.accounts.delete'))
+                    ->icon('heroicon-o-trash')
+                    ->color('danger')
+                    ->schema([
+                        TextInput::make('confirmation')
+                            ->label(__('panel.accounts.confirm_label'))
+                            ->helperText(fn (TraineeRecord $record): string => __('panel.accounts.confirm_help', ['email' => (string) $record->email]))
+                            ->required(),
+                    ])
+                    ->modalHeading(__('panel.accounts.delete'))
+                    ->modalDescription(__('panel.accounts.delete_explain'))
+                    ->modalSubmitActionLabel(__('panel.accounts.delete'))
+                    ->action(fn (TraineeRecord $record, array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new TraineeRemovalRequested(
+                        Id::generate(),
+                        new \DateTimeImmutable('now'),
+                        Id::fromString((string) $record->getKey()),
+                        AccountRemoval::Delete,
+                        (string) $data['confirmation'],
+                    ))))
+                    ->successNotificationTitle(__('panel.accounts.deleted')),
             ]);
     }
 

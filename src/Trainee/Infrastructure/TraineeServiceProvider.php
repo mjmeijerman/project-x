@@ -13,13 +13,17 @@ use Vakproef\Trainee\Application\Command\AcceptInvitation;
 use Vakproef\Trainee\Application\Command\AcceptInvitationHandler;
 use Vakproef\Trainee\Application\Command\InviteTrainee;
 use Vakproef\Trainee\Application\Command\InviteTraineeHandler;
+use Vakproef\Trainee\Application\Command\RemoveTraineeAccount;
+use Vakproef\Trainee\Application\Command\RemoveTraineeAccountHandler;
 use Vakproef\Trainee\Application\Command\ResendInvitation;
 use Vakproef\Trainee\Application\Command\ResendInvitationHandler;
 use Vakproef\Trainee\Application\Command\ResetTraineePassword;
 use Vakproef\Trainee\Application\Command\ResetTraineePasswordHandler;
 use Vakproef\Trainee\Application\InvitationMailer;
+use Vakproef\Trainee\Application\LearnerHistory;
 use Vakproef\Trainee\Application\Listener\AcceptInvitationOnInvitationAcceptanceRequested;
 use Vakproef\Trainee\Application\Listener\InviteTraineeOnTraineeInvitationRequested;
+use Vakproef\Trainee\Application\Listener\RemoveTraineeAccountOnTraineeRemovalRequested;
 use Vakproef\Trainee\Application\Listener\ResendInvitationOnInvitationResendRequested;
 use Vakproef\Trainee\Application\Listener\ResetTraineePasswordOnTraineePasswordResetRequested;
 use Vakproef\Trainee\Application\PasswordHasher;
@@ -28,11 +32,13 @@ use Vakproef\Trainee\Domain\Event\InvitationAcceptanceRequested;
 use Vakproef\Trainee\Domain\Event\InvitationResendRequested;
 use Vakproef\Trainee\Domain\Event\TraineeInvitationRequested;
 use Vakproef\Trainee\Domain\Event\TraineePasswordResetRequested;
+use Vakproef\Trainee\Domain\Event\TraineeRemovalRequested;
 use Vakproef\Trainee\Domain\TraineeRepository;
 use Vakproef\Trainee\Infrastructure\Console\RelayOutboxCommand;
 use Vakproef\Trainee\Infrastructure\Mail\LaravelInvitationMailer;
 use Vakproef\Trainee\Infrastructure\Mail\LaravelPasswordHasher;
 use Vakproef\Trainee\Infrastructure\Persistence\DatabaseOutbox;
+use Vakproef\Trainee\Infrastructure\Persistence\EloquentLearnerHistory;
 use Vakproef\Trainee\Infrastructure\Persistence\EloquentTraineeRepository;
 use Vakproef\Trainee\Infrastructure\Persistence\RepositoryInvitationFinder;
 use Vakproef\Trainee\Infrastructure\Persistence\TraineeTransactionManager;
@@ -54,6 +60,7 @@ final class TraineeServiceProvider extends ServiceProvider
             $registry->register(AcceptInvitation::class, AcceptInvitationHandler::class);
             $registry->register(ResendInvitation::class, ResendInvitationHandler::class);
             $registry->register(ResetTraineePassword::class, ResetTraineePasswordHandler::class);
+            $registry->register(RemoveTraineeAccount::class, RemoveTraineeAccountHandler::class);
         });
 
         $this->app->when(InviteTraineeHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
@@ -64,11 +71,14 @@ final class TraineeServiceProvider extends ServiceProvider
         $this->app->when(ResendInvitationHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
         $this->app->when(ResetTraineePasswordHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
         $this->app->when(ResetTraineePasswordHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
+        $this->app->when(RemoveTraineeAccountHandler::class)->needs(Outbox::class)->give(DatabaseOutbox::class);
+        $this->app->when(RemoveTraineeAccountHandler::class)->needs(TransactionManager::class)->give(TraineeTransactionManager::class);
 
         $this->app->bind(TraineeRepository::class, EloquentTraineeRepository::class);
         $this->app->bind(FindInvitation::class, RepositoryInvitationFinder::class);
         $this->app->bind(InvitationMailer::class, LaravelInvitationMailer::class);
         $this->app->bind(PasswordHasher::class, LaravelPasswordHasher::class);
+        $this->app->bind(LearnerHistory::class, EloquentLearnerHistory::class);
     }
 
     public function boot(): void
@@ -79,6 +89,7 @@ final class TraineeServiceProvider extends ServiceProvider
         $dispatcher->listen(InvitationAcceptanceRequested::class, AcceptInvitationOnInvitationAcceptanceRequested::class);
         $dispatcher->listen(InvitationResendRequested::class, ResendInvitationOnInvitationResendRequested::class);
         $dispatcher->listen(TraineePasswordResetRequested::class, ResetTraineePasswordOnTraineePasswordResetRequested::class);
+        $dispatcher->listen(TraineeRemovalRequested::class, RemoveTraineeAccountOnTraineeRemovalRequested::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([RelayOutboxCommand::class]);

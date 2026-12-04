@@ -7,6 +7,7 @@ namespace Vakproef\Shared\Infrastructure;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator as BaseTranslator;
 use InvalidArgumentException;
@@ -21,6 +22,8 @@ use Vakproef\Shared\Application\Command\InviteAdmin;
 use Vakproef\Shared\Application\Command\InviteAdminHandler;
 use Vakproef\Shared\Application\Command\RecordImpersonation;
 use Vakproef\Shared\Application\Command\RecordImpersonationHandler;
+use Vakproef\Shared\Application\Command\RemoveAdminAccount;
+use Vakproef\Shared\Application\Command\RemoveAdminAccountHandler;
 use Vakproef\Shared\Application\Command\SetAdminPassword;
 use Vakproef\Shared\Application\Command\SetAdminPasswordHandler;
 use Vakproef\Shared\Application\Command\ToggleFeature;
@@ -33,6 +36,7 @@ use Vakproef\Shared\Application\Feature\EnabledFeatures;
 use Vakproef\Shared\Application\Listener\ApplyAppearanceOnAppearanceChangeRequested;
 use Vakproef\Shared\Application\Listener\InviteAdminOnAdminInvitationRequested;
 use Vakproef\Shared\Application\Listener\RecordImpersonationOnAdminImpersonationRequested;
+use Vakproef\Shared\Application\Listener\RemoveAdminAccountOnAdminRemovalRequested;
 use Vakproef\Shared\Application\Listener\SetAdminPasswordOnAdminPasswordSetRequested;
 use Vakproef\Shared\Application\Listener\ToggleFeatureOnFeatureToggleRequested;
 use Vakproef\Shared\Application\Outbox;
@@ -44,16 +48,19 @@ use Vakproef\Shared\Application\Translation\TranslationOverrides;
 use Vakproef\Shared\Application\Translation\TranslationResolver;
 use Vakproef\Shared\Domain\Account\AccountTokens;
 use Vakproef\Shared\Domain\Account\AdminAccounts;
+use Vakproef\Shared\Domain\Account\SessionTerminator;
 use Vakproef\Shared\Domain\Appearance\AppearanceRepository;
 use Vakproef\Shared\Domain\Clock;
 use Vakproef\Shared\Domain\Event\AdminImpersonationRequested;
 use Vakproef\Shared\Domain\Event\AdminInvitationRequested;
 use Vakproef\Shared\Domain\Event\AdminPasswordSetRequested;
+use Vakproef\Shared\Domain\Event\AdminRemovalRequested;
 use Vakproef\Shared\Domain\Event\AppearanceChangeRequested;
 use Vakproef\Shared\Domain\Event\FeatureToggleRequested;
 use Vakproef\Shared\Domain\Feature\FeatureRepository;
 use Vakproef\Shared\Domain\Instance\Instance;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
+use Vakproef\Shared\Infrastructure\Account\ActiveAccountProvider;
 use Vakproef\Shared\Infrastructure\Account\EloquentAccountTokens;
 use Vakproef\Shared\Infrastructure\Account\EloquentAdminAccounts;
 use Vakproef\Shared\Infrastructure\Account\LaravelAccountPasswordHasher;
@@ -67,6 +74,7 @@ use Vakproef\Shared\Infrastructure\Console\SyncTranslationsCommand;
 use Vakproef\Shared\Infrastructure\Feature\EloquentFeatureRepository;
 use Vakproef\Shared\Infrastructure\Mail\LaravelAdminInvitationMailer;
 use Vakproef\Shared\Infrastructure\Mail\LaravelPasswordResetMailer;
+use Vakproef\Shared\Infrastructure\Session\LaravelSessionTerminator;
 use Vakproef\Shared\Infrastructure\Theme\LogoRenditions;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 use Vakproef\Shared\Infrastructure\Translation\DatabaseTranslationOverrides;
@@ -144,6 +152,12 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->when(SetAdminPasswordHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
         $this->app->when(RecordImpersonationHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
         $this->app->when(RecordImpersonationHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+        $this->app->when(RemoveAdminAccountHandler::class)->needs(Outbox::class)->give(SharedOutbox::class);
+        $this->app->when(RemoveAdminAccountHandler::class)->needs(TransactionManager::class)->give(SharedTransactionManager::class);
+
+        // Ending somebody else's session is the one thing the aggregate cannot do: the
+        // sessions live in the framework's store, so the domain asks this port.
+        $this->app->bind(SessionTerminator::class, LaravelSessionTerminator::class);
 
         $this->app->bind(ShippedTranslations::class, fn (): LangFileTranslations => new LangFileTranslations(new KeyFlattener, lang_path()));
         $this->app->bind(TranslationOverrides::class, DatabaseTranslationOverrides::class);
@@ -183,6 +197,15 @@ final class SharedServiceProvider extends ServiceProvider
             $registry->register(InviteAdmin::class, InviteAdminHandler::class);
             $registry->register(SetAdminPassword::class, SetAdminPasswordHandler::class);
             $registry->register(RecordImpersonation::class, RecordImpersonationHandler::class);
+            $registry->register(RemoveAdminAccount::class, RemoveAdminAccountHandler::class);
+        });
+
+        // Both guards resolve their account through this provider, which hides every row
+        // that lost its access: a revoked admin cannot sign in, and a session opened a
+        // moment ago no longer resolves its user on the next request.
+        Auth::provider('active-accounts', function ($app, array $config): ActiveAccountProvider {
+            /** @var array{model: class-string} $config */
+            return new ActiveAccountProvider($app['hash'], $config['model']);
         });
 
         $this->app->make(Dispatcher::class)->listen(AppearanceChangeRequested::class, ApplyAppearanceOnAppearanceChangeRequested::class);
@@ -190,6 +213,7 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->make(Dispatcher::class)->listen(AdminInvitationRequested::class, InviteAdminOnAdminInvitationRequested::class);
         $this->app->make(Dispatcher::class)->listen(AdminPasswordSetRequested::class, SetAdminPasswordOnAdminPasswordSetRequested::class);
         $this->app->make(Dispatcher::class)->listen(AdminImpersonationRequested::class, RecordImpersonationOnAdminImpersonationRequested::class);
+        $this->app->make(Dispatcher::class)->listen(AdminRemovalRequested::class, RemoveAdminAccountOnAdminRemovalRequested::class);
 
         // Saving or clearing an override bumps one version counter, which is the
         // whole cache bust: the next request reads the new values (ADR-0005).
