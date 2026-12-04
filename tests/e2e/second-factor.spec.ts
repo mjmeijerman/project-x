@@ -15,9 +15,8 @@
 
 import { expect, test } from '@playwright/test';
 
+import { expectMail } from './support/mail';
 import { signInAsAdmin } from './support/second-factor';
-
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://mailpit:8025';
 
 const ANNAS_COURSE = '/admin/courses/00000000-0000-4000-8000-00000000c001';
 
@@ -28,53 +27,8 @@ const CHOSEN = 'een-heel-lang-wachtwoord';
 const ADDRESS = 'nieuwe.deelnemer@example.com';
 const NAME = 'Nieuwe Deelnemer';
 
-type MailpitMessage = { ID: string; To: { Address: string }[] };
-type MailpitBody = { Text: string; HTML: string };
-
-async function newestMailTo(address: string): Promise<MailpitBody> {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const response = await fetch(`${MAILPIT}/api/v1/messages?limit=50`);
-    const body = (await response.json()) as { messages?: MailpitMessage[] };
-    const message = (body.messages ?? []).find((candidate) =>
-      candidate.To.some((to) => to.Address === address),
-    );
-
-    if (message !== undefined) {
-      const detail = await fetch(`${MAILPIT}/api/v1/message/${message.ID}`);
-
-      return (await detail.json()) as MailpitBody;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-
-  throw new Error(`No mail for ${address} arrived in Mailpit.`);
-}
-
-async function invitationLink(address: string): Promise<string> {
-  const mail = await newestMailTo(address);
-  const match = (mail.Text || mail.HTML).match(/https?:\/\/[^\s"'<>]*\/uitnodiging\/[0-9a-f]{64}/);
-
-  if (match === null) {
-    throw new Error(`The mail for ${address} carried no invitation link.`);
-  }
-
-  return match[0];
-}
-
-/**
- * The six digits of the mailed code, and never the "10 minuten" next to them.
- */
-async function mailedCode(address: string): Promise<string> {
-  const mail = await newestMailTo(address);
-  const match = (mail.Text || mail.HTML).match(/\b(\d{6})\b/);
-
-  if (match === null) {
-    throw new Error(`The mail for ${address} carried no six-digit code.`);
-  }
-
-  return match[1];
-}
+/** The one link an invitation carries: the trainee's page for it, with its 64-hex token. */
+const INVITATION = /https?:\/\/[^\s"'<>]*\/uitnodiging\/[0-9a-f]{64}/;
 
 test('a fresh trainee enrols with an e-mail code, and signs in with one', async ({ page }) => {
   await signInAsAdmin(page);
@@ -83,6 +37,11 @@ test('a fresh trainee enrols with an e-mail code, and signs in with one', async 
   await page.goto('/admin/courses');
 
   const row = page.locator('table tbody tr', { hasText: 'EHBO-E2E' });
+
+  // Every mailbox below is opened before the action that fills it, so that a mail from an
+  // earlier run of this spec - the catcher outlives the database - cannot be mistaken for
+  // the mail this run just sent.
+  const invitation = await expectMail(ADDRESS);
 
   await row.getByRole('button', { name: 'Uitnodigen voor deze cursus' }).click();
 
@@ -95,7 +54,7 @@ test('a fresh trainee enrols with an e-mail code, and signs in with one', async 
 
   // The invitation: choose a password, and the account exists. A fresh account has no
   // factor, so the gate sends it to the choice, not to the challenge.
-  await page.goto(await invitationLink(ADDRESS));
+  await page.goto(await invitation.link(INVITATION));
 
   await expect(page.getByRole('heading', { name: 'Kies je wachtwoord' })).toBeVisible();
   await page.getByLabel('Wachtwoord', { exact: true }).fill(CHOSEN);
@@ -106,6 +65,8 @@ test('a fresh trainee enrols with an e-mail code, and signs in with one', async 
 
   // The e-mail method: the code is mailed the moment the choice is made, and the page
   // says where it went.
+  const enrolmentCode = await expectMail(ADDRESS);
+
   await page.getByRole('button', { name: 'Mail gebruiken' }).click();
 
   await expect(page.getByText(`We hebben een code gestuurd naar ${ADDRESS}.`)).toBeVisible();
@@ -117,7 +78,7 @@ test('a fresh trainee enrols with an e-mail code, and signs in with one', async 
 
   await expect(page.getByText('Deze code klopt niet of is verlopen.')).toBeVisible();
 
-  await page.getByLabel('Code', { exact: true }).fill(await mailedCode(ADDRESS));
+  await page.getByLabel('Code', { exact: true }).fill(await enrolmentCode.code());
   await page.getByRole('button', { name: 'Bevestigen' }).click();
 
   await expect(page.getByRole('heading', { name: 'Je herstelcodes' })).toBeVisible();
@@ -130,6 +91,9 @@ test('a fresh trainee enrols with an e-mail code, and signs in with one', async 
   // rather than an enrolment. Nobody has to touch an app for this account.
   await page.context().clearCookies();
   await page.goto('/login');
+
+  const signInCode = await expectMail(ADDRESS);
+
   await page.getByLabel('E-mailadres').fill(ADDRESS);
   await page.getByLabel('Wachtwoord', { exact: true }).fill(CHOSEN);
   await page.getByRole('button', { name: 'Inloggen' }).click();
@@ -137,7 +101,7 @@ test('a fresh trainee enrols with an e-mail code, and signs in with one', async 
   await expect(page.getByRole('heading', { name: 'Tweede factor' })).toBeVisible();
   await expect(page.getByText(`We hebben een code gestuurd naar ${ADDRESS}.`)).toBeVisible();
 
-  await page.getByLabel('Code', { exact: true }).fill(await mailedCode(ADDRESS));
+  await page.getByLabel('Code', { exact: true }).fill(await signInCode.code());
   await page.getByRole('button', { name: 'Doorgaan' }).click();
 
   await expect(page).toHaveURL(/\/mijn-cursussen/);
