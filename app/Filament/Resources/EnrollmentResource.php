@@ -7,6 +7,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\EnrollmentResource\Pages\ListEnrollments;
 use App\Filament\Resources\EnrollmentResource\Pages\ViewEnrollment;
 use App\Filament\Support\PanelRows;
+use App\Support\PanelDate;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\PageRegistration;
@@ -69,10 +70,10 @@ final class EnrollmentResource extends Resource
                     ->color(fn (EnrollmentRecord $record): string => $rows->enrollmentColour($record)),
                 TextColumn::make('enrolled_at')
                     ->label(__('panel.table.enrolled_at'))
-                    ->dateTime(),
+                    ->dateTime(PanelDate::dateTime()),
                 TextColumn::make('completed_at')
                     ->label(__('panel.table.completed_at'))
-                    ->dateTime()
+                    ->dateTime(PanelDate::dateTime())
                     ->placeholder('-'),
             ])
             ->recordActions([
@@ -109,10 +110,10 @@ final class EnrollmentResource extends Resource
                         ->color(fn (EnrollmentRecord $record): string => $rows->enrollmentColour($record)),
                     TextEntry::make('enrolled_at')
                         ->label(__('panel.table.enrolled_at'))
-                        ->dateTime(),
+                        ->dateTime(PanelDate::dateTime()),
                     TextEntry::make('completed_at')
                         ->label(__('panel.table.completed_at'))
-                        ->dateTime()
+                        ->dateTime(PanelDate::dateTime())
                         ->placeholder('-'),
                 ]),
             // Last, and labelled: an id a person can copy for support, never a row's name.
