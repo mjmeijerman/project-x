@@ -257,12 +257,16 @@ return [
     'status.completed' => 'Afgerond',
     'status.withdrawn' => 'Teruggetrokken',
     'status.invited' => 'Uitgenodigd',
+    'status.draft' => 'Concept',
+    'status.published' => 'Gepubliceerd',
+    'status.archived' => 'Gearchiveerd',
     // An id is a number a support desk asks for, never a row's name. It sits at the
     // bottom of a detail page, in monospace, next to a copy button, and says what it is.
     'record.id' => 'Technische id',
     'record.id_help' => 'Alleen voor support: dit nummer hoort bij deze rij.',
     'record.technical' => 'Voor support',
     'record.id_copied' => 'Gekopieerd',
+    'record.enrollment_id' => 'Inschrijvings-id',
 
     // The two lists answer two questions, and each page says which one. The sentence is
     // on the page because the demo gives each deelnemer one cursus, which makes the two
@@ -279,12 +283,14 @@ return [
      */
     'action.view' => 'Bekijken',
     'action.open_certificate' => 'Certificaat openen',
+    'action.open_enrollment' => 'Inschrijving bekijken',
     'action.resend_invitation' => 'Uitnodiging opnieuw versturen',
     'trainees.help' => 'Wie toegang heeft, of de uitnodiging al is aangenomen, en de knoppen die bij een account horen. Voortgang en resultaat staan bij Inschrijvingen.',
 
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Groep',
-    'translations.group.appearance' => 'Weergave',
+    // Eén woord voor één pagina: de naam van de resource, enkelvoud en meervoud.
+    'translations.model' => 'Vertaling',    'translations.group.appearance' => 'Weergave',
     'translations.group.login' => 'Inloggen',
     'translations.group.invitations' => 'Uitnodigingen',
     'translations.group.emails' => 'E-mails',

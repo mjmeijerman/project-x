@@ -204,6 +204,42 @@ it('keeps a user-facing literal out of the panel classes', function (): void {
     expect($offenders)->toBe([], "These strings are read by an admin and live outside lang/:\n".implode("\n", $offenders));
 });
 
+it('keeps a resource name out of the class that returns it', function (): void {
+    // The names a resource answers with are not arguments to a method, so the scan above
+    // walks past them: `getPluralModelLabel(): string { return 'Vertalingen'; }` put a
+    // Dutch word in the English panel's navigation and nothing failed. A page name is
+    // copy like any other, so the fence reads the return as well.
+    $offenders = [];
+
+    foreach (literalFiles() as $path) {
+        if (str_contains($path, '/views/') || ! str_ends_with($path, '.php')) {
+            continue;
+        }
+
+        $source = (string) preg_replace('!/\*.*?\*/!s', '', (string) file_get_contents($path));
+        $source = (string) preg_replace('!//[^\n]*!', '', $source);
+
+        preg_match_all(
+            '/function\s+(get[A-Za-z]*Label|get[A-Za-z]*Title|getHeading|getSubheading)\s*\([^)]*\)\s*:[^{]*\{(.*?)\n    \}/s',
+            $source,
+            $methods,
+            PREG_SET_ORDER,
+        );
+
+        foreach ($methods as $method) {
+            preg_match_all('/return\s+([\'"])((?:\\\\.|(?!\1).)*)\1/s', $method[2] ?? '', $returns);
+
+            foreach ($returns[2] ?? [] as $value) {
+                if (literalIsCopy($value)) {
+                    $offenders[] = $path.': return \''.$value.'\'';
+                }
+            }
+        }
+    }
+
+    expect($offenders)->toBe([], "These page names are read by an admin and live outside lang/:\n".implode("\n", $offenders));
+});
+
 it('holds the rule over the files it claims to read', function (): void {
     $files = literalFiles();
 

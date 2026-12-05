@@ -139,6 +139,8 @@ its own previews at 16/32/96/180 px", and this is that control.
 | `NoBareIdsTest` | both panel lists name the person and the course, carry no bare uuid in the visible text, keep the uuid on the detail page where it is labelled as one, and say on each list which question it answers |
 | `RowActionConventionTest` | no text button inside a table, every icon button has an `aria-label` equal to its `title` and holds a drawn mark, and the screen's primary action keeps its words |
 | `ShellNavIconsTest` | the learner shell's three ways round are drawn, named, and exactly one is `aria-current` |
+| `PanelAvatarTest` | the panel draws the avatar itself: the markup holds no `ui-avatars.com` and the picture holds no fetchable URL, and the initials sit on the instance's own brand colour |
+| `ShellPreferencesTest` | the language and palette switches sit inside the header on every shell - the learner's, the account shell a stranger meets from a mail, and the error page - with the active language announced |
 | `CodeStylingTest` | a fenced block renders as `language-*` code, the stylesheet dresses it from tokens, and a fence nobody labelled stays plain |
 | `MailPartsTest` | all five mails in both parts and both languages: no placeholder survives, both palettes are inline, every class in the body has a dark override, and the text part says the words the HTML part says |
 | `FaviconCropperTest` | the favicon has its own 1:1 frame beside the logo's 4:1 one, each upload field has exactly one cropper keyed on its own label, a vector is left to the field, and the field still works without JavaScript |
@@ -159,7 +161,79 @@ Two existing tests changed, both upward and both recorded in their commit:
 ## Still a decision, not a silence
 
 - **One page or two for Inschrijvingen and Deelnemers.** They now ask different questions
-  and cross-reference each other. Merging them is a product decision, not a design fix.
+  and cross-reference each other. Merging them is a product decision, not a design fix -
+  and it was answered below: they stay two.
 - **The seat action lives on the participant row.** It belongs, by the write path, on the
   enrollment; two existing tests pin it on the participant table and this sweep may not
   edit them. Left where the tests expect it, relabelled.
+
+## Verification pass (after #39-#56)
+
+Twelve changes landed after the sweep merged: the panel follows its tokens without a
+refresh, brand images are normalised server-side, the product says "2FA", signing out ends
+at `/`, the seat mail names the course, the front door was rebuilt, and the security work
+moved headers, throttles and one exit from GET to POST. So this pass is not a second
+audit. It re-checks the sweep, row by row, against the code that is there now, and it asks
+the two questions the sweep never asked.
+
+### The two questions the sweep left open
+
+| Question | Verdict | Where it is held |
+|---|---|---|
+| Do the language and palette controls sit in the header of every screen? | **They did not.** Every learner page, the front door, the error page and the panel's own bar carried them; the account shell did not. It had no bar at all, so `/wachtwoord-vergeten`, `/wachtwoord-herstellen/{token}` and `/uitnodiging-beheerder/{token}` offered no language and no palette. Fixed in `layouts/plain`. | `tests/Functional/Design/ShellPreferencesTest.php` asserts both switches inside `header` on the learner shell, the account shell and the error page; `tests/e2e/verify.spec.ts` asserts the same in a browser on every route, at 375 and 1280 pixels |
+| Are Inschrijvingen and Deelnemers two pages? | **Two, and they stay two** - the operator's decision, recorded here so no later pass merges them. Each states which question it answers and links to the other. | `NoBareIdsTest`, third test |
+
+### Row by row
+
+Position is the column the sweep never checked: where a control or a word actually sits.
+
+| Sweep's verdict | Still true? | Position |
+|---|---|---|
+| Row actions are square icon buttons with no words; the screen's primary action keeps its words | yes | in the row / in the toolbar above the table |
+| The language switch is a word in a fixed-size box, the palette a glyph | yes | header, right-hand group, on every shell |
+| The learner's three ways round are drawn glyphs with `aria-current` | yes | header, left of the preferences |
+| The quiz no longer scrolls the page on load | yes - the only `scrollIntoView` left runs inside the submit handler, after a refusal | centred on the first unanswered question, on a submit nobody asked for |
+| The certificate card's "Openen" is a drawn external mark | yes | in the card, under the certificate number |
+| The preference boxes are fixed size, so a switch does not reflow the top bar | yes | header, both widths, no overflow measured |
+| A uuid in the panel appears only in the labelled support block | yes on the lists, **no on the trainee's detail page** - fixed | the "Inschrijving" row printed the uuid as the link text; the id is in "Voor support" now |
+| The panel says a state in a word | yes on participants and enrollments, **no on courses** - fixed | the Status column printed `published` |
+| The five mails render in both parts, both languages, both palettes | yes | `MailPartsTest` |
+| The seat-notice mail names the course | yes | subject and first sentence |
+| "Dit account" in the clear-2FA copy | yes | panel, participants |
+| The landing copy is the rewritten one | yes | front door, both languages |
+| English and Dutch say the same thing | **no**: `errors.event_chain_too_deep` still read "Handling this event nests too deep" in English after the Dutch sentence was rewritten - fixed | the sentence an admin reads on a failed page |
+
+### Defects found and fixed here
+
+1. The account shell had no language or palette switch (above).
+2. The trainee's detail page printed the enrollment's uuid as the text of a link called
+   "Inschrijving". The link says "Inschrijving bekijken" / "View enrollment"; the id
+   moved into the support block, labelled as one.
+3. The English panel's navigation said "Vertalingen": `TranslationResource` returned two
+   literals. Both come from `lang/` now, and `NoLiteralCopyTest` reads the `return` of a
+   label method, which is the hole they fell through.
+4. The course list printed the stored state (`published`) where every other table says a
+   word. `panel.status.*` gained draft, published and archived.
+5. Detail pages printed raw timestamps (`2026-12-05 12:38:54`) where the lists formatted
+   them; both call `dateTime()` now.
+6. The panel's user menu asked `ui-avatars.com` for the admin's initials on every page and
+   the page's own CSP refused it: a broken image, plus a request to a third party naming
+   who is signed in. `InitialsAvatarProvider` draws the initials locally in a data URI.
+7. The appearance page had three `h1` - the panel's own and one per specimen. The
+   preview's head is a section heading with the head's shape (`h2`), so the screen has one
+   title again.
+
+### Still open, and why
+
+- **A 404 for an address that matches no route is rendered in the instance's default
+  language.** `/bestaat-niet` answers in Dutch while `/uitnodiging/bogus` - the same view,
+  reached through a route - answers in the visitor's language: for an unmatched address
+  Laravel renders the error view before the `web` group runs, so `VisitorPreferences` never
+  applies. The fix is a global middleware or an earlier locale in `bootstrap/app.php`,
+  outside this pass's files.
+- **"1 questions to go" on a one-question lesson.** Two forms of the sentence are needed
+  (`trans_choice`), and `tests/e2e/journey.spec.ts:97` asserts the wrong one verbatim, so
+  the fix arrives with a test edit this pass may not make.
+- **Dates in the panel read "dec. 5, 2026 12:38:54" in Dutch**: month-first, with a Dutch
+  month word, because that is the framework's default format. Dutch order ("5 dec. 2026")
+  is one format string per column, if the operator wants it.

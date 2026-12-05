@@ -42,14 +42,17 @@ final class TranslationResource extends Resource
 
     protected static ?string $slug = 'translations';
 
+    // Named from the lang files, like every other resource: an admin who reads the panel
+    // in English was shown "Vertalingen" in the navigation, because the two words below
+    // were the only labels in the panel written into the code.
     public static function getModelLabel(): string
     {
-        return 'Vertaling';
+        return __('panel.translations.model');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'Vertalingen';
+        return __('panel.features.translations.label');
     }
 
     public static function canCreate(): bool

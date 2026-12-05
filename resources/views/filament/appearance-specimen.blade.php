@@ -42,8 +42,11 @@
     <x-shell.header :brand="$tokens->brand" :logo-url="$logoUrl ?? null" :interactive="false" :mode="$mode" />
 
     <main class="specimen">
+        {{-- The panel's page above this block already carries the screen's one h1; a
+             preview of a page is a section of it, not a second page. The shape is the
+             head's, which is what this block demonstrates. --}}
         <div class="page-head">
-            <h1>{{ __('panel.specimen.title', ['mode' => $label]) }}</h1>
+            <h2>{{ __('panel.specimen.title', ['mode' => $label]) }}</h2>
             <p class="lede">{{ __('panel.specimen.lede') }}</p>
         </div>
 

@@ -226,13 +226,16 @@ final class TraineeResource extends Resource
                         ->label(__('panel.table.course'))
                         ->state(fn (TraineeRecord $record): string => $rows->course($record->course_id) ?? '-')
                         ->url(fn (TraineeRecord $record): ?string => $rows->courseUrl($record->course_id)),
+                    // A link with words, not the link's own address: the row said
+                    // "Inschrijving" over a uuid, which is neither the course nor a way in.
                     TextEntry::make('enrollment_id')
                         ->label(__('panel.table.enrollment'))
+                        ->formatStateUsing(fn (): string => __('panel.action.open_enrollment'))
                         ->placeholder('-')
                         ->url(fn (TraineeRecord $record): ?string => $rows->enrollmentUrl($record->enrollment_id)),
-                    TextEntry::make('invited_at')->label(__('panel.table.invited_at')),
-                    TextEntry::make('invitation_expires_at')->label(__('panel.table.invitation_expires')),
-                    TextEntry::make('activated_at')->label(__('panel.table.activated_at'))->placeholder('-'),
+                    TextEntry::make('invited_at')->label(__('panel.table.invited_at'))->dateTime(),
+                    TextEntry::make('invitation_expires_at')->label(__('panel.table.invitation_expires'))->dateTime(),
+                    TextEntry::make('activated_at')->label(__('panel.table.activated_at'))->dateTime()->placeholder('-'),
                 ]),
             // Last, and labelled: the id a support desk asks for, not a row's identity.
             Section::make(__('panel.record.technical'))
@@ -242,6 +245,12 @@ final class TraineeResource extends Resource
                         ->label(__('panel.record.id'))
                         ->helperText(__('panel.record.id_help'))
                         ->fontFamily('mono')
+                        ->copyable()
+                        ->copyMessage(__('panel.record.id_copied')),
+                    TextEntry::make('enrollment_id')
+                        ->label(__('panel.record.enrollment_id'))
+                        ->fontFamily('mono')
+                        ->placeholder('-')
                         ->copyable()
                         ->copyMessage(__('panel.record.id_copied')),
                 ]),

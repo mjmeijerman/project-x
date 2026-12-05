@@ -10,6 +10,7 @@ use App\Filament\Support\CourseContent;
 use App\Filament\Support\CourseRules;
 use App\Filament\Support\CourseTitles;
 use App\Filament\Support\DomainRefusal;
+use App\Filament\Support\PanelRows;
 use App\Filament\Support\TranslationRefusal;
 use App\Support\OutboxNow;
 use Filament\Actions\Action;
@@ -76,6 +77,9 @@ final class CourseResource extends Resource
                     ->state(fn (CourseRecord $record): string => app(CourseTitles::class)->of($record)),
                 TextColumn::make('status')
                     ->label(__('panel.table.status'))
+                    // In words, like every other state in the panel: the column stores
+                    // `published` and the page that reads Dutch said so.
+                    ->formatStateUsing(fn (mixed $state): string => app(PanelRows::class)->status(is_string($state) ? $state : null))
                     ->badge(),
                 TextColumn::make('published_at')
                     ->label(__('catalog.published'))
