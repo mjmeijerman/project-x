@@ -15,14 +15,40 @@
     `scope` is what makes the panel's preview honest and harmless: the draft tokens are
     rendered under #appearance-preview, so the preview shows the colours the admin just
     typed without repainting the panel around it.
+
+    `filament` adds the panel's own colour scale to the same block (see the note where it is
+    built): the panel reads its ten shades per colour from here, so a save that replaces
+    this block moves the panel's buttons with it.
 --}}
-@props(['tokens', 'media' => true, 'scope' => ':root', 'followOs' => null, 'id' => null])
+@props(['tokens', 'media' => true, 'scope' => ':root', 'followOs' => null, 'id' => null, 'filament' => false])
 
 @php
     $follow = $followOs ?? $tokens->followsSystem();
     $shared = $tokens->sharedVariables();
     $light = $tokens->variablesForMode('light');
     $dark = $tokens->variablesForMode('dark');
+
+    /*
+     * The panel's colour scale, in the token block and nowhere else.
+     *
+     * Filament paints itself from ten shades per colour (`--primary-50` .. `--primary-950`),
+     * and the panel provider used to hand it a palette computed when the layout rendered. A
+     * Livewire save never re-renders the layout, so the brand colour moved in the block and
+     * stayed put in every button - the operator's "ik moet nog steeds refreshen".
+     *
+     * The ramp is emitted here instead, from the same token set as every other value, so the
+     * block the save replaces is the block the panel reads. The numbers are Filament's own
+     * generator (`Color::hex`), not a second idea of what a 600 is, and only the panel asks
+     * for them: the learner shell spends its tokens directly and would carry ten variables
+     * per colour for nothing.
+     */
+    $ramps = [];
+
+    if ($filament) {
+        foreach (['primary', 'success', 'warning', 'danger'] as $token) {
+            $ramps[$token] = \Filament\Support\Colors\Color::hex($tokens->brandColour($token, 'light'));
+        }
+    }
 @endphp
 
 <style @if (filled($id)) id="{{ $id }}" @endif>
@@ -33,6 +59,11 @@
 @endforeach
 @foreach ($light as $property => $value)
         {{ $property }}: {{ $value }};
+@endforeach
+@foreach ($ramps as $token => $ramp)
+@foreach ($ramp as $shade => $value)
+        --vakproef-{{ $token }}-{{ $shade }}: {{ $value }};
+@endforeach
 @endforeach
     }
 

@@ -26,7 +26,6 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Vakproef\Shared\Application\Appearance\CurrentAppearance;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
-use Vakproef\Shared\Infrastructure\Theme\PublicIcon;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
 
 /**
@@ -67,11 +66,18 @@ final class AdminPanelProvider extends PanelProvider
             // The panel's own tab icon is the same one the pages emit, in the same three
             // states: an uploaded favicon, else the logo's square rendition, else the
             // shipped icon. A panel that shows a different icon than the site is a second
-            // truth about the brand.
-            ->favicon(fn (): string => app(PublicIcon::class)->url(
-                app(CurrentAppearance::class)->tokens()->icon,
-                app(CurrentAppearance::class)->tokens()->logo,
-            ))
+            // truth about the brand. It is rendered by our own head block (panel-icons)
+            // rather than by `->favicon()`, because Filament draws that link from the
+            // layout: one file, one href, frozen at whatever the first render saw. The
+            // block is the list every page links, and a save can hand the open page a new
+            // one (AppearanceSettings::reemit).
+            // `colors()` is not where the panel's palette is *decided* any more: the token
+            // block emits the same ten shades per colour, and `panel-palette` points
+            // Filament's variables at them, so a save that replaces the block moves every
+            // button without a reload. What is kept here is the palette Filament reads in
+            // PHP - its contrast-aware components pick a shade from it and write the value
+            // inline, so handing it a constant would paint those components in the shipped
+            // colours. Same generator, same hue, one block that the browser re-reads.
             ->colors(fn (): array => [
                 'primary' => Color::hex(app(CurrentAppearance::class)->tokens()->primary),
                 'success' => Color::hex(app(CurrentAppearance::class)->tokens()->success),
@@ -101,11 +107,27 @@ final class AdminPanelProvider extends PanelProvider
                 // the new block after Save (AppearanceSettings::reemit): a Livewire
                 // action re-renders the component, never the layout, and a token set the
                 // page cannot re-read is a save that needs F5.
+                //
+                // `filament` adds the panel's colour scale to this block, which is what
+                // makes the panel's buttons follow a saved brand colour without a reload.
                 static fn (): string => view('components.theme-tokens', [
                     'tokens' => app(CurrentAppearance::class)->tokens(),
                     'media' => false,
                     'id' => AppearanceSettings::TOKENS_ELEMENT,
+                    'filament' => true,
                 ])->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                // The tab icon, from the same list every page in the instance links.
+                static fn (): string => view('filament.panel-icons')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                // Filament's colour variables, pointed at the token block above. After its
+                // own `:root` block, because source order decides between two declarations
+                // of `--primary-600`.
+                static fn (): string => view('filament.panel-palette')->render(),
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
