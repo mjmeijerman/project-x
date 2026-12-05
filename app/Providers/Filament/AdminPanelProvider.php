@@ -8,6 +8,7 @@ use App\Filament\Pages\AppearanceSettings;
 use App\Http\Middleware\AdminPanelAuthenticate;
 use App\Http\Middleware\ApplyAdminLocale;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Support\InitialsAvatarProvider;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -63,6 +64,12 @@ final class AdminPanelProvider extends PanelProvider
             ->brandName(fn (): string => app(CurrentAppearance::class)->tokens()->brand)
             ->brandLogo(fn (): ?string => app(PublicLogo::class)->url(app(CurrentAppearance::class)->tokens()->logo))
             ->brandLogoHeight(fn (): string => app(CurrentAppearance::class)->tokens()->logoHeight.'px')
+            // The avatar, drawn here instead of fetched from ui-avatars.com: the policy the
+            // middleware sets allows `img-src 'self' data: blob:`, so a third-party URL is a
+            // broken image, and naming it in the policy would post every admin's name to it.
+            // The class needs no closure - it reads the brand colour per render itself - but
+            // it sits here, with the other brand values, because it is one of them.
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             // The panel's own tab icon is the same one the pages emit, in the same three
             // states: an uploaded favicon, else the logo's square rendition, else the
             // shipped icon. A panel that shows a different icon than the site is a second
