@@ -87,7 +87,7 @@ def login_buckets() -> None:
     print("honest login from the same address:", response.status_code, read_back(locked))
 
     print("== the same client, a second address: is there a per-IP bucket? (PW-06)")
-    # Ten accounts, five guesses each: the sweep a credential-stuffing run would do, cut
+    # Ten accounts, five guesses each: the sweep a password-spraying run would do, cut
     # down to a size that measures the rule rather than the network.
     sweep = []
     for n in range(1, 11):
