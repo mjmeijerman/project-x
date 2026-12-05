@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\AdminLocaleController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Auth\AdminInvitationController;
+use App\Http\Controllers\Auth\AdminLogoutController;
 use App\Http\Controllers\Auth\RequestPasswordResetController;
 use App\Http\Controllers\Auth\RestorePasswordController;
 use App\Http\Controllers\Auth\TraineeLoginController;
@@ -152,6 +153,19 @@ Route::middleware('auth:admin')->group(function (): void {
 });
 
 Route::match(['get', 'post'], '/beheerder/terug-naar-beheer', [ImpersonationController::class, 'stop'])->name('admin.impersonate.stop');
+
+/*
+ * The two ways out, and both end at the front door of the product.
+ *
+ * Signing out is not a failure: the login page at the moment somebody asked to leave
+ * tells them to prove themselves again. So both doors answer `/`, and neither throws
+ * the other door's sign-in away - one browser holds two, and leaving one is not leaving
+ * both. The panel's URL and route name stay Filament's own, because the topbar's logout
+ * form posts to them; only the answer changes.
+ */
+Route::post('/admin/logout', AdminLogoutController::class)
+    ->middleware('auth:admin')
+    ->name('filament.admin.auth.logout');
 /*
  * The second factor.
  *
