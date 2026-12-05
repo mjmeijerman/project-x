@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Vakproef\Shared\Infrastructure\Http;
 
 use Closure;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Contracts\Encryption\Encrypter;
+use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,6 +29,17 @@ use Vakproef\Shared\Domain\Translation\Locale;
  * The panel is deliberately not in this middleware's path: an admin's own language
  * and mode belong to the panel (Filament stores those itself), and a learner's cookie
  * must not change what the admin sees.
+ *
+ * It runs in two places, and the order is the point (bootstrap/app.php): globally, where it
+ * also answers the request that matches no route at all, and again inside the `web` group.
+ * A 404 is rendered by the framework outside every group, so a visitor whose own language
+ * is English was answered in the instance's default language - while a route that exists
+ * and refuses answered correctly, because that one *is* in the group.
+ *
+ * The two passes see different things: before routing there is no session yet, so the
+ * cookie is all the first pass has; the second pass, after StartSession, also reads the
+ * session, which is the stronger of the two (a browser that refuses cookies still keeps
+ * the visitor's choice for the rest of the visit).
  */
 final class VisitorPreferences
 {
@@ -35,7 +49,7 @@ final class VisitorPreferences
 
     public const LOCALE_SESSION = 'vakproef.locale';
 
-    public function __construct(private CurrentAppearance $appearance) {}
+    public function __construct(private CurrentAppearance $appearance, private Encrypter $encrypter) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -67,16 +81,50 @@ final class VisitorPreferences
 
     private function locale(Request $request): ?string
     {
-        $session = $request->session()->get(self::LOCALE_SESSION);
-        $candidate = is_string($session) ? $session : $request->cookie(self::LOCALE_COOKIE);
+        // No session on the first pass (see the class comment): the cookie is the whole of
+        // what a request that matched no route can offer.
+        $session = $request->hasSession() ? $request->session()->get(self::LOCALE_SESSION) : null;
+        $candidate = is_string($session) ? $session : $this->cookie($request, self::LOCALE_COOKIE);
 
         return is_string($candidate) && in_array($candidate, Locale::SHIPPED, true) ? $candidate : null;
     }
 
     private function mode(Request $request): ?string
     {
-        $candidate = $request->cookie(self::THEME_COOKIE);
+        $candidate = $this->cookie($request, self::THEME_COOKIE);
 
         return is_string($candidate) && in_array($candidate, ThemeTokens::DEFAULT_MODES, true) ? $candidate : null;
+    }
+
+    /**
+     * A cookie's value, unwrapped when nobody has unwrapped it yet.
+     *
+     * EncryptCookies is the `web` group's middleware, so the first pass - the one that runs on
+     * a request that matched no route, before any group - reads the value exactly as the
+     * browser sent it: ciphertext, with the cookie's own name carried inside it. The second
+     * pass reads it already decrypted. Same two steps the group's middleware takes (decrypt
+     * without unserialising, then the name prefix) and the same outcome when the value is not
+     * one of ours: it is returned as it was found, and the caller judges it.
+     */
+    private function cookie(Request $request, string $name): ?string
+    {
+        $value = $request->cookie($name);
+
+        if (! is_string($value)) {
+            return null;
+        }
+
+        try {
+            $plain = $this->encrypter->decrypt($value, false);
+        } catch (DecryptException) {
+            return $value;
+        }
+
+        if (! is_string($plain) || ! CookieValuePrefix::validate($name, $plain, $this->encrypter->getAllKeys())) {
+            // A well-formed payload that belongs to another cookie: not this visitor's choice.
+            return null;
+        }
+
+        return CookieValuePrefix::remove($plain);
     }
 }

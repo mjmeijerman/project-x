@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Vakproef\Shared\Infrastructure\Theme;
 
 use Illuminate\Contracts\Filesystem\Factory as FilesystemManager;
+use Throwable;
 
 /**
  * The one place an uploaded logo becomes a URL.
@@ -14,6 +15,13 @@ use Illuminate\Contracts\Filesystem\Factory as FilesystemManager;
  * the public disk is not linked into the web root, so `Storage::url()` hands out a path
  * that answers 403. That was a real defect - the admin uploaded a logo, the pages kept
  * showing the shipped one, and nothing said why.
+ *
+ * Every URL carries the version of the file it names. The route's path never changes when
+ * a new upload writes new pixels under the same file names, so without a version the
+ * browser keeps the bytes it already holds for the whole five minutes BrandLogoController
+ * allows, and only a hard refresh shows the new mark - the operator's "logo na refresh".
+ * Size and modification time are two stats and no read: cheap enough to spend on every
+ * page, and different the moment the file is rewritten.
  */
 final readonly class PublicLogo
 {
@@ -34,7 +42,7 @@ final readonly class PublicLogo
             return null;
         }
 
-        return route('brand.logo', ['instance' => $parts[0], 'file' => $parts[1]]);
+        return $this->href($parts[0], $parts[1]);
     }
 
     /**
@@ -55,7 +63,7 @@ final readonly class PublicLogo
             return null;
         }
 
-        return route('brand.logo', ['instance' => $parts[0], 'file' => $file]);
+        return $this->href($parts[0], $file);
     }
 
     /**
@@ -76,8 +84,45 @@ final readonly class PublicLogo
         $file = sprintf('icon-%d.png', $size);
 
         return $this->exists(self::DIRECTORY.$parts[0].'/'.$file)
-            ? route('brand.logo', ['instance' => $parts[0], 'file' => $file])
+            ? $this->href($parts[0], $file)
             : $this->rendition($path, $size);
+    }
+
+    /**
+     * One stored file as a URL, with the version of the bytes behind it.
+     *
+     * The version is of *this* file, not of the logo the admin uploaded: a rendition is
+     * rewritten on its own when the picture changes, so each URL answers for the bytes the
+     * browser would download from it.
+     */
+    private function href(string $instance, string $file): string
+    {
+        $version = $this->version(self::DIRECTORY.$instance.'/'.$file);
+
+        return $version === null
+            ? route('brand.logo', ['instance' => $instance, 'file' => $file])
+            : route('brand.logo', ['instance' => $instance, 'file' => $file, 'v' => $version]);
+    }
+
+    /**
+     * The identity of the stored bytes: their size and the moment they were written.
+     *
+     * Not the content: this runs for every brand URL on every page, and a hash would read
+     * five files per render. A file of exactly the same size written within the same second
+     * as its predecessor keeps the version, which is the one case this does not catch - and
+     * a re-encoded rendition is not it, since its size follows its pixels.
+     */
+    private function version(string $path): ?string
+    {
+        $disk = $this->filesystems->disk('public');
+
+        try {
+            return sprintf('%d-%d', $disk->size($path), $disk->lastModified($path));
+        } catch (Throwable) {
+            // A file that vanished between the existence check and here is simply served
+            // unversioned; a logo nobody can stat is not a reason to fail a page.
+            return null;
+        }
     }
 
     /**

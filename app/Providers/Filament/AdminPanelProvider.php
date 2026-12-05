@@ -63,7 +63,15 @@ final class AdminPanelProvider extends PanelProvider
             // long-lived worker until it restarted, which is the defect this replaces.
             ->brandName(fn (): string => app(CurrentAppearance::class)->tokens()->brand)
             ->brandLogo(fn (): ?string => app(PublicLogo::class)->url(app(CurrentAppearance::class)->tokens()->logo))
-            ->brandLogoHeight(fn (): string => app(CurrentAppearance::class)->tokens()->logoHeight.'px')
+            // Not a height: the *name* of the token that holds it. Filament writes whatever
+            // this returns onto the logo `<img>` as an inline style while the layout renders,
+            // and a Livewire save never re-renders the layout - so a pixel value copied here
+            // was the operator's "hoogte van het logo pas na refresh": the block moved and the
+            // image kept its height. A `var()` written once resolves against the token block on
+            // every paint, and the block a save replaces is that same block. The token is in
+            // that block and nowhere else (ThemeTokens::sharedVariables), so the two cannot
+            // disagree.
+            ->brandLogoHeight('var(--vakproef-logo-height)')
             // The avatar, drawn here instead of fetched from ui-avatars.com: Filament's own
             // provider answers a URL there, and the policy the middleware sets allows
             // `img-src 'self' data: blob:` - so a third-party URL is a broken image, and

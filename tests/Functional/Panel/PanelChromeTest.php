@@ -170,6 +170,25 @@ it('derives the smaller radius steps once, in the token block, and asks for them
     }
 });
 
+it('takes the logo’s height from the token, so a save can move it', function (): void {
+    Storage::disk('public')->put('brand/demo/logo-128.png', 'png');
+
+    withPanelTokens(panelTokens(['logo' => 'brand/demo/logo-128.png', 'logo_height' => 72]));
+
+    $html = (string) $this->actingAs(anAdmin(), 'admin')->get('/admin')->assertOk()->getContent();
+
+    preg_match('/<img[^>]*fi-logo[^>]*>/', $html, $match);
+
+    $tag = $match[0] ?? '';
+
+    // Filament writes this attribute while the layout renders, and a Livewire save never
+    // re-renders the layout: a pixel value there is the operator's "hoogte van het logo pas
+    // na refresh". The token's name is safe on the page, a copy of its value is not.
+    expect($tag)->toContain('fi-logo')
+        ->and($tag)->toContain('height: var(--vakproef-logo-height)')
+        ->and($tag)->not->toMatch('/height:\s*\d+(?:\.\d+)?(?:px|rem)/');
+});
+
 it('renders no name, number or measurement of its own into the panel’s radius rule', function (): void {
     // The file names the elements that spend the token and nothing else; the value comes
     // from the token block in the head, which is the only place a value is written.
