@@ -50,7 +50,7 @@ return [
         'submit' => 'Send me a link',
         'sent' => 'If this address is known to us, an email has been sent.',
         'choose' => 'Choose a new password',
-        'done' => 'Your password has been saved. You can sign in now.',
+        'done' => 'Your password is changed. Other devices are signed out; sign in with your new password.',
         'problem' => 'This link has expired or was already used. Ask for a new one below.',
     ],
 ];

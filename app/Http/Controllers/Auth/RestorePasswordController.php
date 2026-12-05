@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Http\Support\OtherSessions;
 use App\Support\Accounts;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,7 @@ final readonly class RestorePasswordController
         private EventDispatcher $events,
         private Hasher $hasher,
         private Clock $clock,
+        private OtherSessions $others,
     ) {}
 
     public function show(string $token): View
@@ -75,6 +77,13 @@ final readonly class RestorePasswordController
         }
 
         $this->tokens->consume(AccountToken::hashOf($token), $now);
+
+        // Everybody else's session ends here, on this door only: a reset is what a person
+        // does when somebody may have had their password, and a session that outlives it
+        // is the hole the reset was opened for. The session that made the change keeps its
+        // place, so a person who was signed in on this device is not signed out by their
+        // own recovery - and the other door of the same browser is untouched.
+        $this->others->endFor($target->audience, $target->id, $request->session()->getId());
 
         return redirect()
             ->route($target->audience === Audience::Admin ? 'filament.admin.auth.login' : 'login')
