@@ -67,7 +67,9 @@ return [
     'trainee_already_active' => 'This participant already has an account and needs no new invitation.',
 
     // Shared
-    'event_chain_too_deep' => 'Handling this event nests too deep.',
+    // The admin reads this on a page: it says what to do, not how the chain works. The
+    // Dutch sentence was rewritten in the sweep and this one was left behind.
+    'event_chain_too_deep' => 'One step followed too many others. Try again; if it keeps failing, tell your administrator.',
     'invalid_theme' => 'The theme of this instance is invalid.',
     'invalid_translation_key' => 'This translation key is invalid.',
     'unknown_instance' => 'This instance is not known.',

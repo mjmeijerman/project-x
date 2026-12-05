@@ -29,6 +29,12 @@
     }
 
     .vp.centred { display: flex; align-items: center; }
+    /* The account shell (set a password, forgotten password, an admin's first login):
+       the top bar across the screen, the card centred in what is left of it. The bar is a
+       sibling of `main`, so these two rules replace the single centred row the shell used
+       before it had one. */
+    .vp.plain { display: flex; flex-direction: column; }
+    .vp.plain main { display: flex; flex-direction: column; justify-content: center; flex: 1 0 auto; width: 100%; }
 
     .vp a { color: var(--vakproef-primary); text-underline-offset: 3px; }
     .vp header { border-bottom: 1px solid var(--vakproef-border); background: var(--vakproef-surface); }
@@ -531,7 +537,10 @@
     .vp .skip:focus { left: 1rem; top: .75rem; }
 
     .vp .page-head { margin-bottom: 1.75rem; }
-    .vp .page-head h1 { margin-bottom: .35rem; }
+    /* The head is the page's title, whatever level the document needs it at: the panel's
+       preview is a page inside a page, so its head is a section heading and still has to
+       look like the head of a page. */
+    .vp .page-head :is(h1, h2) { margin: 0 0 .35rem; font-size: 2.25rem; letter-spacing: -.02em; }
     .vp .page-head .lede { margin-bottom: 0; }
     .vp .back { margin: 0 0 1rem; }
 
@@ -692,7 +701,7 @@
         .vp .bar { padding: .75rem 1rem; gap: .6rem; }
         .vp .bar .brand { font-size: .7rem; letter-spacing: .1em; }
         .vp main { padding: 1.5rem 1rem 3rem; }
-        .vp h1 { font-size: 1.65rem; }
+        .vp h1, .vp .page-head :is(h1, h2) { font-size: 1.65rem; }
         .vp .lede { font-size: 1rem; }
         .vp .card { padding: var(--vakproef-density-row) 1rem; }
         .vp .specimen-swatch {

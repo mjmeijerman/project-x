@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\AppearanceSettings;
+use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\AdminPanelAuthenticate;
 use App\Http\Middleware\ApplyAdminLocale;
 use App\Http\Middleware\RequireTwoFactor;
@@ -86,6 +87,10 @@ final class AdminPanelProvider extends PanelProvider
                 'gray' => Color::Slate,
             ])
             ->darkMode(true)
+            // The initials are drawn locally: Filament's own provider asks
+            // ui-avatars.com for them, which the page's CSP blocks and which told a third
+            // party who was signed in. See InitialsAvatarProvider.
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             // The instance's default mode is a token, so the panel starts in it: an admin
             // who chose "light" for their instance does not get a dark panel because their
             // laptop is dark. Filament's own switch still overrides it per admin, and our

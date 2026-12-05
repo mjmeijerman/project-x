@@ -108,9 +108,11 @@ final class EnrollmentResource extends Resource
                         ->formatStateUsing(fn (?string $state): string => $rows->status($state))
                         ->color(fn (EnrollmentRecord $record): string => $rows->enrollmentColour($record)),
                     TextEntry::make('enrolled_at')
-                        ->label(__('panel.table.enrolled_at')),
+                        ->label(__('panel.table.enrolled_at'))
+                        ->dateTime(),
                     TextEntry::make('completed_at')
                         ->label(__('panel.table.completed_at'))
+                        ->dateTime()
                         ->placeholder('-'),
                 ]),
             // Last, and labelled: an id a person can copy for support, never a row's name.

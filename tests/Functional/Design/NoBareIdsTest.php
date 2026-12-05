@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Filament\Resources\EnrollmentResource\Pages\ListEnrollments;
 use App\Filament\Resources\EnrollmentResource\Pages\ViewEnrollment;
 use App\Filament\Resources\TraineeResource\Pages\ListTrainees;
+use App\Filament\Resources\TraineeResource\Pages\ViewTrainee;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -164,6 +165,32 @@ it('keeps the id on the detail page, where it is labelled as one', function (): 
         ->toContain('EHBO voor de praktijk')
         ->toContain(__('panel.record.technical'))
         ->toContain(__('panel.record.id'));
+});
+
+it('names the way into the enrollment on the trainee detail page, and hides its uuid', function (): void {
+    $fixture = designEnrollment();
+
+    $text = designVisibleText(
+        Livewire::actingAs(anAdmin(), 'admin')
+            ->test(ViewTrainee::class, ['record' => $fixture['trainee']->id])
+            ->assertOk()
+            ->html()
+    );
+
+    // The row carried a link labelled "Inschrijving" over the enrollment's uuid: neither
+    // the course nor a word, just an address. The link says where it goes now.
+    expect($text)->toContain(__('panel.action.open_enrollment'));
+
+    // The id itself is still reachable, in the one place it is labelled as an id - the
+    // support block at the bottom - and nowhere above it.
+    expect($text)->toContain(__('panel.record.technical'))
+        ->toContain(__('panel.record.enrollment_id'));
+
+    $before = strstr($text, __('panel.record.technical'), true);
+
+    expect($before)->toBeString()
+        ->and((string) $before)->not->toContain($fixture['enrollment']->toString())
+        ->and((string) $before)->not->toContain($fixture['trainee']->id);
 });
 
 it('says on each list which question it answers, and links to the other one', function (): void {

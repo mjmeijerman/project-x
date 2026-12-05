@@ -248,11 +248,15 @@ return [
     'status.completed' => 'Completed',
     'status.withdrawn' => 'Withdrawn',
     'status.invited' => 'Invited',
+    'status.draft' => 'Draft',
+    'status.published' => 'Published',
+    'status.archived' => 'Archived',
     // An id is a number a support desk asks for, never a row's name.
     'record.id' => 'Technical id',
     'record.id_help' => 'For support only: this number belongs to this row.',
     'record.technical' => 'For support',
     'record.id_copied' => 'Copied',
+    'record.enrollment_id' => 'Enrollment id',
 
     // The two lists answer two questions, and each page says which one.
     'enrollments.help' => 'Who is on which course: progress, attempts and the result. Who has access and whether the invitation was accepted is on Participants.',
@@ -267,12 +271,14 @@ return [
      */
     'action.view' => 'View',
     'action.open_certificate' => 'Open certificate',
+    'action.open_enrollment' => 'View enrollment',
     'action.resend_invitation' => 'Resend invitation',
     'trainees.help' => 'Who has access, whether the invitation was accepted, and the actions that belong to an account. Progress and results are on Enrollments.',
 
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Group',
-    'translations.group.appearance' => 'Appearance',
+    // The one word for one page: the resource's own name, singular and plural.
+    'translations.model' => 'Translation',    'translations.group.appearance' => 'Appearance',
     'translations.group.login' => 'Sign in',
     'translations.group.invitations' => 'Invitations',
     'translations.group.emails' => 'Emails',
