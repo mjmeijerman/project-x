@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\ApiThrottle;
 use App\Http\Middleware\AssignCorrelationId;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\PinInstanceHost;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
@@ -67,6 +68,25 @@ return Application::configure(basePath: dirname(__DIR__))
         // The second factor, in front of both doors: the panel appends it to its own
         // list, the learner group names it with its guard.
         $middleware->alias(['two-factor' => RequireTwoFactor::class]);
+
+        /*
+         * The JSON answer is forced as part of the `api` group itself (PW-05).
+         *
+         * Not from routes/api.php, which is where it used to be: the image boots with a
+         * cached route table (docker/entrypoint.sh runs `route:cache`), and on a cached
+         * boot Laravel reads the routes from that file and never executes the route
+         * files. A group edited at load time was therefore absent from the stack that
+         * actually served the request - the suite, which boots uncached, could not see
+         * it, and the shipped image answered a redirect to the login page where the API
+         * owed a 401. The group is rebuilt from here on every request, cached routes or
+         * not, so this is the copy that survives.
+         *
+         * Prepended, because the priority list ranks authentication above anything it
+         * does not know: listed after it, this one would run once the 401 had already
+         * become a redirect. In front of the group's own entries, the caller's missing
+         * Accept header still matters when authentication looks at it.
+         */
+        $middleware->api(prepend: [ForceJsonResponse::class]);
 
         /*
          * The API's budget counts before the token is looked at, and left to itself the
