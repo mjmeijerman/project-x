@@ -20,6 +20,7 @@ from lib import BASE
 ANNA = "00000000-0000-4000-8000-0000000b0001"
 BRAM = "00000000-0000-4000-8000-0000000b0002"
 ANNA_COURSE = "00000000-0000-4000-8000-00000000c001"
+COURSE_B = "00000000-0000-4000-8000-00000000c002"
 
 JSON = {"Content-Type": "application/json", "Accept": "application/json"}
 
@@ -60,6 +61,23 @@ def main() -> None:
     ).status_code
     # Reading a course is open to both account kinds, but not to a stranger.
     out["learner reads a course"] = call("GET", f"/courses/{ANNA_COURSE}", trainee).status_code
+
+    # PW-01, from the API side: one learner, one course, twice. The second answer is the
+    # rule, not a row; count.py reads the table behind it.
+    out["enrol the same course twice (first)"] = call(
+        "POST", "/enrollments", trainee, {"learner_id": ANNA, "learner_name": "Anna", "course_id": COURSE_B}
+    ).status_code
+    out["enrol the same course twice (second)"] = call(
+        "POST", "/enrollments", trainee, {"learner_id": ANNA, "learner_name": "Anna", "course_id": COURSE_B}
+    ).status_code
+
+    # PW-09: a course id that was never published. 409 course_not_published named the wrong
+    # state; 404 is the answer the finding asked for.
+    unknown = call(
+        "POST", "/enrollments", trainee,
+        {"learner_id": ANNA, "learner_name": "Anna", "course_id": "00000000-0000-4000-8000-00000000dead"},
+    )
+    out["enrol in a course that does not exist"] = (unknown.status_code, (unknown.json() or {}).get("state"))
 
     # The budget: an address without a token gets 20 a minute, then 429.
     codes = [call("GET", f"/courses/{ANNA_COURSE}").status_code for _ in range(24)]

@@ -21,6 +21,9 @@ import re
 import requests
 
 from lib import A, anna_login, mails
+from urllib.parse import urlparse
+
+HONEST = urlparse(A).netloc
 
 RESET_TOKEN = r"[A-Za-z0-9]{40,}"
 
@@ -30,7 +33,15 @@ def ask_reset(label: str, headers: dict) -> str:
     # The attacker's own session, minted under the forged Host: a 419 would only prove
     # that a *stranger* cannot reuse somebody else's session, which is not the question.
     page = client.get(A + "/wachtwoord-vergeten", headers=headers, timeout=20)
-    token = re.search(r'name="_token"\s+value="([^"]+)"', page.text).group(1)
+    token_match = re.search(r'name="_token"\s+value="([^"]+)"', page.text)
+    if token_match is None:
+        # Since PW-12 was fixed a foreign Host is refused before a controller runs, so
+        # there is no form to take a token from. That refusal is the finding's answer,
+        # and printing it is worth more than crashing on its absence.
+        print(f"{label}: {page.status_code} no form on /wachtwoord-vergeten "
+              f"(refused before a controller ran) body={len(page.text)} bytes")
+        return ""
+    token = token_match.group(1)
     before = len(mails("anna@example.com"))
     response = client.post(
         A + "/wachtwoord-vergeten",
@@ -80,7 +91,7 @@ def panel_invitation(headers: dict) -> None:
 
 def main() -> None:
     print("== the reset link, for four different ideas of \"which host am I\"")
-    clean = ask_reset("Honest Host", {"Host": "127.0.0.1:3420"})
+    clean = ask_reset("Honest Host", {"Host": HONEST})
     forged = ask_reset("Host: evil.attacker.test", {"Host": "evil.attacker.test"})
     forwarded = ask_reset("X-Forwarded-Host: evil.attacker.test", {"X-Forwarded-Host": "evil.attacker.test"})
     both = ask_reset(

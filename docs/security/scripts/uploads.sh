@@ -23,10 +23,16 @@ if [ -z "$totp_key" ]; then
     exit 1
 fi
 
+# --network host and the instance's published address, not `--network vakproef-pentest`
+# and http://nginx: since PW-12 every URL the application generates is pinned to APP_URL,
+# so a browser that reaches the instance under another name is redirected to one it
+# cannot resolve ("chrome-error://chromewebdata"), and this journey would fail for a
+# reason that has nothing to do with uploads. APP_URL here is PENTEST_A from lib.py's
+# environment - the same address every other script uses.
 docker run --rm \
-    --network vakproef-pentest \
+    --network host \
     -v "$here/uploads:/src:ro" \
-    -e APP_URL=http://nginx \
+    -e APP_URL="${PENTEST_A:-http://127.0.0.1:3420}" \
     -e PENTEST_ADMIN_EMAIL="${PENTEST_ADMIN_EMAIL:-admin@markmeijerman.eu}" \
     -e PENTEST_ADMIN_TOTP="$totp_key" \
     -e PENTEST_INSTANCE="${PENTEST_INSTANCE:-demo}" \

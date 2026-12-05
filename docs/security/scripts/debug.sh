@@ -24,6 +24,7 @@ if [ -f "$here/.stack.env" ]; then
 fi
 export APP_KEY=${APP_KEY:?run stack.sh up first, it writes .stack.env}
 export PENTEST_IMAGE=${PENTEST_IMAGE:-vakproef/app:prod}
+export DEBUG_PORT=${DEBUG_PORT:-3427}
 
 dc() { docker compose -p vakproef-pentest-debug -f "$compose" "$@"; }
 
@@ -35,9 +36,9 @@ for mode in false true; do
     dc up -d --wait --wait-timeout 120 >/dev/null 2>&1 || true
     # Two failing requests: one DB read, one write, because a 500 is produced in both.
     curl -sS -o "$out/body-$mode.html" -D "$out/headers-$mode.txt" \
-        "http://127.0.0.1:3427/certificates/CERT-2026-PW99-BCD2" || true
+        "http://127.0.0.1:${DEBUG_PORT:-3427}/certificates/CERT-2026-PW99-BCD2" || true
     curl -sS -o "$out/write-$mode.html" -D "$out/write-headers-$mode.txt" \
-        -d "email=anna@example.com" "http://127.0.0.1:3427/wachtwoord-vergeten" || true
+        -d "email=anna@example.com" "http://127.0.0.1:${DEBUG_PORT:-3427}/wachtwoord-vergeten" || true
     dc down -v --remove-orphans >/dev/null 2>&1 || true
 done
 

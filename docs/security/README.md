@@ -11,10 +11,104 @@ Two runs, and the commit each was measured on is part of the evidence:
 |---|---|---|---|
 | first | `vakproef/app:prod` @ `f008068` | `feat/pentest` | the eleven findings PW-01 to PW-11, the panel through `panel_login.mjs` |
 | second (this file) | `vakproef/app:prod` @ `0c8e889` | `feat/pentest-full` | the upload path in a browser, time-shifted clocks, a second instance, races, bounded load, the scanners. PW-12 to PW-19 |
+| retest (below) | `vakproef/app:retest` @ `7d11545` | `feat/pentest-retest` | the same eighteen findings (there is no PW-14) re-measured after #50, #53, #54 and #56 — a verdict each, and one still open |
 
 A finding from the first run is re-verified where the second run re-measured it; where it was not, the
 row says so instead of implying it. Nothing in `src/`, `app/`, `config/`, `docker/` or `deploy/` was
 changed by either review: the harness lives in `docs/security/scripts/` and is the reproduction.
+
+## The retest, on `7d11545` (2026-12-05)
+
+The findings above were re-measured against `main` after the four fix pull requests, on a fresh
+production image built from main — `vakproef/app:retest`, `docker/buildx-build.sh prod`, created
+2026-12-05T13:37:20 from `7d11545`. Nothing in `src/`, `app/`, `config/`, `docker/`, `deploy/` or
+`resources/` was touched to get these answers; the two code changes below are the harness, and each
+says why.
+
+**Verdicts.** `fixed` means the proving request now answers the way the recommendation asked;
+`partially fixed` means the hole closed but the same finding still has a reachable half; `open` means
+nothing changed; `no longer applicable` means the behaviour is unchanged and is now a recorded decision.
+
+| finding | verdict | command | what it answered |
+|---|---|---|---|
+| PW-01 duplicate enrolment | fixed | `./stack.sh seed && python3 count.py && python3 race.py && python3 tokens.py` | one row, not two, and `enrollments_learner_id_course_id_unique` exists; 8 concurrent enrolments all answer 409 and add 0 rows; the API answers 201 then 409 |
+| PW-02 unthrottled resend | fixed | `python3 abuse.py` | ten posts to `/uitnodiging/opnieuw` answer `302, 302, 302, 429 …`; 3 mails, not 10 |
+| PW-03 cookie never Secure | fixed | `./stack.sh secure on; curl -skD - -o /dev/null https://127.0.0.1:3416/login` | with the shipped `SESSION_SECURE_COOKIE=true` both cookies carry `secure` and `Strict-Transport-Security: max-age=31536000; includeSubDomains` is present; with `false` the session cookie loses `secure` while the redirect is still `https` — the flag decides, not the proxy |
+| PW-04 GET ends a session | fixed | `python3 sessions.py /tmp/pw/admin.json` then a POST with the shell's token | `GET /beheerder/terug-naar-beheer` → **405**, `Allow: POST`, impersonation still active; `POST` with the token → 302 `/admin` and the borrow is over. Afterwards `/admin` answers 302 `/admin/login`: the admin signs in again (unchanged, and not what this finding was about) |
+| PW-05 API answers 302 | **open** | `python3 tokens.py`; then dispatch `/enrollments` through the kernel inside the container | `POST /enrollments` with no token and no `Accept` still answers 302 to `/login`; `bootstrap/cache/routes-v7.php` contains no `ForceJsonResponse`, so `routes/api.php:51` never runs under `route:cache` |
+| PW-06 login throttle | partially fixed | `python3 throttle.py` | five wrong passwords for anna lock bram from the same address (`Te veel pogingen`), so the per-IP bucket exists; an account can still be locked by a stranger spending its own five guesses |
+| PW-07 no CSP | fixed | `python3 headers.py` | every HTML page carries `Content-Security-Policy: default-src 'self'; … object-src 'none'` and a `Permissions-Policy` |
+| PW-08 open Redis | no longer applicable | `docker exec vakproef-pentest-redis-1 redis-cli ping`; `grep -A4 '^  redis:' deploy/docker-compose.prod.yml` | still `PONG` with an empty `requirepass` — and ADR-0010 accepts that: the shipped service publishes no port and joins no network but the instance's own |
+| PW-09 409 for a missing course | fixed | `python3 tokens.py` | an unknown course id answers 404 |
+| PW-10 revoked page names the learner | no longer applicable | `python3 certificates.py` | unchanged (`200`, name, reason, `X-Robots-Tag: noindex`); ADR-0011 records it as the decision |
+| PW-11 banner, doubled header | partially fixed | `curl -skD - -o /dev/null https://127.0.0.1:3416/brand/demo/logo-96.png` | one `X-Content-Type-Options`, not two; the instance's nginx answers `Server: nginx`; the build number came from this harness's own TLS proxy, which now sets `server_tokens off` as well |
+| PW-12 host is the client's | fixed | `python3 hostheader.py` | `Host: evil.attacker.test` → **400** before a controller runs; a forged `X-Forwarded-Host` still mails a link, and the link is built from `APP_URL` |
+| PW-13 no static files | fixed | `curl -sk -o /dev/null -w '%{http_code} %{content_type}\n' https://127.0.0.1:3416/css/filament/filament/app.css` | `200 text/css`, 700,812 bytes; `/js/filament/filament/app.js` `200`; `/brand/demo/logo-96.png` `200` |
+| PW-15 SVG tracking pixel | fixed | `./uploads.sh` (journey 4) | the hostile SVG is refused by the pipeline: `/brand/demo/favicon.svg` is still `404` and `logo-96.png` is unchanged after the attempt |
+| PW-16 the ceiling is the browser's | fixed | `./uploads.sh` (journey 5); `tests/Integration/Shared/FaviconSizeCeilingTest.php` | the ceiling moved into the pipeline as a 12 MB *input* limit, so a 696 kB file is shrunk rather than refused and a request that skips the field is still refused; the browser's 512 KB is advisory and always was |
+| PW-17 race answers 500 | fixed | `python3 race.py` | `[302, 409, 409, 409, 200, 200, 200, 409]` — one acceptance, no 500, one account |
+| PW-18 base image CVEs | partially fixed | `CVE_REPORT=/tmp/retest-trivy.json ./scripts/image-cve-gate.sh vakproef/app:retest` | 72 HIGH and 1 CRITICAL, 0 fixable (was 236 and 4); `composer audit` clean; the count cannot reach zero on a Debian base, so the gate fails on *fixable* findings and passes this image |
+| PW-19 `APP_DEBUG=true` | open (Info) | `./debug.sh` | `1,133,030` bytes with 248 `vendor/laravel` lines, unchanged; the default is `false` in `config/app.php` and in `deploy/docker-compose.prod.yml`, so this needs an operator to switch it on |
+
+PW-05 is the one an attacker can use today, and it is a one-line move: `ForceJsonResponse` has to be
+prepended where it survives `route:cache` — `bootstrap/app.php` (`$middleware->api(prepend: …)`) or a
+service provider, as Filament does — instead of at `routes/api.php:51`, which is not executed when the
+image boots with a cached route table. The Pest test passed because the test suite runs without one.
+
+### What changed since the first report
+
+Four pull requests, and the finding ids each claimed:
+
+| PR | branch | commits | ids |
+|---|---|---|---|
+| #50 | `feat/security-transport` | `bd0a4fb` (13 files, 840 insertions) | PW-03, PW-07, PW-11, PW-12 — `PinInstanceHost`, `SecurityHeaders`, `config/trustedproxy.php`, HSTS and `server_tokens off` in `deploy/` |
+| #53 | `feat/uploads-race` | `4c9ba7b` (13 files, 801) | PW-15, PW-16, PW-17 — `SvgSelfContained`, `FaviconRenditions`, the invitation-redemption transaction |
+| #54 | `feat/security-image` | `6f3009c` (8 files, 412) | PW-13, PW-18 — the `public-assets` volume, `scripts/image-cve-gate.sh`, `docker/smoke-prod-static.sh` |
+| #56 | `feat/security-app` | `7d11545` (21 files, 616) | PW-01, PW-02, PW-04, PW-05, PW-06, PW-09 — the unique index, `throttle:3,1,invitation-resend`, POST-only exit, `ForceJsonResponse`, the per-IP login bucket, `CourseNotFound` |
+
+Per-finding commits worth naming: `6c8dd0c` and `11a8bcf` (PW-01), `3deee6c` (PW-02), `8040bf3`
+(PW-03/PW-07), `6909635` (PW-04), `34da718` (PW-05), `2f30c21` (PW-06), `bd31d0d` (PW-09), `a38a0ef`
+(PW-13), `0af05fb` (PW-18 gate), `bfc3c0e` (PW-17), `002e1a7` (PW-16), `3d531d1` (PW-15), `375afae`
+(PW-07, the cropper's data URLs).
+
+Two changes arrived outside those four and are worth knowing when reading the numbers above: the
+favicon ceiling became 12 MB of input (`pr-favicon-size`), and PW-10/PW-08 became ADRs 0011 and 0010
+rather than fixes.
+
+### What this retest did not do
+
+- No new attack surface. This is the same eighteen requests against newer code: a fifth run that
+  looks for new holes is a different job.
+- No load, DoS or sustained brute force; `load.py` was not re-run.
+- No TLS termination, DNS or HSTS-preload test — the proxy is still this repository's self-signed
+  one, so what a real edge does with the same headers is not measured here.
+- No multi-instance isolation (`isolation.py`): it needs two instances, and this run had one.
+- No PHP-layer upload: the browser journey sends the crop, so the 12 MB input ceiling is pinned by
+  `FaviconSizeCeilingTest`, not by an attack from here.
+- No `semgrep`, `gitleaks` or `npm audit`: only trivy and `composer audit` were re-run.
+
+### Harness changes, and why
+
+- `lib.py` and the scripts that hardcoded `3420`-`3429` read `PENTEST_A`, `PENTEST_TLS`,
+  `PENTEST_CLOCK`, `PENTEST_B`, `PENTEST_MAILPIT`, `PENTEST_DB` instead. This run happened in a
+  delegate's port block while other stacks held 3420-3429; without that, two agents fight over a port.
+- `compose.pentest.yml` takes `PENTEST_IMAGE` (the assets container copied `vakproef/app:prod`, so
+  PW-13 would have been measured on the stale image) and passes `TRUSTED_PROXIES` through.
+- `stack.sh secure on|off` now writes `true`/`false`. It used to pass the literal `off`, which
+  Laravel's `env()` does not read as a boolean, so `secure off` measured a *Secure* cookie.
+- `stack.sh` exports `TRUSTED_PROXIES` and `DEBUG_PORT`; `compose.pentest-debug.yml` takes the port.
+- `tls/nginx.conf` sets `server_tokens off`: the proxy in front was the only thing printing a
+  version, and that made PW-11 look un-fixed when the instance was already silent.
+- `uploads.sh` runs the browser on `--network host` against `PENTEST_A` instead of `http://nginx`:
+  since PW-12 every generated URL is pinned to `APP_URL`, and an in-network browser is redirected to
+  an address it cannot resolve.
+- `hostheader.py` treats a 400 with no form as an answer instead of crashing on a missing token.
+- `tokens.py` gained the two cases the table cites it for: a duplicate enrolment (PW-01) and an
+  unknown course (PW-09).
+- `uploads/pentest.spec.ts` journey 4 asserted nothing about PW-15 (`favicon.svg` was `http-404`
+  before and after, so `stored` compared two identical digests); it now asserts the icon did not
+  change. The browser's own module (`playwright`) is not in the Playwright image: the journey needs
+  `npm install --no-save playwright@1.56.0` in the container before `node panel_login.mjs`.
 
 ## The stack under test
 
@@ -22,6 +116,12 @@ changed by either review: the harness lives in `docs/security/scripts/` and is t
 the production image, an nginx in front of it (`deploy/nginx.conf`, unmodified — the file that ships),
 MariaDB, Redis and Mailpit. Ports 3420-3429, network `172.29.77.0/24`, so it never touches the
 development stack or the CI gate's network.
+
+Those ports are defaults, not law: `stack.sh` takes `APP_PORT`, `MARIADB_PORT`, `REDIS_PORT`,
+`MAILPIT_PORT`, `MAILPIT_TEST_PORT`, `APP_PORT_B`, `TLS_PORT`, `CLOCK_PORT` and `DEBUG_PORT` from
+the environment, `lib.py` and the provers take the addresses (`PENTEST_A`, `PENTEST_TLS`,
+`PENTEST_CLOCK`, `PENTEST_B`, `PENTEST_MAILPIT`, `PENTEST_DB`), and `PENTEST_IMAGE` picks the image.
+The retest below ran on 3410-3417 with its own image, because another stack held the defaults.
 
 ```sh
 cd docs/security/scripts
@@ -48,7 +148,9 @@ Two deviations from the shipped compose, both deliberate and both in `compose.pe
 readable), and `DB_HOST=mariadb` instead of the host bridge (the shipped stack expects MariaDB on
 `172.17.0.1`). Neither touches the code path a finding is about.
 
-## Findings
+## Findings, first run
+
+These are the original write-ups, unchanged, from `f008068` and `0c8e889`.
 
 `PW-01` to `PW-11`. No Critical. One High (PW-03), and it is a deployment setting rather than code: two
 lines in `deploy/` and `bootstrap/app.php`. Two Mediums are behaviour a learner or a stranger can trigger
@@ -244,5 +346,22 @@ python3 headers.py && python3 certificates.py && python3 sessions.py && python3 
 ```
 
 The panel needs a browser: `scripts/panel_login.mjs` runs inside
-`mcr.microsoft.com/playwright:v1.56.0-noble` on the compose network and writes a storage state that
-`panel.py` reads with plain `requests`.
+`mcr.microsoft.com/playwright:v1.56.0-noble` and writes a storage state that `panel.py` and
+`sessions.py` read with plain `requests`.
+
+Two things about that container, both learned the hard way: it ships browsers but not the
+`playwright` module, so the command needs `npm install --no-save playwright@1.56.0`; and since PW-12
+every URL the application generates is pinned to `APP_URL`, so it runs with `--network host` and
+`APP_URL=$PENTEST_A` — on the compose network, a redirect lands on a name the container cannot
+resolve and the page becomes `chrome-error://chromewebdata/`.
+
+```sh
+totp=$(./stack.sh exec php -r 'require "/var/www/html/vendor/autoload.php"; echo Vakproef\Shared\Infrastructure\Account\DemoTwoFactor::keyFor("admin@markmeijerman.eu");')
+docker run --rm --network host -v /tmp/pw:/pw -w /pw -e APP_URL="$PENTEST_A" -e ADMIN_TOTP="$totp" \
+  mcr.microsoft.com/playwright:v1.56.0-noble \
+  sh -c 'npm install --no-save playwright@1.56.0 && node /scripts/panel_login.mjs /pw/admin.json'
+```
+
+`./uploads.sh` does the same for the upload journey. `./debug.sh` (PW-19) and
+`scripts/image-cve-gate.sh` (PW-18) need the image and a scanner container respectively; the gate is
+the one `make ci` runs, so it is already pinned and offline-cacheable.
