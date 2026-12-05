@@ -4,9 +4,10 @@
 
 The API created the second row; this shows both of them and what the learner sees.
 """
+import os
 import subprocess
 
-DB = "vakproef-pentest-mariadb-1"
+DB = os.environ.get("PENTEST_DB", "vakproef-pentest-mariadb-1")
 LEARNER = "00000000-0000-4000-8000-0000000b0001"
 COURSE = "00000000-0000-4000-8000-00000000c001"
 

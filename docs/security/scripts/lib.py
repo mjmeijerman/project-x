@@ -27,17 +27,19 @@ from urllib.parse import urlparse
 
 import requests
 
-A = "http://127.0.0.1:3420"
-TLS = "https://127.0.0.1:3428"
-CLOCK = "http://127.0.0.1:3429"
-B = "http://127.0.0.1:3426"
-
-MAILPIT = "http://127.0.0.1:3424"
-MAILPIT_B = "http://127.0.0.1:3425"
-
 # The ports follow the block delegate assigns; the environment wins so a reader with
-# another block does not have to edit this file.
-BASE = os.environ.get("PENTEST_A", A)
+# another block does not have to edit this file. Every address is overridable for the
+# same reason: stack.sh takes APP_PORT and friends, and a harness whose scripts ignore
+# what the stack was told to bind measures the wrong process.
+A = os.environ.get("PENTEST_A", "http://127.0.0.1:3420")
+TLS = os.environ.get("PENTEST_TLS", "https://127.0.0.1:3428")
+CLOCK = os.environ.get("PENTEST_CLOCK", "http://127.0.0.1:3429")
+B = os.environ.get("PENTEST_B", "http://127.0.0.1:3426")
+
+MAILPIT = os.environ.get("PENTEST_MAILPIT", "http://127.0.0.1:3424")
+MAILPIT_B = os.environ.get("PENTEST_MAILPIT_B", "http://127.0.0.1:3425")
+
+BASE = A
 
 ANNA = ("anna@example.com", "Anna-Pentest-2026!")
 ANNA_TOTP = "PTFS2KQWHUR6CQHQZRXT5VJEWDNO6CKF"

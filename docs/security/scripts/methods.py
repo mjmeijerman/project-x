@@ -8,13 +8,14 @@ each. The question is what the edge says, not whether it can be broken today.
 """
 import socket
 import time
+from urllib.parse import urlparse
 
 import requests
 
 from lib import A, Client
 
-HOST = "127.0.0.1"
-PORT = 3420
+HOST = urlparse(A).hostname
+PORT = urlparse(A).port or 80
 
 
 def raw(request: str, read_seconds: float = 5.0) -> str:

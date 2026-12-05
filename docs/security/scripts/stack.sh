@@ -52,6 +52,9 @@ export CLOCK_PORT=${CLOCK_PORT:-3429}
 
 export APP_DEBUG=${APP_DEBUG:-false}
 export SESSION_SECURE_COOKIE=${SESSION_SECURE_COOKIE:-false}
+# Empty is the harness default; deploy/docker-compose.prod.yml ships `*`, and the PW-03
+# measurement runs with that value so it measures the deployment and not a stricter stack.
+export TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
 export PENTEST_IMAGE=${PENTEST_IMAGE:-vakproef/app:prod}
 export PENTEST_CLOCK_IMAGE=${PENTEST_CLOCK_IMAGE:-vakproef/app:prod-clock}
 export APP_URL=${APP_URL:-http://127.0.0.1:${APP_PORT}}
@@ -151,7 +154,14 @@ case "${1:-}" in
     echo "clock: $(dc_c exec -T app php -r 'echo (new DateTimeImmutable)->format(DATE_ATOM);')"
     ;;
   secure)
-    export SESSION_SECURE_COOKIE=${2:?usage: stack.sh secure on|off}
+    # on/off are for a person; what reaches the container must be the strings Laravel's
+    # env() reads as booleans. `off` is not one of them, so it used to arrive as the
+    # truthy string "off" and the cookie came out Secure with the flag nominally off.
+    case "${2:-}" in
+      on|true) export SESSION_SECURE_COOKIE=true ;;
+      off|false) export SESSION_SECURE_COOKIE=false ;;
+      *) echo "usage: stack.sh secure on|off" >&2; exit 2 ;;
+    esac
     dc_a up -d --force-recreate --wait --wait-timeout 180 app
     echo "SESSION_SECURE_COOKIE=${SESSION_SECURE_COOKIE}"
     ;;

@@ -88,7 +88,8 @@ def tls() -> None:
     print("byte count:", len(page))
 
     print("== what a stranger learns from the proxy's error page (no app behind it)")
-    print("plaintext http on the TLS port:", requests.get("http://127.0.0.1:3428/", timeout=20).status_code)
+    print("plaintext http on the TLS port:",
+          requests.get(TLS.replace("https://", "http://") + "/", timeout=20).status_code)
 
 
 def main() -> None:
