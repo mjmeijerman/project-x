@@ -63,6 +63,20 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // The visitor's own language and light/dark choice, on the public shell only:
         // the panel keeps its own locale and its own mode (Filament stores both).
+        //
+        // Twice, and the order is what it fixes. Globally, because a request that matches no
+        // route never enters a group: the framework renders that 404 outside every group, so
+        // an English visitor got the instance's default language on `/bestaat-niet` while a
+        // route that exists and refuses (`/uitnodiging/bogus`) answered English. Appended, so
+        // it is inside TrustProxies and beside ShareAppearance, which shares the palette the
+        // 404 also renders with.
+        //
+        // Then again in the `web` group, once StartSession has run: the first pass has no
+        // session to read yet, and the session is the stronger of the visitor's two memories
+        // ("a browser that refuses cookies still keeps their choice"). The second pass is
+        // also where the panel is recognisable by its route name, so the global pass cannot
+        // skip it - the panel's own ApplyAdminLocale settles that afterwards.
+        $middleware->append(VisitorPreferences::class);
         $middleware->web(append: [VisitorPreferences::class]);
 
         // The second factor, in front of both doors: the panel appends it to its own
