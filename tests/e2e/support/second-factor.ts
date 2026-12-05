@@ -50,7 +50,7 @@ export async function passSecondFactor(page: Page, key: string): Promise<void> {
   spent.set(key, step());
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    await page.getByLabel('Code', { exact: true }).fill(totp(key));
+    await page.getByLabel('2FA-code', { exact: true }).fill(totp(key));
     await page.getByRole('button', { name: 'Doorgaan' }).click();
 
     try {
@@ -69,9 +69,9 @@ export async function passSecondFactor(page: Page, key: string): Promise<void> {
  * The enrolment, from the choice page to the signed-in state. Returns the key it read.
  */
 export async function enrolWithApp(page: Page): Promise<string> {
-  await page.getByRole('button', { name: 'App gebruiken' }).click();
+  await page.getByRole('button', { name: 'Authenticator-app gebruiken' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Een app op je telefoon' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Een authenticator-app' })).toBeVisible();
 
   const key = await page.locator('[data-two-factor-key]').getAttribute('data-two-factor-key');
 
@@ -79,7 +79,7 @@ export async function enrolWithApp(page: Page): Promise<string> {
     throw new Error('The enrolment page did not print the key an app would scan.');
   }
 
-  await page.getByLabel('Code', { exact: true }).fill(totp(key));
+  await page.getByLabel('2FA-code', { exact: true }).fill(totp(key));
   await page.getByRole('button', { name: 'Bevestigen' }).click();
 
   // The ten recovery codes are shown once, in the response that records the factor:

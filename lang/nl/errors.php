@@ -83,7 +83,7 @@ return [
     'last_admin_refused' => 'Dit is de laatste actieve beheerder; deze omgeving zou daarna geen ingang meer hebben. Nodig eerst een tweede beheerder uit.',
     'removal_confirmation_mismatch' => 'Het getypte e-mailadres komt niet overeen met dit account.',
     'trainee_has_active_enrolment' => 'Deze deelnemer staat nog ingeschreven voor :course; trek die inschrijving eerst in.',
-    // The second factor: the two sentences a person can actually hit.
-    'two_factor_not_enrolled' => 'Je hebt je tweede factor nog niet ingesteld.',
-    'cannot_clear_own_two_factor' => 'Je kunt je eigen tweede factor niet wissen; vraag een andere beheerder.',
+    // 2FA: the two sentences a person can actually hit.
+    'two_factor_not_enrolled' => 'Je hebt je 2FA nog niet ingesteld.',
+    'cannot_clear_own_two_factor' => 'Je kunt je eigen 2FA niet wissen; vraag een andere beheerder.',
 ];

@@ -27,7 +27,7 @@ return [
         'password' => 'Wachtwoord',
         'confirmation' => 'Nog een keer',
         'submit' => 'Account aanmaken',
-        'signed_in' => 'Je account is zo aangemaakt; daarna vul je je tweede factor in.',
+        'signed_in' => 'Je account is aangemaakt. Stel daarna je 2FA in.',
         'resend' => 'Stuur mij een nieuwe link',
         'email' => 'Je e-mailadres',
         'problem' => [

@@ -25,7 +25,7 @@ return [
         'password' => 'Password',
         'confirmation' => 'Once more',
         'submit' => 'Create account',
-        'signed_in' => 'Your account is created next; after that you enter your second factor.',
+        'signed_in' => 'Your account is created. Then set up your 2FA.',
         'resend' => 'Send me a new link',
         'email' => 'Your email address',
         'problem' => [

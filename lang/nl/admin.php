@@ -34,7 +34,7 @@ return [
         'password' => 'Wachtwoord',
         'confirmation' => 'Nog een keer',
         'submit' => 'Wachtwoord opslaan',
-        'signed_in' => 'Je account is zo aangemaakt; daarna vul je je tweede factor in.',
+        'signed_in' => 'Je account is aangemaakt. Stel daarna je 2FA in.',
         'done' => 'Je wachtwoord is opgeslagen. Je kunt nu inloggen.',
         'used' => 'Deze link is al gebruikt of verlopen. Vraag een nieuwe aan.',
     ],

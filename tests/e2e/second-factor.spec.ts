@@ -61,24 +61,24 @@ test('a fresh trainee enrols with an e-mail code, and signs in with one', async 
   await page.getByLabel('Nog een keer').fill(CHOSEN);
   await page.getByRole('button', { name: 'Account aanmaken' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Kies je tweede factor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2FA instellen' })).toBeVisible();
 
   // The e-mail method: the code is mailed the moment the choice is made, and the page
   // says where it went.
   const enrolmentCode = await expectMail(ADDRESS);
 
-  await page.getByRole('button', { name: 'Mail gebruiken' }).click();
+  await page.getByRole('button', { name: '2FA-code per e-mail gebruiken' }).click();
 
-  await expect(page.getByText(`We hebben een code gestuurd naar ${ADDRESS}.`)).toBeVisible();
+  await expect(page.getByText(`We hebben een 2FA-code per e-mail gestuurd naar ${ADDRESS}.`)).toBeVisible();
 
   // A code that is not the mailed one answers with the sentence every refusal shares,
   // and the page stays where it is: the response cannot be used to probe.
-  await page.getByLabel('Code', { exact: true }).fill('000000');
+  await page.getByLabel('2FA-code', { exact: true }).fill('000000');
   await page.getByRole('button', { name: 'Bevestigen' }).click();
 
-  await expect(page.getByText('Deze code klopt niet of is verlopen.')).toBeVisible();
+  await expect(page.getByText('Die 2FA-code klopt niet of is verlopen.')).toBeVisible();
 
-  await page.getByLabel('Code', { exact: true }).fill(await enrolmentCode.code());
+  await page.getByLabel('2FA-code', { exact: true }).fill(await enrolmentCode.code());
   await page.getByRole('button', { name: 'Bevestigen' }).click();
 
   await expect(page.getByRole('heading', { name: 'Je herstelcodes' })).toBeVisible();
@@ -98,10 +98,10 @@ test('a fresh trainee enrols with an e-mail code, and signs in with one', async 
   await page.getByLabel('Wachtwoord', { exact: true }).fill(CHOSEN);
   await page.getByRole('button', { name: 'Inloggen' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Tweede factor' })).toBeVisible();
-  await expect(page.getByText(`We hebben een code gestuurd naar ${ADDRESS}.`)).toBeVisible();
+  await expect(page.getByRole('heading', { name: '2FA', exact: true })).toBeVisible();
+  await expect(page.getByText(`We hebben een 2FA-code per e-mail gestuurd naar ${ADDRESS}.`)).toBeVisible();
 
-  await page.getByLabel('Code', { exact: true }).fill(await signInCode.code());
+  await page.getByLabel('2FA-code', { exact: true }).fill(await signInCode.code());
   await page.getByRole('button', { name: 'Doorgaan' }).click();
 
   await expect(page).toHaveURL(/\/mijn-cursussen/);
@@ -117,6 +117,6 @@ test('the panel says which second factor an account has', async ({ page }) => {
   // Set by `vakproef:dev-admin`, and readable by the operator who may have to clear it.
   // The clear action is offered on your own row too, and refuses with a sentence: the
   // last path in must not be one you can cut, and a hidden button teaches nobody why.
-  await expect(row).toContainText('App');
-  await expect(row.getByRole('button', { name: 'Tweede factor wissen' })).toBeVisible();
+  await expect(row).toContainText('Authenticator-app');
+  await expect(row.getByRole('button', { name: '2FA wissen' })).toBeVisible();
 });

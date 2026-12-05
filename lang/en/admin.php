@@ -31,7 +31,7 @@ return [
         'password' => 'Password',
         'confirmation' => 'Once more',
         'submit' => 'Save password',
-        'signed_in' => 'Your account is set up next; after that you enter your second factor.',
+        'signed_in' => 'Your account is created. Then set up your 2FA.',
         'done' => 'Your password has been saved. You can sign in now.',
         'used' => 'This link has already been used or has expired. Ask for a new one.',
     ],
