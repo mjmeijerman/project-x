@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Vakproef\Enrollment\Infrastructure\Persistence;
 
+use Illuminate\Database\QueryException;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\Exception\AlreadyEnrolled;
 use Vakproef\Enrollment\Domain\Progress;
 use Vakproef\Enrollment\Domain\Quiz\Attempt;
 use Vakproef\Enrollment\Infrastructure\Projection\CourseCurriculumRecord;
@@ -35,12 +37,32 @@ final readonly class EloquentEnrollmentRepository implements EnrollmentRepositor
         );
     }
 
+    public function hasActive(Id $learnerId, Id $courseId): bool
+    {
+        return EnrollmentRecord::query()
+            ->where('learner_id', $learnerId->toString())
+            ->where('course_id', $courseId->toString())
+            ->where('status', 'active')
+            ->exists();
+    }
+
     public function save(Enrollment $enrollment): void
     {
-        EnrollmentRecord::query()->updateOrCreate(
-            ['id' => $enrollment->id()->toString()],
-            $this->mapper->toAttributes($enrollment),
-        );
+        try {
+            EnrollmentRecord::query()->updateOrCreate(
+                ['id' => $enrollment->id()->toString()],
+                $this->mapper->toAttributes($enrollment),
+            );
+        } catch (QueryException $refused) {
+            // The second row for one learner in one course is refused by the index, not by
+            // a check: two requests in flight both pass the command's question, and the
+            // loser has to hear which rule it broke instead of a 500 (PW-01).
+            if (! self::isDuplicateKey($refused)) {
+                throw $refused;
+            }
+
+            throw AlreadyEnrolled::for($enrollment->learnerId(), $enrollment->courseId());
+        }
 
         LessonProgressRecord::query()->where('enrollment_id', $enrollment->id()->toString())->delete();
 
@@ -66,6 +88,16 @@ final readonly class EloquentEnrollmentRepository implements EnrollmentRepositor
                 'recorded_at' => $attempt->recordedAt()->format('Y-m-d H:i:s'),
             ]);
         }
+    }
+
+    /**
+     * MariaDB's "Duplicate entry" for a unique key, and nothing else: a refused write for
+     * any other reason keeps its own exception and its own 500.
+     */
+    private static function isDuplicateKey(QueryException $refused): bool
+    {
+        return (string) $refused->getCode() === '23000'
+            && (int) ($refused->errorInfo[1] ?? 0) === 1062;
     }
 
     /**
