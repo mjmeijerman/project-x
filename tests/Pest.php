@@ -443,7 +443,10 @@ function traineeToken(?Id $learner = null): string
  */
 function emptySharedSchema(): void
 {
-    foreach (['personal_access_tokens', 'features', 'translations', 'admin_users', 'identities', 'appearance', 'shared_outbox_messages'] as $table) {
+    // `account_tokens` is on the list because a link outlives the test that minted it:
+    // the table is keyed by the hash of the secret, so a leftover row is not found by
+    // name, but a test that counts links would be counting yesterday's.
+    foreach (['personal_access_tokens', 'features', 'translations', 'admin_users', 'identities', 'account_tokens', 'appearance', 'shared_outbox_messages'] as $table) {
         DB::connection('shared')->table($table)->delete();
     }
 }

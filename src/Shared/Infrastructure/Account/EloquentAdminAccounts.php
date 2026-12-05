@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Vakproef\Shared\Infrastructure\Account;
 
 use App\Models\AdminUser;
+use Illuminate\Database\QueryException;
 use Vakproef\Shared\Domain\Account\Admin;
 use Vakproef\Shared\Domain\Account\AdminAccount;
 use Vakproef\Shared\Domain\Account\AdminAccounts;
 use Vakproef\Shared\Domain\Account\Audience;
 use Vakproef\Shared\Domain\Account\Identities;
+use Vakproef\Shared\Domain\Exception\AdminEmailAlreadyInUse;
 
 /**
  * The panel's role rows, read and written next to the identity they point at.
@@ -56,13 +58,26 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
 
     public function create(string $name, string $email, string $passwordHash): string
     {
-        $identity = $this->identities->claim($email, $passwordHash);
+        try {
+            $identity = $this->identities->claim($email, $passwordHash);
 
-        $row = AdminUser::query()->create([
-            'name' => $name,
-            'email' => $identity->email,
-            'identity_id' => $identity->id,
-        ]);
+            $row = AdminUser::query()->create([
+                'name' => $name,
+                'email' => $identity->email,
+                'identity_id' => $identity->id,
+            ]);
+        } catch (QueryException $refused) {
+            // Two submits for one address both pass the command's question and the second
+            // one is refused by the index, not by a check (PW-01, and the enrollment
+            // repository's ``save``): a slow panel link is a double click, and the loser
+            // has to hear which rule it broke instead of a 500 - and instead of a browser
+            // journey that waits a minute for a mail the crashed request never sent.
+            if (! self::isDuplicateKey($refused)) {
+                throw $refused;
+            }
+
+            throw AdminEmailAlreadyInUse::for($email);
+        }
 
         return (string) $row->getKey();
     }
@@ -183,6 +198,16 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
         }
 
         return new \DateTimeImmutable($value, new \DateTimeZone('UTC'));
+    }
+
+    /**
+     * MariaDB's "Duplicate entry" for a unique key, and nothing else: a refused write for
+     * any other reason keeps its own exception and its own 500.
+     */
+    private static function isDuplicateKey(QueryException $refused): bool
+    {
+        return (string) $refused->getCode() === '23000'
+            && (int) ($refused->errorInfo[1] ?? 0) === 1062;
     }
 
     private static function view(AdminUser $row): AdminAccount
