@@ -175,6 +175,24 @@ it('mails a new link when the address is known, and never says whether it was', 
         ->not->toBe(hash('sha256', 'een-uitnodiging'));
 });
 
+it('refuses the fourth resend in a minute, so one caller cannot post for everybody (PW-02)', function (): void {
+    anInvitedTrainee(uuid(1), 'anna@example.com', 'een-uitnodiging', now()->subHour()->toDateTimeString());
+
+    // Three a minute is what a person needs: a link that did not arrive, a typo in the
+    // address, one more try. The fourth is a machine, and every resend sends a mail.
+    for ($attempt = 1; $attempt <= 3; $attempt++) {
+        $this->post('/uitnodiging/opnieuw', ['email' => 'anna@example.com'])->assertRedirect('/login');
+    }
+
+    for ($attempt = 4; $attempt <= 10; $attempt++) {
+        $this->post('/uitnodiging/opnieuw', ['email' => 'anna@example.com'])->assertStatus(429);
+    }
+
+    // Seven refusals, three mails: the budget is per caller and per minute, and it is not
+    // shared with the other throttled routes on this instance.
+    Mail::assertSent(InvitationMail::class, 3);
+});
+
 it('answers an unknown address exactly like a known one, and mails nothing', function (): void {
     $this->post('/uitnodiging/opnieuw', ['email' => 'nobody@example.com'])
         ->assertRedirect('/login')

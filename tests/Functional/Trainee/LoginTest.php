@@ -116,10 +116,39 @@ it('counts the attempts per address, so one slow typist cannot lock the instance
         $this->post('/login', ['email' => 'anna@example.com', 'password' => 'fout']);
     }
 
-    // Bob's own address is untouched by Anna's five failures, and his right password
-    // takes him to his second factor like any other.
-    $this->post('/login', ['email' => 'bob@example.com', 'password' => 'een-heel-lang-wachtwoord'])
+    // Bob's own address is untouched by Anna's five failures, and his right password takes
+    // him to his second factor like any other - from his own address, because the per-ip
+    // budget is the second lock and Anna spent this one's (PW-06).
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+        ->post('/login', ['email' => 'bob@example.com', 'password' => 'een-heel-lang-wachtwoord'])
         ->assertRedirect(route('two_factor.enrol.choose'));
 
     $this->assertGuest('trainee');
+});
+
+it('spends the address budget, not only the account\'s, so one machine cannot spray (PW-06)', function (): void {
+    for ($account = 1; $account <= 10; $account++) {
+        aTrainee('slachtoffer'.$account.'@example.com', 'een-heel-lang-wachtwoord');
+    }
+
+    // Five wrong passwords from one address, spread over five accounts: a per-account
+    // budget would never see this, because no account is tried twice.
+    for ($account = 1; $account <= 5; $account++) {
+        $this->post('/login', ['email' => 'slachtoffer'.$account.'@example.com', 'password' => 'fout'])
+            ->assertSessionHasErrors(['email' => __('trainee.login.failed')]);
+    }
+
+    // The sixth name, with the right password, is refused: the address is out of budget and
+    // the sentence says so, instead of checking a password and pretending that mattered.
+    $this->post('/login', ['email' => 'slachtoffer6@example.com', 'password' => 'een-heel-lang-wachtwoord'])
+        ->assertSessionHasErrors('email');
+
+    expect((string) session('errors')->first('email'))->toContain('Te veel pogingen');
+
+    $this->assertGuest('trainee');
+
+    // Another address is untouched by it.
+    $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+        ->post('/login', ['email' => 'slachtoffer6@example.com', 'password' => 'een-heel-lang-wachtwoord'])
+        ->assertRedirect(route('two_factor.enrol.choose'));
 });

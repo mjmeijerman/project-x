@@ -7,6 +7,7 @@ namespace Vakproef\Enrollment\Application\Command;
 use Vakproef\Enrollment\Application\CourseCurriculum;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\EnrollmentRepository;
+use Vakproef\Enrollment\Domain\Exception\AlreadyEnrolled;
 use Vakproef\Enrollment\Domain\Exception\CourseNotPublished;
 use Vakproef\Shared\Application\CommandHandler;
 use Vakproef\Shared\Application\EventDispatcher;
@@ -50,6 +51,14 @@ final readonly class EnrollLearnerHandler implements CommandHandler
 
             if ($curriculum === null) {
                 throw CourseNotPublished::for($command->courseId);
+            }
+
+            // One seat per learner per course (PW-01): the API used to accept the same
+            // enrollment as often as it was called, and the learner's own list printed the
+            // course once per call. Asked here, and again by the unique index, because this
+            // question and the write it guards are not one step.
+            if ($this->enrollments->hasActive($command->learnerId, $command->courseId)) {
+                throw AlreadyEnrolled::for($command->learnerId, $command->courseId);
             }
 
             $enrollment = Enrollment::enroll(
