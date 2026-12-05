@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Vakproef\Shared\Domain\Account\Audience;
 
@@ -129,6 +130,7 @@ abstract class TestCase extends BaseTestCase
     {
         $this->useTestingDatabase();
         $this->useOwnCache();
+        $this->useOwnTempDisk();
 
         return parent::setUpTraits();
     }
@@ -176,6 +178,10 @@ abstract class TestCase extends BaseTestCase
     {
         $this->app['config']->set('cache.default', 'array');
         $this->app['config']->set('two_factor.cache_store', null);
+        // Filament asks for a store by name, and its own cache store is the file store in
+        // the browser stack. A test pushes and pulls its toast inside one request, so the
+        // array store answers it - and sixteen workers sharing one file tree do not.
+        $this->app['config']->set('filament.cache_store', 'array');
         $this->app->forgetInstance('cache');
         $this->app->forgetInstance('cache.store');
 
@@ -183,6 +189,41 @@ abstract class TestCase extends BaseTestCase
         // test is a 429 for a request that has not been made: it has to be rebuilt from
         // the store this test is on.
         $this->app->forgetInstance(RateLimiter::class);
+    }
+
+    /**
+     * Every worker uploads into a directory nobody else writes to.
+     *
+     * Livewire names the `tmp-for-tests` disk under APP_ENV=testing - that disk is a real
+     * directory for the browser journey, so it is not faked by the tests that need it - and
+     * all eight parallel workers were writing into the same tree. Livewire's own cleanup
+     * lists that tree, checks `exists()`, then calls `lastModified()`, so a file another
+     * worker moved away in that window fails as `UnableToRetrieveMetadata` / "filemtime():
+     * stat failed" in whichever upload was in flight: an upload test failing on a directory
+     * it does not own.
+     *
+     * `Storage::fake()` is the mechanism, because it is the one Laravel already gives a
+     * per-worker root to (`_test_{token}` behind the configured path) and it empties the
+     * directory at the start of every test. A serial run gets no token: it must keep the
+     * configured root, which is the one the browser journey running beside it also uses.
+     */
+    private function useOwnTempDisk(): void
+    {
+        $token = ParallelTesting::token();
+
+        if ($token === null || $token === false || $token === '') {
+            return;
+        }
+
+        Storage::fake('tmp-for-tests');
+
+        // The manager knows the new root; the config array is what a test (and the next
+        // reader) looks at, so the two say the same thing without anybody repeating
+        // Laravel's `_test_{token}` naming.
+        $this->app['config']->set(
+            'filesystems.disks.tmp-for-tests.root',
+            rtrim(Storage::disk('tmp-for-tests')->path(''), '/'),
+        );
     }
 
     private function useTestingDatabase(): void

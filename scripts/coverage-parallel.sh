@@ -37,7 +37,21 @@ for chunk in "${chunks[@]}"; do
         }
 
     (
-        "${compose[@]}" exec -T \
+        # A token is what gives a faked disk a root of its own, and the Integration chunk
+        # is the only one that fakes one: `Storage::fake('public')` in
+        # BrandUploadPipelineTest writes a file and reads it back, and chunks sharing a
+        # root lose it to whichever chunk emptied the directory in between - seen as
+        # `getimagesize(...): Failed to open stream: No such file or directory`.
+        #
+        # The other chunks keep the environment they had, on purpose: the Functional chunk
+        # is where the two-process race tests live, and a token there is a changed cache
+        # prefix and a changed storage root - a changed race window, for no benefit.
+        token=()
+        if [ "${chunk}" = Integration ]; then
+            token=(-e TEST_TOKEN=Integration)
+        fi
+
+        "${compose[@]}" exec -T "${token[@]}" \
             -e DB_DATABASE="${database}" \
             -e SHARED_DB_DATABASE="${database}" \
             -e CATALOG_DB_DATABASE="${database}" \

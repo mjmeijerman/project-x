@@ -83,7 +83,7 @@ final class AdminResource extends Resource
                         TextInput::make('name')->label(__('admin.invite_name'))->required()->maxLength(120),
                         TextInput::make('email')->label(__('admin.invite_email'))->email()->required()->maxLength(191),
                     ])
-                    ->action(fn (array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new AdminInvitationRequested(
+                    ->action(fn (array $data) => DomainRefusal::guardOrHalt(fn () => app(EventDispatcher::class)->dispatch(new AdminInvitationRequested(
                         Id::generate(),
                         new \DateTimeImmutable('now'),
                         Id::generate()->toString(),
@@ -106,7 +106,7 @@ final class AdminResource extends Resource
                     ->modalHeading(__('two_factor.panel.clear'))
                     ->modalDescription(__('two_factor.panel.clear_help'))
                     ->modalSubmitActionLabel(__('two_factor.panel.clear'))
-                    ->action(fn (AdminUser $record) => DomainRefusal::guard(function () use ($record): void {
+                    ->action(fn (AdminUser $record) => DomainRefusal::guardOrHalt(function () use ($record): void {
                         $actor = (string) auth('admin')->id();
 
                         if ((string) $record->getKey() === $actor) {
@@ -134,7 +134,7 @@ final class AdminResource extends Resource
                     ->modalHeading(__('panel.accounts.revoke'))
                     ->modalDescription(__('panel.accounts.revoke_explain'))
                     ->modalSubmitActionLabel(__('panel.accounts.revoke'))
-                    ->action(fn (AdminUser $record) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new AdminRemovalRequested(
+                    ->action(fn (AdminUser $record) => DomainRefusal::guardOrHalt(fn () => app(EventDispatcher::class)->dispatch(new AdminRemovalRequested(
                         Id::generate(),
                         new \DateTimeImmutable('now'),
                         (string) $record->getKey(),
@@ -159,7 +159,7 @@ final class AdminResource extends Resource
                     ->modalHeading(__('panel.accounts.delete'))
                     ->modalDescription(__('panel.accounts.delete_explain'))
                     ->modalSubmitActionLabel(__('panel.accounts.delete'))
-                    ->action(fn (AdminUser $record, array $data) => DomainRefusal::guard(fn () => app(EventDispatcher::class)->dispatch(new AdminRemovalRequested(
+                    ->action(fn (AdminUser $record, array $data) => DomainRefusal::guardOrHalt(fn () => app(EventDispatcher::class)->dispatch(new AdminRemovalRequested(
                         Id::generate(),
                         new \DateTimeImmutable('now'),
                         (string) $record->getKey(),
