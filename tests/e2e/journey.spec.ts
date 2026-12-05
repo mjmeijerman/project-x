@@ -92,9 +92,11 @@ async function answerQuiz(scope: import('@playwright/test').Locator, option: str
 
   expect(total).toBeGreaterThan(0);
 
-  // Nothing answered yet: there is nothing to press.
+  // Nothing answered yet: there is nothing to press. The sentence is a plural, so the
+  // assertion reads the same form the page does instead of pinning "vragen" for a quiz
+  // of any length.
   await expect(check).toBeHidden();
-  await expect(scope.locator('[data-quiz-remaining]')).toContainText(`Nog ${total} vragen te gaan`);
+  await expect(scope.locator('[data-quiz-remaining]')).toContainText(`Nog ${total} ${total === 1 ? 'vraag' : 'vragen'} te gaan`);
 
   for (let index = 0; index < total; index++) {
     await questions.nth(index).getByLabel(option).check();
