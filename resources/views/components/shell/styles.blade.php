@@ -340,8 +340,45 @@
 .vp .steps li::marker { color: var(--vakproef-secondary); font-weight: 600; }
     .vp .landing-block h2 { margin: 0 0 .5rem; font-size: .95rem; letter-spacing: .03em; text-transform: uppercase; color: var(--vakproef-muted); }
     .vp .course-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-    .vp .course-list li { padding: .75rem 1rem; border: 1px solid var(--vakproef-border); border-radius: calc(var(--vakproef-radius) / 2); background: var(--vakproef-surface); }
-    .vp .steps { margin: 0; padding-left: 1.25rem; display: grid; gap: .35rem; }
+    .vp .course-list li { display: flex; flex-wrap: wrap; gap: .15rem 1rem; align-items: baseline; justify-content: space-between; padding: .75rem 1rem; border: 1px solid var(--vakproef-border); border-radius: calc(var(--vakproef-radius) / 2); background: var(--vakproef-surface); }
+    /* How a visitor gets into a course, said on the card: the sentence that replaces the
+       link that used to end at a sign-in wall. */
+    .vp .course-title { font-weight: 600; }
+    .vp .course-access { font-size: .85rem; color: var(--vakproef-muted); }
+    .vp .steps { margin: 0; padding-left: 1.4rem; display: grid; gap: .5rem; }
+    .vp .steps li { padding-left: .4rem; }
+
+    /* The front door. One hero with the only large type on the page, one primary action,
+       and the proof below it in the shell's own card rather than a new component. */
+    .vp .landing-hero { padding-top: var(--vakproef-density-row); }
+    .vp .landing-hero .tagline { margin: 0 0 1.25rem; color: var(--vakproef-muted); font-size: .95rem; }
+    .vp .landing-hero h1 { max-width: 26ch; font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; letter-spacing: -.01em; }
+    .vp .landing-hero .lede { max-width: 44ch; margin-bottom: 0; }
+    .vp .landing-hero .actions { margin-top: 1.75rem; }
+    .vp .landing-hero .note { margin: .85rem 0 0; max-width: 40ch; }
+    .vp .landing-hero .meta { margin: .85rem 0 0; }
+    .vp .landing-hero .meta a { color: var(--vakproef-primary); }
+    .vp .card .status { margin: 0 0 .5rem; }
+    .vp .landing .card ul { margin: .5rem 0 0; padding-left: 1.1rem; display: grid; gap: .4rem; font-size: .95rem; }
+
+    /* The sample certificate. Not the certificate page and not a picture of one: the same
+       labels and the same tokens, so a brand colour or a logo moves here too. */
+    .vp .sample-certificate {
+        padding: calc(var(--vakproef-density-row) * 1.4) 1.5rem;
+        border: 1px solid var(--vakproef-border);
+        border-top: 4px solid var(--vakproef-primary);
+        border-radius: var(--vakproef-radius);
+        background: var(--vakproef-surface);
+    }
+    .vp .sample-head { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-start; justify-content: space-between; }
+    .vp .sample-head .certificate-mark { margin: 0; padding-left: .6rem; border-left: 3px solid var(--vakproef-primary); font-size: .8rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+    .vp .sample-fields { margin: 1.25rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
+    .vp .sample-fields > div { display: grid; gap: .15rem; }
+    .vp .sample-fields dt { margin: 0; }
+    .vp .sample-fields dd { margin: 0; }
+    .vp .sample-number { margin: 1.25rem 0 0; display: flex; flex-wrap: wrap; gap: .15rem .75rem; align-items: baseline; }
+    .vp .sample-number .number { font-size: 1.05rem; font-weight: 600; letter-spacing: .06em; }
+    .vp .landing-block .note { margin: 1rem 0 0; max-width: 52ch; }
 
     .vp dl { margin: 2rem 0 0; display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; font-size: .95rem; color: var(--vakproef-muted); }
     .vp dt { color: var(--vakproef-muted); }
@@ -670,6 +707,8 @@
         .vp .card-actions .button { flex: 1 1 auto; }
         .vp .prefs, .vp .preferences { gap: .35rem; }
         .vp .card-head { gap: .25rem; }
+        .vp .sample-fields { grid-template-columns: 1fr 1fr; gap: .75rem; }
+        .vp .sample-certificate { padding: var(--vakproef-density-row) 1rem; }
     }
 
     /* A certificate is printed and paper is light: printing uses the light palette
