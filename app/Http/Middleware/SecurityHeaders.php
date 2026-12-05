@@ -24,8 +24,14 @@ use Symfony\Component\HttpFoundation\Response;
  * injected tag or a markdown link cannot pull code from a third party. Tightening it to a
  * nonce-based policy is a change of its own, with the browser journey as the proof.
  *
+ * `connect-src` carries `data:` and `blob:` because the interface hands files around as
+ * object URLs: the cropper publishes its crop as a data URL for the field that owns the
+ * upload, and the browser journey reads it back by fetching that URL. Refusing them broke a
+ * journey without closing anything - a page that may already POST to itself gains nothing
+ * from reading its own bytes.
+ *
  * PW-03's other half: HSTS. It is only sent on a request the application believes is
- * secure, which after TrustConfiguredProxies means "nginx said https" - a plain-HTTP
+ * secure, which once TRUSTED_PROXIES names the proxy means "nginx said https" - a plain-HTTP
  * request must not carry it, or a laptop on http://localhost would tell its browser to
  * remember a promise for a year. deploy/nginx.conf sends it at the edge as well, for the
  * files that never reach PHP (favicon, robots.txt) and for the responses that die before a
@@ -48,7 +54,7 @@ final class SecurityHeaders
         ."img-src 'self' data: blob:; "
         ."font-src 'self' data:; "
         ."media-src 'self'; "
-        ."connect-src 'self'; "
+        ."connect-src 'self' data: blob:; "
         ."worker-src 'self' blob:; "
         ."manifest-src 'self'";
 

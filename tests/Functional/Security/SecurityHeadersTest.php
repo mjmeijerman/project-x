@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  * PW-03 is not a header bug, it is a trust bug: `X-Forwarded-Proto: https` changed nothing
  * because nothing configured the proxies - so `isSecure()` was false, the session cookie
  * went out without `Secure`, and a learner who typed `http://` once sent it in clear. The
- * fix is TRUSTED_PROXIES (config('app.trusted_proxies')), and these tests hold both halves:
+ * fix is TRUSTED_PROXIES (config('trustedproxy.proxies')), and these tests hold both halves:
  * with the proxy named the request knows it is secure and the cookie says so; with no
  * proxy named the same header is ignored, which is what keeps a laptop honest.
  */
@@ -32,6 +32,13 @@ it('sends the instance policy, the permissions policy and exactly one nosniff', 
     foreach (['default-src', 'script-src', 'style-src', 'img-src', 'connect-src'] as $directive) {
         expect($policy)->toMatch('/'.preg_quote($directive, '/')." [^;]*'self'/");
     }
+
+    // The interface hands files around as data and blob URLs and fetches them back - the
+    // cropper publishes its crop that way - so `connect-src` names both. Take them out and
+    // the browser journey's cropper spec fails with "Failed to fetch", which is how this
+    // line got here.
+    expect($policy)->toMatch('/connect-src [^;]*data:/')
+        ->and($policy)->toMatch('/connect-src [^;]*blob:/');
 
     expect((string) $response->headers->get('Permissions-Policy'))
         ->toContain('camera=()')
