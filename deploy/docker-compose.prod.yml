@@ -54,6 +54,15 @@ x-prod: &prod
 services:
   app:
     <<: *prod
+    # PW-13: nginx answers every static request from disk and never asks php-fpm for a
+    # file, so /var/www/html/public has to exist in *its* container too. It did not: the
+    # panel loaded without CSS or JS - no cropper, no Livewire, no upload - because
+    # /build/*, /css/filament/* and /js/filament/* fell through try_files to Laravel and
+    # came back 404. A named volume, not a bind mount: these files are built into the
+    # image and nothing writes them at runtime, so the volume is seeded from the image
+    # once and both containers read the same copy. nginx mounts it read-only.
+    volumes:
+      - public-assets:/var/www/html/public
     depends_on:
       redis:
         condition: service_healthy
@@ -70,6 +79,9 @@ services:
       - "127.0.0.1:8095:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # PW-13: the same volume the app mounts, read-only. Without it nginx has an empty
+      # document root and every asset request is a 404 that looks like a missing file.
+      - public-assets:/var/www/html/public:ro
     depends_on:
       app:
         condition: service_healthy
@@ -109,3 +121,5 @@ services:
 
 volumes:
   redis-data:
+  # PW-13: the sprite of public/ the image built, shared by app and nginx.
+  public-assets:

@@ -28,7 +28,10 @@ fi
 
 case "${name}" in
     image) inputs=(docker composer.json composer.lock package.json package-lock.json) ;;
-    smoke) inputs=(docker composer.json composer.lock package.json package-lock.json) ;;
+    # deploy/ as well: the smoke test boots deploy/docker-compose.prod.yml and asks it
+    # for the panel's assets (PW-13), so a change there can fail this step while every
+    # input above is byte-identical.
+    smoke) inputs=(docker deploy composer.json composer.lock package.json package-lock.json) ;;
     assets) inputs=(resources vite.config.js vite.config.ts package.json package-lock.json) ;;
     # The uid story is the image's entrypoint and the checkout's compose files: what it
     # proves cannot change while those are byte-identical.
