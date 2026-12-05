@@ -12,6 +12,14 @@ return [
     'title' => 'Deelnemers',
 
     'invitation' => [
+        // The page behind the landing page's primary action. Public on purpose: a visitor
+        // whose invitation expired has nowhere else to ask for a new one.
+        'request' => [
+            'title' => 'Aanmelden met je uitnodiging',
+            'explain' => 'Je opleider zet een account voor je klaar en stuurt je een uitnodiging per mail. Met de link in die mail kies je je wachtwoord.',
+            'lost' => 'Uitnodiging kwijt of verlopen? Vul het e-mailadres in waarop je hem verwachtte, dan sturen we een nieuwe link.',
+            'back' => 'Terug naar de startpagina',
+        ],
         'subject' => 'Uitnodiging voor :brand',
         'salutation' => 'Hallo :name,',
         'intro' => ':brand heeft een account voor je klaargezet. Je hoeft alleen nog een wachtwoord te kiezen.',
@@ -58,6 +66,7 @@ return [
         'throttle' => 'Te veel pogingen. Probeer het over :seconds seconden opnieuw.',
         'logout' => 'Uitloggen',
         'no_account' => 'Nog geen account? Een uitnodiging komt per mail van je opleider.',
+        'have_account' => 'Al een account?',
     ],
 
     'shell' => [

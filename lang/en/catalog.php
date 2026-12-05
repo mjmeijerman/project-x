@@ -68,4 +68,36 @@ return [
     'visual_refused' => 'This text contains formatting the visual editor cannot keep — edit it as Markdown',
     'invite_sent' => 'Invitation sent to :email.',
     'invite_already_enrolled' => 'This participant is already in this course.',
+
+    // The front door, for somebody who is not signed in yet: the same promises as the
+    // Dutch file, because both locales ship.
+    'landing' => [
+        'promise' => 'Train to professional standard, with a certificate anyone can check.',
+        'lede' => 'Work through the lessons at your own pace, take the final exam and receive your certificate: with a number, a date and a public page your employer can check it on.',
+        'cta_help' => 'Your trainer sends you an invitation by mail. The link in that mail is where you choose a password and begin.',
+        'proof_title' => 'What you get',
+        'proof' => [
+            'learner_title' => 'As a learner',
+            'lessons' => 'Lessons at your own pace, with a short check after each one. Your progress is kept.',
+            'exam' => 'A final exam that opens once you have worked through every lesson.',
+            'certificate' => 'A certificate with a number and an expiry date, which your employer checks on this instance.',
+            'admin_title' => 'As an administrator',
+            'courses' => 'Build courses, from lesson to final exam, and publish them the moment they are ready.',
+            'invitations' => 'Invite participants by mail; they choose their own password.',
+            'certificates' => 'Certificates that expire, and that you can revoke with a reason.',
+        ],
+        'courses_note' => 'These courses open with an invitation from your trainer.',
+        'course_invite_only' => 'Invitation only',
+        'footer_contact' => 'Questions about your training? Your trainer can help.',
+        // The two pages that are not a page: see the Dutch file for why they sit here.
+        'page_back' => 'Back to the front page',
+        'page_missing' => [
+            'title' => 'This page does not exist (any more)',
+            'explain' => 'The link may be old, or the address may hold a typo. The front page shows you the way.',
+        ],
+        'page_forbidden' => [
+            'title' => 'This account cannot enter this page',
+            'explain' => 'This page belongs to an account with different rights. If you work in the panel, sign in with your administrator account.',
+        ],
+    ],
 ];

@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminLocaleController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Auth\AdminInvitationController;
 use App\Http\Controllers\Auth\AdminLogoutController;
+use App\Http\Controllers\Auth\InvitationRequestController;
 use App\Http\Controllers\Auth\RequestPasswordResetController;
 use App\Http\Controllers\Auth\RestorePasswordController;
 use App\Http\Controllers\Auth\TraineeLoginController;
@@ -115,7 +116,12 @@ Route::post('/admin/locale', AdminLocaleController::class)
  *
  * The resend route sits above the token route so that "opnieuw" is a word and not a
  * token somebody happens to have. Its form is on the page a dead link opens.
+ *
+ * The front door's one action opens /aanmelden: the same form, on a page that explains how
+ * an invitation arrives. Public on purpose - the landing page must not point at anything a
+ * visitor cannot open, and "my link expired" has no other door.
  */
+Route::get('/aanmelden', [InvitationRequestController::class, 'show'])->name('trainee.invitation.request');
 Route::post('/uitnodiging/opnieuw', [InvitationResendController::class, 'store'])->name('trainee.invitation.resend');
 Route::get('/uitnodiging/{token}', [InvitationAcceptanceController::class, 'show'])->name('trainee.invitation.show');
 Route::post('/uitnodiging/{token}', [InvitationAcceptanceController::class, 'accept'])->name('trainee.invitation.accept');

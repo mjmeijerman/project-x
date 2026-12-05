@@ -10,6 +10,14 @@ return [
     'title' => 'Participants',
 
     'invitation' => [
+        // The page behind the landing page's primary action: public, because a visitor whose
+        // invitation expired has nowhere else to ask for a new one.
+        'request' => [
+            'title' => 'Sign up with your invitation',
+            'explain' => 'Your trainer creates an account for you and sends an invitation by mail. The link in that mail is where you choose your password.',
+            'lost' => 'Lost your invitation, or did it expire? Enter the address you expected it on and we will send a new link.',
+            'back' => 'Back to the front page',
+        ],
         'subject' => 'Invitation to :brand',
         'salutation' => 'Hello :name,',
         'intro' => ':brand has set up an account for you. All that is left is choosing a password.',
@@ -56,6 +64,7 @@ return [
         'throttle' => 'Too many attempts. Try again in :seconds seconds.',
         'logout' => 'Sign out',
         'no_account' => 'No account yet? An invitation arrives by mail from your trainer.',
+        'have_account' => 'Already have an account?',
     ],
 
     'shell' => [

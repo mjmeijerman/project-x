@@ -1,59 +1,75 @@
 {{--
-    The front door: five blocks in the order a stranger needs them.
+    The front door: one promise, one action, and the proof that the promise is true.
 
-    One component, used by the real page and by the appearance preview, so what an admin
-    approves is what a visitor gets. The doors are links nobody has to hover over to find:
-    a keyboard reaches them in order, and the focus ring is the shell's own.
+    The page this replaces offered two doors, and the first one ("Naar mijn cursussen") was
+    a link to a page that answers 302 to /login for anybody who is not signed in - the
+    operator's "een link naar de stoomcursus die dan om login vraagt slaat nergens op". Every
+    anchor below is public: the primary action opens the invitation page, the secondary line
+    is the sign-in form itself, and a course card is a title with the sentence that says how
+    a visitor gets in, not a link that ends at a door they cannot open.
 
-    The preview passes interactive="false": the blocks are the same, but a link that
-    would navigate away from an editor is a link that loses the admin's draft.
+    No `interactive` switch: the panel's appearance preview renders the shell's header, not
+    this block, so the two dead branches that used to sit here were a preview that never
+    happened. One page, one set of links.
+
+    Everything a person reads comes from lang/ (NoLiteralCopyTest), and the brand, the logo
+    and the colours come from this instance's tokens: a second customer sees their own mark
+    in the header and their own brand on the sample certificate.
 --}}
-@props(['brand', 'logoUrl' => null, 'interactive' => true, 'mode' => null, 'courses' => []])
+@props(['brand', 'courses' => []])
 
-<main class="narrow" id="main">
-    {{-- 1. What this is. --}}
-    @if ($logoUrl !== null)
-        <img class="logo" src="{{ $logoUrl }}" alt="{{ $brand }}">
-    @endif
+<main id="main" tabindex="-1" class="landing">
+    {{-- 1. The promise, and the one thing a stranger can do about it. --}}
+    <section class="landing-hero">
+        {{-- No logo and no second brand line: the header above already carries the
+             instance's mark and name, and a visitor who sees it twice reads two pages. --}}
+        {{-- The instance's own line, in the place a customer's override reaches
+             (config/instance.php: the huisarts instance replaces it). --}}
+        <p class="tagline">{{ __('app.tagline') }}</p>
+        <h1>{{ __('catalog.landing.promise') }}</h1>
+        <p class="lede">{{ __('catalog.landing.lede') }}</p>
 
-    <p class="brand">{{ $brand }}</p>
-    <h1>{{ config('app.name') }}</h1>
-    <p class="lede">{{ __('app.tagline') }}</p>
-    <p class="lede">{{ __('app.intro') }}</p>
+        <div class="actions">
+            <x-shell.button :href="route('trainee.invitation.request')">{{ __('trainee.invitation.request.title') }}</x-shell.button>
+        </div>
 
-    {{-- 2. The two doors. --}}
-    <div class="actions">
-        @if ($interactive)
-            <x-shell.button :href="route('learner.courses.index')">{{ __('app.door_courses') }}</x-shell.button>
-            <x-shell.button :href="route('login')" variant="secondary">{{ __('app.door_login') }}</x-shell.button>
-        @else
-            <x-shell.button>{{ __('app.door_courses') }}</x-shell.button>
-            <x-shell.button variant="secondary">{{ __('app.door_login') }}</x-shell.button>
-        @endif
-    </div>
-
-    {{-- 3. What this instance offers: the published courses, and nothing in draft. --}}
-    <section class="landing-block">
-        <h2>{{ __('app.courses_title') }}</h2>
-
-        @if ($courses === [])
-            <p class="note">{{ __('app.courses_empty') }}</p>
-        @else
-            <ul class="course-list">
-                @foreach ($courses as $course)
-                    <li>
-                        @if ($interactive)
-                            <a href="{{ route('learner.courses.show', ['course' => $course->id->toString()]) }}">{{ $course->title }}</a>
-                        @else
-                            {{ $course->title }}
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
-        @endif
+        <p class="note">{{ __('catalog.landing.cta_help') }}</p>
+        <p class="meta">{{ __('trainee.login.have_account') }} <a href="{{ route('login') }}">{{ __('app.door_login') }}</a></p>
     </section>
 
-    {{-- 4. How it works, in three steps: the invitation is the only way in. --}}
+    {{-- 2. What a learner and an administrator actually get. Every claim is a screen in
+         this build: a check per lesson, an exam that opens after the lessons, a certificate
+         with a number, expiry and a public verification page, and a panel that writes all
+         of it. Nothing about a PDF, because there is no PDF. --}}
+    <section class="landing-block">
+        <h2>{{ __('catalog.landing.proof_title') }}</h2>
+
+        <div class="grid">
+            <div class="card">
+                <h3>{{ __('catalog.landing.proof.learner_title') }}</h3>
+                <ul>
+                    <li>{{ __('catalog.landing.proof.lessons') }}</li>
+                    <li>{{ __('catalog.landing.proof.exam') }}</li>
+                    <li>{{ __('catalog.landing.proof.certificate') }}</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>{{ __('catalog.landing.proof.admin_title') }}</h3>
+                <ul>
+                    <li>{{ __('catalog.landing.proof.courses') }}</li>
+                    <li>{{ __('catalog.landing.proof.invitations') }}</li>
+                    <li>{{ __('catalog.landing.proof.certificates') }}</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    {{-- 3. The certificate is the hook, and it is this instance's certificate: the mark,
+         the brand and every colour are the tokens the panel edits. --}}
+    <x-shell.certificate-sample :brand="$brand" />
+
+    {{-- 4. How it works: an invitation, the lessons, the certificate. --}}
     <section class="landing-block">
         <h2>{{ __('app.steps_title') }}</h2>
         <ol class="steps">
@@ -63,15 +79,36 @@
         </ol>
     </section>
 
-    {{-- 5. The footer: who this is, the language switch, and the way in for staff. --}}
-    <footer class="shell-footer">
-        <span>{{ $brand }}</span> &middot;
-        @if ($interactive)
-            <a href="/admin">{{ __('app.staff') }}</a> &middot;
+    {{-- 5. What is published, honestly: a title, and how a visitor gets in. Never a link to
+         a course, because a visitor has no seat yet and the course page would answer with a
+         sign-in wall. --}}
+    <section class="landing-block">
+        <h2>{{ __('app.courses_title') }}</h2>
+
+        @if ($courses === [])
+            <p class="note">{{ __('app.courses_empty') }}</p>
         @else
-            {{ __('app.staff') }} &middot;
+            <p class="note">{{ __('catalog.landing.courses_note') }}</p>
+
+            <ul class="course-list">
+                @foreach ($courses as $course)
+                    <li>
+                        <span class="course-title">{{ $course->title }}</span>
+                        <span class="course-access">{{ __('catalog.landing.course_invite_only') }}</span>
+                    </li>
+                @endforeach
+            </ul>
         @endif
-        <a href="/up">{{ __('app.health') }}</a>
-        <x-shell.preferences :interactive="$interactive" :mode="$mode" />
+    </section>
+
+    {{-- 6. The footer: who this is, how to reach them, and the administrator's door as one
+         quiet line. The language and palette switches are in the header, where every other
+         page keeps them. --}}
+    <footer class="shell-footer">
+        <p>{{ __('catalog.landing.footer_contact') }}</p>
+        <p>
+            {{ $brand }} &middot;
+            <a href="{{ url('/admin') }}">{{ __('app.staff') }}</a>
+        </p>
     </footer>
 </main>

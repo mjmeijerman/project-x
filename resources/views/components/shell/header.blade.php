@@ -16,7 +16,10 @@
             <p class="brand">{{ $brand }}</p>
         </div>
 
-        <nav>{{ $slot }}</nav>
+        {{-- A page with nothing to navigate to (the front door) gets no empty landmark. --}}
+        @if (trim((string) $slot) !== '')
+            <nav>{{ $slot }}</nav>
+        @endif
 
         <x-shell.preferences :interactive="$interactive" :mode="$mode" />
     </div>

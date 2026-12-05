@@ -78,4 +78,44 @@ return [
     'visual_refused' => 'Deze tekst bevat opmaak die de visuele editor niet kan bewaren — bewerk hem als Markdown',
     'invite_sent' => 'Uitnodiging verstuurd naar :email.',
     'invite_already_enrolled' => 'Deze deelnemer zit al in deze cursus.',
+
+    /*
+     * The front door, for somebody who is not signed in yet.
+     *
+     * Every sentence here is a promise the build keeps: lessons at your own pace, a check
+     * per lesson, a final exam and a certificate with a number a stranger can verify on this
+     * instance. Nothing is said about a PDF, an export or a course nobody can open - the
+     * page that used to promise those is the one this copy replaces.
+     */
+    'landing' => [
+        'promise' => 'Opleiden tot vakbekwaam, met een certificaat dat iedereen kan controleren.',
+        'lede' => 'Volg de lessen in je eigen tempo, maak de eindtoets en ontvang je certificaat: met een nummer, een datum en een openbare pagina waar je werkgever het kan controleren.',
+        'cta_help' => 'Je opleider stuurt je een uitnodiging per mail. Met de link in die mail kies je een wachtwoord en begin je.',
+        'proof_title' => 'Wat je krijgt',
+        'proof' => [
+            'learner_title' => 'Als deelnemer',
+            'lessons' => 'Lessen in je eigen tempo, met een korte check na elke les. Je voortgang blijft bewaard.',
+            'exam' => 'Een eindtoets die pas opengaat als je alle lessen hebt gedaan.',
+            'certificate' => 'Een certificaat met een nummer en een einddatum, dat je werkgever op deze omgeving controleert.',
+            'admin_title' => 'Als beheerder',
+            'courses' => 'Cursussen samenstellen, van les tot eindtoets, en publiceren zodra ze klaar zijn.',
+            'invitations' => 'Deelnemers per mail uitnodigen; zij kiezen zelf hun wachtwoord.',
+            'certificates' => 'Certificaten die verlopen, en die je met een reden kunt intrekken.',
+        ],
+        'courses_note' => 'Deze cursussen gaan open met een uitnodiging van je opleider.',
+        'course_invite_only' => 'Alleen met een uitnodiging',
+        'footer_contact' => 'Vragen over je opleiding? Je opleider helpt je verder.',
+        // The two pages that are not a page. Their words live here because the errors file
+        // is the domain's own catalogue - one sentence per exception code, and a test pins
+        // that key set to the codes - so a page-level sentence has no place there.
+        'page_back' => 'Terug naar de startpagina',
+        'page_missing' => [
+            'title' => 'Deze pagina bestaat niet (meer)',
+            'explain' => 'Misschien is de link oud, of staat er een typefout in het adres. De startpagina wijst je de weg.',
+        ],
+        'page_forbidden' => [
+            'title' => 'Hier kom je met dit account niet in',
+            'explain' => 'Deze pagina hoort bij een account met andere rechten. Werk je in beheer, log dan in met je beheerdersaccount.',
+        ],
+    ],
 ];
