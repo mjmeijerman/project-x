@@ -67,6 +67,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | The instance's own names
+    |--------------------------------------------------------------------------
+    |
+    | APP_URL's host is always accepted; this list adds the rest. An instance sold as
+    | `vakproef.example.org` that also answers on `www.vakproef.example.org` names the
+    | second one here. A wildcard (`*.example.org`) is allowed; anything a request asks
+    | for that is not on this list is refused with 400 before a controller runs, which is
+    | what keeps the Host header out of password-reset and invitation links (PW-12).
+    |
+    | Comma separated, empty by default: one instance, one name.
+    |
+    */
+
+    'trusted_hosts' => array_values(array_filter(array_map(
+        static fn (string $host): string => strtolower(trim($host)),
+        explode(',', (string) env('APP_TRUSTED_HOSTS', '')),
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |
