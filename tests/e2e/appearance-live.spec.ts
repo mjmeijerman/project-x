@@ -28,6 +28,9 @@ type Shown = {
   /** The page's own surface, which follows the dark class. */
   surface: string
   name: string
+  /** The panel's logo, as the browser holds it: the URL, and the height it was painted at. */
+  logo: string
+  logoHeight: string
   icons: string[]
 }
 
@@ -40,6 +43,7 @@ const shown = (page: Page): Promise<Shown> =>
     const root = getComputedStyle(document.documentElement)
     const save = document.querySelector('.fi-btn')
     const card = document.querySelector('.fi-section')
+    const mark = document.querySelector<HTMLImageElement>('img.fi-logo')
 
     return {
       primary600: root.getPropertyValue('--primary-600').trim(),
@@ -56,6 +60,8 @@ const shown = (page: Page): Promise<Shown> =>
           // to carry it: either shape has to follow the save.
           document.querySelector('.fi-logo')
         )?.textContent?.trim() ?? '',
+      logo: mark?.src ?? '',
+      logoHeight: mark === null ? '' : (getComputedStyle(mark).height ?? ''),
       icons: Array.from(document.querySelectorAll('head link[rel="icon"], head link[rel="apple-touch-icon"]')).map(
         (link) => link.getAttribute('href') ?? '',
       ),
@@ -151,6 +157,137 @@ test('a save on Weergave reaches the page that saved it, without a reload', asyn
   // the layout's single frozen `.ico`.
   await expect.poll(async () => (await shown(page)).icons).not.toEqual(before.icons)
   await expect.poll(async () => (await shown(page)).icons.some((href) => href.includes('favicon-32.png'))).toBe(true)
+
+  expect(new URL(page.url()).pathname).toBe('/admin/appearance')
+})
+
+/** The logo field, found by its own label: the appearance form has a favicon upload beside it. */
+const logoField = (page: Page) =>
+  page.locator('.fi-fo-file-upload').filter({ has: page.locator('input[aria-labelledby="form.logo-label"]') })
+
+/**
+ * Hands the logo field a wide, flat picture - a mark, not a square - and lets the cropper
+ * hand the frame back to the field.
+ *
+ * The cropper binds itself to the document once, on load, and takes the change event before
+ * the upload library sees it (the same reason the favicon in the first test is uploaded
+ * before anything is edited). Every caller here loads the page first, so the cropper holding
+ * the file is the one this document has.
+ */
+async function uploadLogo(page: Page, colour: string, width: number): Promise<void> {
+  const data = await page.evaluate(
+    ({ colour, width }) => {
+      const canvas = document.createElement('canvas')
+
+      canvas.width = width
+      canvas.height = Math.round(width / 4)
+
+      const context = canvas.getContext('2d')!
+
+      context.fillStyle = colour
+      context.fillRect(0, 0, canvas.width, canvas.height)
+
+      return canvas.toDataURL('image/png')
+    },
+    { colour, width },
+  )
+
+  await logoField(page)
+    .locator('input[aria-labelledby="form.logo-label"]')
+    .setInputFiles({
+      name: 'logo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(data.replace(/^data:image\/png;base64,/, ''), 'base64'),
+    })
+
+  // The cropper's own readiness mark, then the operator's button: the crop it publishes is
+  // what the field uploads, so waiting for the button is waiting for the file.
+  await expect(page.locator('#logo-cropper')).toBeVisible()
+  await page.locator('#logo-cropper .cropper-use').click()
+
+  await expect(logoField(page).locator('.filepond--item').first()).toHaveAttribute(
+    'data-filepond-item-state',
+    'processing-complete',
+  )
+}
+
+/** Clicks Save and waits for the request that carries it, and for its answer. */
+async function save(page: Page): Promise<void> {
+  const saving = page.waitForRequest(
+    (request) =>
+      request.url().includes('/livewire/update') &&
+      request.method() === 'POST' &&
+      (request.postData() ?? '').includes('"save"'),
+  )
+
+  await page.getByRole('button', { name: 'Opslaan' }).first().click()
+
+  const response = await (await saving).response()
+
+  if (response === null || !response.ok()) {
+    throw new Error(`The save answered ${response?.status() ?? 'nothing'}.`)
+  }
+}
+
+/*
+ * The height of the logo, from the field the operator changes.
+ *
+ * "ik wijzig hoogte van het logo en afronding. Afronding zie je gelijk, hoogte van het logo
+ * na refresh" - and the reason was the same one as the colours: the height was copied into
+ * an inline style while the layout rendered, and a Livewire save never re-renders the layout.
+ * A navigation between the save and the measurement would hide exactly that defect, so there
+ * is none, and the URL is checked at the end to prove it.
+ */
+test('the logo’s height follows a save without a reload', async ({ page }) => {
+  await page.goto('/admin/appearance')
+
+  // The height needs something to be applied to: an instance with no logo draws its name,
+  // and a `img.fi-logo` is what the panel paints a height on.
+  await uploadLogo(page, '#1d4ed8', 400)
+  await save(page)
+
+  // A page served with the logo in it: this is the markup a visitor gets, not the fragment a
+  // save patched into a layout that was rendered without one.
+  await page.goto('/admin/appearance')
+
+  const before = await shown(page)
+
+  expect(before.logo).toContain('/brand/')
+  expect(before.logoHeight).not.toBe('72px')
+
+  await page.getByLabel('Hoogte van het logo (px)').first().fill('72')
+  await save(page)
+
+  await expect.poll(async () => (await shown(page)).logoHeight).toBe('72px')
+
+  expect(new URL(page.url()).pathname).toBe('/admin/appearance')
+})
+
+/*
+ * A new upload is a new URL.
+ *
+ * The brand route answers `max-age=300` and the file names under it never change, so a URL
+ * that stays the same is five minutes of the old logo and a hard refresh the only cure. The
+ * assertion is the URL and not the bytes: two different URLs are what lets the browser fetch
+ * the second one at all.
+ */
+test('a new logo is a new URL, so the browser cannot keep the old one', async ({ page }) => {
+  await page.goto('/admin/appearance')
+  await uploadLogo(page, '#1d4ed8', 400)
+  await save(page)
+
+  await page.goto('/admin/appearance')
+
+  const before = await shown(page)
+
+  expect(before.logo).toContain('/brand/')
+
+  // A second mark, a different picture, the same file names on the disk: without a version
+  // the URL would be identical and the panel would keep showing the first one.
+  await uploadLogo(page, '#15803d', 520)
+  await save(page)
+
+  await expect.poll(async () => (await shown(page)).logo).not.toBe(before.logo)
 
   expect(new URL(page.url()).pathname).toBe('/admin/appearance')
 })
