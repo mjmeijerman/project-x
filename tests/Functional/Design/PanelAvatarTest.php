@@ -29,11 +29,15 @@ beforeEach(function (): void {
  */
 function renderedAvatar(string $html): string
 {
-    preg_match('#src="(data:image/svg\+xml;base64,[^"]+)"#', $html, $match);
+    $marker = 'data:image/svg+xml;base64,';
+    $start = strpos($html, $marker);
+    $end = $start === false ? false : strpos($html, '"', $start + strlen($marker));
 
-    expect($match[1] ?? null)->not->toBeNull('the user menu rendered no avatar at all');
+    if ($start === false || $end === false) {
+        throw new RuntimeException('the user menu rendered no inline avatar');
+    }
 
-    return (string) base64_decode(substr((string) $match[1], strlen('data:image/svg+xml;base64,')), true);
+    return (string) base64_decode(substr($html, $start + strlen($marker), $end - $start - strlen($marker)), true);
 }
 
 it('draws the avatar instead of asking a third party for it', function (): void {
