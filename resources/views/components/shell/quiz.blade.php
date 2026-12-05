@@ -12,6 +12,11 @@
     move). The sentence the browser shows comes from the same shipped string the server
     would answer with: `data-missing-template` is that sentence with the position left
     as a placeholder, so there is one copy of the copy.
+
+    The count line is a plural, so it ships twice - one question and every other number -
+    and the browser picks the form that matches what is left. `:count` is handed to the
+    translator as the placeholder itself, so each shipped form arrives with a hole in it
+    for the browser to fill.
 --}}
 @props(['questions', 'action', 'submit', 'intro' => null, 'variant' => 'primary'])
 
@@ -25,7 +30,8 @@
     data-total="{{ $total }}"
     data-missing-template="{{ __('errors.answer_incomplete', ['question' => '__QUESTION__']) }}"
     data-answered-template="{{ __('trainee.quiz.answered', ['answered' => '__ANSWERED__', 'total' => $total]) }}"
-    data-remaining-template="{{ __('trainee.quiz.remaining', ['count' => '__COUNT__']) }}"
+    data-remaining-one-template="{{ trans_choice('trainee.quiz.remaining', 1, ['count' => '__COUNT__']) }}"
+    data-remaining-template="{{ trans_choice('trainee.quiz.remaining', 2, ['count' => '__COUNT__']) }}"
 >
     @csrf
 
@@ -56,7 +62,7 @@
     <p class="alert error" role="alert" data-quiz-error hidden></p>
 
     <div class="quiz-submit" data-quiz-submit>
-        <p class="meta" data-quiz-remaining aria-live="polite">{{ __('trainee.quiz.remaining', ['count' => $total]) }}</p>
+        <p class="meta" data-quiz-remaining aria-live="polite">{{ trans_choice('trainee.quiz.remaining', $total) }}</p>
         <x-shell.button type="submit" :variant="$variant">{{ $submit }}</x-shell.button>
     </div>
 </form>
@@ -101,8 +107,13 @@
             fillBar.style.width = `${Math.round((done / questions.length) * 100)}%`;
 
             // No answers left: the button is the only thing in the slot.
+            const left = questions.length - done;
             remaining.hidden = open === -1;
-            remaining.textContent = fill(form.dataset.remainingTemplate, 'COUNT', questions.length - done);
+            remaining.textContent = fill(
+                left === 1 ? form.dataset.remainingOneTemplate : form.dataset.remainingTemplate,
+                'COUNT',
+                left,
+            );
             button?.toggleAttribute('hidden', open !== -1);
 
             if (open === -1) {

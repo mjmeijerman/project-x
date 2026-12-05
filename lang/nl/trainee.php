@@ -155,7 +155,8 @@ return [
         // De hele lijst staat op één pagina; deze twee regels zeggen hoeveel er nog
         // open zijn, en verdwijnen zodra de laatste vraag beantwoord is.
         'answered' => ':answered van :total beantwoord',
-        'remaining' => 'Nog :count vragen te gaan',
+        // Een keuze, geen zin: een les met één vraag las "Nog 1 vragen te gaan".
+        'remaining' => '{1} Nog :count vraag te gaan|[2,*] Nog :count vragen te gaan',
         // Een les die nog niet aan de beurt is blijft leesbaar; alleen de knop wacht.
         // De regel, niet het lesnummer: elke dichte regel noemde dezelfde les, en een
         // lesnummer zegt de lerende niets. Meervoud zodra er meer dan één les wacht.

@@ -66,15 +66,15 @@ function seedDesignContent(): void
     }
 }
 
-/** Two questions, so "one at a time" is a claim a test can check. */
-function seedDesignQuiz(Id $lessonId): void
+/** Two questions, so "one at a time" is a claim a test can check; one, so the count line can be. */
+function seedDesignQuiz(Id $lessonId, int $count = 2): void
 {
     DB::connection('enrollment')->table('enrollment_question_sets')->updateOrInsert(
         ['owner_type' => 'lesson', 'owner_id' => $lessonId->toString()],
         [
             'course_id' => uuid(2)->toString(),
             'pass_mark' => null,
-            'questions' => json_encode([
+            'questions' => json_encode(array_slice([
                 [
                     'question_id' => uuid(1001)->toString(),
                     'position' => 1,
@@ -97,7 +97,7 @@ function seedDesignQuiz(Id $lessonId): void
                         ['option_id' => uuid(2004)->toString(), 'position' => 2, 'label' => ['nl' => '100 keer.', 'en' => '100 times.']],
                     ],
                 ],
-            ]),
+            ], 0, $count)),
             'version' => 1,
             'source_event_id' => uuid(971)->toString(),
             'updated_at' => '2026-01-01 09:00:00',
@@ -250,10 +250,27 @@ it('puts every question on one page, with the count and one button at the end', 
         // form is answerable without javascript; javascript keeps it out of sight until
         // the last answer is given.
         ->assertSee(__('trainee.quiz.answered', ['answered' => 0, 'total' => 2]))
-        ->assertSee(__('trainee.quiz.remaining', ['count' => 2]))
+        ->assertSee(trans_choice('trainee.quiz.remaining', 2))
         ->assertSee('aria-live="polite"', false)
         ->assertSee('data-quiz-submit', false)
         ->assertSee(__('trainee.quiz.submit'));
+});
+
+it('counts a one-question lesson in the singular', function (): void {
+    seedDesignQuiz(uuid(10), 1);
+
+    $trainee = aTrainee();
+    designEnrolment(Id::fromString((string) $trainee->getKey()));
+
+    $this->actingAs($trainee, 'trainee')
+        ->get('/mijn-cursussen/'.uuid(2)->toString().'/les/1')
+        ->assertOk()
+        // The count line is a plural: a lesson with one question read "Nog 1 vragen te
+        // gaan", and the sentence the browser writes carries the same hole.
+        ->assertSee('Nog 1 vraag te gaan')
+        ->assertSee('data-remaining-one-template="Nog __COUNT__ vraag te gaan"', false)
+        ->assertSee('data-remaining-template="Nog __COUNT__ vragen te gaan"', false)
+        ->assertDontSee('Nog 1 vragen te gaan');
 });
 
 it('shows the logo in the header at the height token, from the brand route', function (): void {

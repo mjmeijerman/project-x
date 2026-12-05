@@ -140,7 +140,8 @@ return [
         'done_when' => 'Done when',
         'summary_empty' => 'This course has no summary yet.',
         'answered' => ':answered of :total answered',
-        'remaining' => ':count questions to go',
+        // A choice, not a sentence: a lesson with one question read "1 questions to go".
+        'remaining' => '{1} :count question to go|[2,*] :count questions to go',
         'locked_lesson' => 'Finish the previous lesson first',
         'locked_lessons' => 'Finish the previous lessons first',
         'to_exam' => 'To the final exam',

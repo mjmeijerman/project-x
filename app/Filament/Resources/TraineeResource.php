@@ -8,6 +8,7 @@ use App\Filament\Resources\TraineeResource\Pages\ListTrainees;
 use App\Filament\Resources\TraineeResource\Pages\ViewTrainee;
 use App\Filament\Support\DomainRefusal;
 use App\Filament\Support\PanelRows;
+use App\Support\PanelDate;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
@@ -86,8 +87,8 @@ final class TraineeResource extends Resource
                 TextColumn::make('course_id')
                     ->label(__('panel.table.course'))
                     ->state(fn (TraineeRecord $record): string => $rows->course($record->course_id) ?? '-'),
-                TextColumn::make('invited_at')->label(__('panel.table.invited_at'))->dateTime(),
-                TextColumn::make('activated_at')->label(__('panel.table.activated_at'))->dateTime()->placeholder('-'),
+                TextColumn::make('invited_at')->label(__('panel.table.invited_at'))->dateTime(PanelDate::dateTime()),
+                TextColumn::make('activated_at')->label(__('panel.table.activated_at'))->dateTime(PanelDate::dateTime())->placeholder('-'),
             ])
             ->recordActions([
                 ViewAction::make()
@@ -233,9 +234,9 @@ final class TraineeResource extends Resource
                         ->formatStateUsing(fn (): string => __('panel.action.open_enrollment'))
                         ->placeholder('-')
                         ->url(fn (TraineeRecord $record): ?string => $rows->enrollmentUrl($record->enrollment_id)),
-                    TextEntry::make('invited_at')->label(__('panel.table.invited_at'))->dateTime(),
-                    TextEntry::make('invitation_expires_at')->label(__('panel.table.invitation_expires'))->dateTime(),
-                    TextEntry::make('activated_at')->label(__('panel.table.activated_at'))->dateTime()->placeholder('-'),
+                    TextEntry::make('invited_at')->label(__('panel.table.invited_at'))->dateTime(PanelDate::dateTime()),
+                    TextEntry::make('invitation_expires_at')->label(__('panel.table.invitation_expires'))->dateTime(PanelDate::dateTime()),
+                    TextEntry::make('activated_at')->label(__('panel.table.activated_at'))->dateTime(PanelDate::dateTime())->placeholder('-'),
                 ]),
             // Last, and labelled: the id a support desk asks for, not a row's identity.
             Section::make(__('panel.record.technical'))

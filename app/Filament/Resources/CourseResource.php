@@ -13,6 +13,7 @@ use App\Filament\Support\DomainRefusal;
 use App\Filament\Support\PanelRows;
 use App\Filament\Support\TranslationRefusal;
 use App\Support\OutboxNow;
+use App\Support\PanelDate;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
@@ -83,11 +84,11 @@ final class CourseResource extends Resource
                     ->badge(),
                 TextColumn::make('published_at')
                     ->label(__('catalog.published'))
-                    ->dateTime()
+                    ->dateTime(PanelDate::dateTime())
                     ->placeholder('-'),
                 TextColumn::make('archived_at')
                     ->label(__('catalog.archived'))
-                    ->dateTime()
+                    ->dateTime(PanelDate::dateTime())
                     ->placeholder('-'),
                 // Counted on the catalog connection, in the same query as the rows.
                 TextColumn::make('lessons_count')
