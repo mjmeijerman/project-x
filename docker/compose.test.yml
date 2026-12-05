@@ -75,6 +75,14 @@ x-test-app: &test-app
     # every spec file, so a spec starts with no half-finished enrolment from the one
     # before it. Production names no store at all: it uses the cache it already has.
     TWO_FACTOR_CACHE_STORE: database
+    # The panel's notifications are the second thing that cannot: Filament keeps a toast in
+    # a cache mailbox keyed by the session and pulls it on the component's next round trip,
+    # so on the array store a refusal closed its modal and said nothing at all - which is
+    # what made a refused invitation look like a mail that never arrives. The file store
+    # outlives a request and is not a lock provider, so the mailbox lock Filament takes on
+    # the database store (a `block(5)` shared with the poll request that pulls toasts) is
+    # not there to wait on. The suite keeps the array store: same request, no lock.
+    FILAMENT_CACHE_STORE: file
     # phpunit.xml forces the suite onto the array driver (a test never needs a session
     # across requests). The browser journey does: it signs in through the real
     # application, so the container gets a store that outlives one request. The suite

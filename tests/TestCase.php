@@ -178,6 +178,10 @@ abstract class TestCase extends BaseTestCase
     {
         $this->app['config']->set('cache.default', 'array');
         $this->app['config']->set('two_factor.cache_store', null);
+        // Filament asks for a store by name, and its own cache store is the file store in
+        // the browser stack. A test pushes and pulls its toast inside one request, so the
+        // array store answers it - and sixteen workers sharing one file tree do not.
+        $this->app['config']->set('filament.cache_store', 'array');
         $this->app->forgetInstance('cache');
         $this->app->forgetInstance('cache.store');
 
