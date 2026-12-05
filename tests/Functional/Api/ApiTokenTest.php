@@ -46,6 +46,25 @@ it('refuses a token that was never issued', function (): void {
     expect(DB::connection('enrollment')->table('enrollments')->count())->toBe(0);
 });
 
+it('answers 401 to an anonymous caller, whether or not it asked for json (PW-05)', function (): void {
+    // A script that forgot the Accept header is who this finding is about: the answer used
+    // to be 302 to /login, which a machine follows into an HTML form and reads as "the
+    // endpoint moved". The API has no login page, so it says who it is talking to: nobody.
+    $this->post('/enrollments', apiEnrollmentPayload())
+        ->assertStatus(401)
+        ->assertJsonStructure(['message']);
+
+    $this->postJson('/enrollments', apiEnrollmentPayload())
+        ->assertStatus(401)
+        ->assertJsonStructure(['message']);
+
+    expect(DB::connection('enrollment')->table('enrollments')->count())->toBe(0);
+
+    // The web is untouched: a guest on a page still goes to the login form, because that
+    // is a person and a redirect is what a person can act on.
+    $this->get('/mijn-cursussen')->assertStatus(302)->assertRedirect('/login');
+});
+
 it('refuses a token that has expired', function (): void {
     $expired = anAdmin()->createToken('test', ApiAbilities::defaultsFor(Audience::Admin), at('-1 minute'))->plainTextToken;
 

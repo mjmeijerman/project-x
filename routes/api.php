@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\ApiThrottle;
 use App\Http\Middleware\EnsureApiAccountIsActive;
+use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Support\ApiAbilities;
 use Illuminate\Support\Facades\Route;
 use Vakproef\Catalog\Infrastructure\Http\CourseController;
@@ -17,6 +18,9 @@ use Vakproef\Enrollment\Infrastructure\Http\EnrollmentController;
  *
  * Token-only, in the same order on every route:
  *
+ *   ForceJsonResponse         answers in JSON whether or not the caller said so, so an
+ *                             unauthenticated script gets the 401 rather than the web's
+ *                             302 to /login: the API has no login page to send it to.
  *   ApiThrottle               429 with Retry-After, counted before the token is looked at:
  *                             a caller with a token has a name and its own budget, a caller
  *                             without one only has an address and gets the smaller one, and
@@ -36,6 +40,16 @@ use Vakproef\Enrollment\Infrastructure\Http\EnrollmentController;
  * policy's, called from the controller, and it answers 403 or 404. A write route without
  * one of those five things is a route a test enumerates and fails on.
  */
+/*
+ * The JSON answer is forced as part of the `api` group rather than beside the header
+ * below, because the framework's priority list decides the order: authentication is
+ * ranked above anything it does not know, so a middleware listed here would run *after*
+ * the 401 had already been turned into a redirect. Prepending to the group puts it in
+ * front of the group's own entries, which is where the caller's missing Accept header
+ * still matters (PW-05).
+ */
+Route::prependMiddlewareToGroup('api', ForceJsonResponse::class);
+
 Route::middleware([ApiThrottle::class, 'auth:sanctum', EnsureApiAccountIsActive::class])->group(function (): void {
     // Reading a course is the one route without an ability: both account kinds may look,
     // and the policy is where that is written down.
