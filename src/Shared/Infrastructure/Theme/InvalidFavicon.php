@@ -20,8 +20,12 @@ namespace Vakproef\Shared\Infrastructure\Theme;
  */
 final class InvalidFavicon extends \RuntimeException
 {
-    private function __construct(private readonly string $key, string $technical)
-    {
+    private function __construct(
+        private readonly string $key,
+        string $technical,
+        private readonly ?SvgProblem $svgProblem = null,
+        private readonly ?string $detail = null,
+    ) {
         parent::__construct($technical);
     }
 
@@ -56,11 +60,35 @@ final class InvalidFavicon extends \RuntimeException
      *
      * Not a type problem: the file is an SVG, and it is refused because the brand route
      * serves it from this instance's own origin, where a document that runs code is an
-     * XSS hole.
+     * XSS hole, and a document that fetches something turns every visitor into a hit on
+     * somebody else's server (PW-15). The reason is named in the log line and in
+     * `reason()`, and the value that carried it in `detail()` - the admin reads one
+     * sentence, because either half of it is one thing to fix in their own editor.
      */
-    public static function unsafeSvg(): self
+    public static function unsafeSvg(SvgProblem $problem = SvgProblem::Script, ?string $detail = null): self
     {
-        return new self('panel.brand.favicon_svg_unsafe', 'favicon: the SVG carries a script, an event handler or an external reference.');
+        return new self(
+            'panel.brand.favicon_svg_unsafe',
+            sprintf('favicon: the SVG %s%s.', $problem->explanation(), $detail === null ? '' : sprintf(' (%s)', $detail)),
+            $problem,
+            $detail,
+        );
+    }
+
+    /**
+     * Which check refused the file: `script`, `external_reference` or `not_an_svg`.
+     */
+    public function reason(): ?string
+    {
+        return $this->svgProblem?->value;
+    }
+
+    /**
+     * The reference that was refused, for a log line or a test.
+     */
+    public function detail(): ?string
+    {
+        return $this->detail;
     }
 
     /**

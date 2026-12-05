@@ -40,7 +40,11 @@ final readonly class AcceptInvitationHandler implements CommandHandler
 
         /** @var list<DomainEvent> $events */
         $events = $this->transactions->transactional(function () use ($command): array {
-            $trainee = $this->trainees->byToken($command->token->hash());
+            // Locked, not merely read: the redeem is one transaction, so the caller who
+            // arrives second waits for the first and then sees an account that is already
+            // active - a refusal it can answer with a code, instead of MariaDB's 1020
+            // ("record has changed since last read") arriving as a 500 (PW-17).
+            $trainee = $this->trainees->byTokenForUpdate($command->token->hash());
 
             if ($trainee === null) {
                 throw InvitationNotFound::forToken($command->token->hash());

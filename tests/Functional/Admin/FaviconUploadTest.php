@@ -229,6 +229,28 @@ it('refuses an SVG favicon that carries script, and stores nothing', function ()
     expect($page)->toContain(__('panel.brand.favicon_state_default'));
 });
 
+it('refuses an SVG favicon that points at another site, through the panel, and stores nothing', function (): void {
+    // PW-15: the file carries no script at all - one <image> whose href is somebody else's
+    // server. Served from our origin, that makes every visitor's browser call the uploader's
+    // URL, which is a tracking pixel rather than an exploit. The panel is the path an admin
+    // really uses, so the refusal is proved here and not only in the pipeline's own test.
+    $admin = anAdmin();
+    $tracker = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+        .'<image href="https://tracker.example/pixel.png" width="32" height="32"/></svg>';
+
+    Livewire::actingAs($admin, 'admin')
+        ->test(AppearanceSettings::class)
+        ->set('data.icon', UploadedFile::fake()->createWithContent('favicon.svg', $tracker))
+        ->call('save')
+        ->assertNotified(__('panel.appearance.invalid'));
+
+    expect(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+
+    $page = (string) $this->actingAs($admin, 'admin')->get('/admin/appearance')->assertOk()->getContent();
+
+    expect($page)->toContain(__('panel.brand.favicon_state_default'));
+});
+
 it('refuses a favicon above the 12 MB input ceiling, in the field and in the store', function (): void {
     Livewire::actingAs(anAdmin(), 'admin')
         ->test(AppearanceSettings::class)

@@ -46,6 +46,15 @@ final readonly class EloquentTraineeRepository implements TraineeRepository
         return $this->one(TraineeRecord::query()->where('invitation_token_hash', $tokenHash)->first());
     }
 
+    public function byTokenForUpdate(string $tokenHash): ?Trainee
+    {
+        // `FOR UPDATE`, not "read and hope": the second caller blocks here until the first
+        // one's transaction ends, and then reads the row as it now is.
+        return $this->one(
+            TraineeRecord::query()->where('invitation_token_hash', $tokenHash)->lockForUpdate()->first(),
+        );
+    }
+
     public function save(Trainee $trainee): void
     {
         $id = $trainee->id()->toString();

@@ -20,6 +20,17 @@ interface TraineeRepository
 
     public function byToken(string $tokenHash): ?Trainee;
 
+    /**
+     * The same lookup, holding the row until the surrounding transaction ends.
+     *
+     * Two people clicking one link in the same second is not a thought experiment: the
+     * second caller has to *wait* for the first to commit and then read the state that
+     * resulted. Without the lock both read "invited", both write, and MariaDB surfaces
+     * "record has changed since last read" as a 500 on a link that simply had two
+     * clickers (PW-17).
+     */
+    public function byTokenForUpdate(string $tokenHash): ?Trainee;
+
     public function save(Trainee $trainee): void;
 
     /**
