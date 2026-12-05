@@ -229,10 +229,10 @@ it('refuses an SVG favicon that carries script, and stores nothing', function ()
     expect($page)->toContain(__('panel.brand.favicon_state_default'));
 });
 
-it('refuses a favicon above 512 kB, in the field and in the store', function (): void {
+it('refuses a favicon above the 12 MB input ceiling, in the field and in the store', function (): void {
     Livewire::actingAs(anAdmin(), 'admin')
         ->test(AppearanceSettings::class)
-        ->set('data.icon', UploadedFile::fake()->create('huge.png', 600, 'image/png'))
+        ->set('data.icon', UploadedFile::fake()->create('huge.png', 13_000, 'image/png'))
         ->call('save')
         ->assertHasErrors(['data.icon']);
 

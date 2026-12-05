@@ -31,6 +31,12 @@ use Illuminate\Contracts\Filesystem\Factory as FilesystemManager;
  * forbids adding. It is only served after a static check that it carries no script and
  * no external reference: the brand route serves it from the instance's own origin, where
  * a document with script in it would be an XSS hole (ADR-0006).
+ *
+ * What arrives is a phone photograph as often as it is a mark, so the ceiling is an
+ * *input* ceiling - Raster::MAX_UPLOAD_BYTES, 12 MB - and never a demand that the admin
+ * shrink anything: a 4032 x 3024, 5 MB JPEG is decoded, contained, re-encoded as PNG and
+ * stored as 32, 96 and 180 pixels. A browser that hands over a 4000 x 4000 crop gets
+ * exactly the same 180 x 180 file, because the size that is stored is decided here.
  */
 final readonly class FaviconRenditions
 {
@@ -46,9 +52,6 @@ final readonly class FaviconRenditions
     /** The file name of an SVG favicon, which is served as it was uploaded. */
     public const SVG_NAME = 'favicon.svg';
 
-    /** 512 kB: an icon bigger than that is a photo, not an icon. */
-    private const MAX_BYTES = 524288;
-
     public function __construct(private FilesystemManager $filesystems) {}
 
     /**
@@ -60,18 +63,24 @@ final readonly class FaviconRenditions
     public function store(string $upload, string $instance, ?string $background = null): string
     {
         // The panel stages the upload on the private disk; only the renditions reach the
-        // public disk, which is what keeps a 4 MB phone photo with its EXIF off the web.
+        // public disk, which is what keeps a 12 MB phone photo with its EXIF off the web.
         $sourcePath = $this->filesystems->disk('local')->path($upload);
         $bytes = (int) @filesize($sourcePath);
 
-        if ($bytes > self::MAX_BYTES) {
-            throw InvalidFavicon::tooLarge($bytes);
+        // Which ceiling applies depends on what the file *is*, not on what it is named:
+        // an SVG is a document with a megabyte, a photograph gets twelve. Both are input
+        // limits - what is stored is the rendition, never this file.
+        $svg = $this->isSvg($sourcePath);
+        $ceiling = $svg ? Raster::MAX_SVG_BYTES : Raster::MAX_UPLOAD_BYTES;
+
+        if ($bytes > $ceiling) {
+            throw $svg ? InvalidFavicon::svgTooLarge($bytes) : InvalidFavicon::tooLarge($bytes);
         }
 
         $directory = self::DIRECTORY.$this->slug($instance);
         $disk = $this->filesystems->disk('public');
 
-        if ($this->isSvg($sourcePath)) {
+        if ($svg) {
             $contents = (string) @file_get_contents($sourcePath);
 
             if (! $this->svgIsSelfContained($contents)) {

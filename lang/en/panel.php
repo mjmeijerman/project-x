@@ -36,7 +36,7 @@ return [
     'brand.title' => 'Brand',
     'brand.name' => 'Name',
     'brand.logo' => 'Logo',
-    'brand.logo_help' => 'PNG, JPEG or WebP, 4 MB at most. No SVG: that is a document that can carry script.',
+    'brand.logo_help' => 'PNG, JPEG or WebP, up to 12 MB. No SVG: that is a document that can carry script. Nothing to prepare: we shrink the logo to the height the site shows.',
     'brand.logo_height' => 'Logo height (px)',
     'brand.logo_height_bounds' => 'Between 16 and 96 pixels.',
     'brand.logo_height_help' => 'A logo is never scaled up beyond its own size.',
@@ -48,7 +48,7 @@ return [
     // Its own upload, because it is a different shape: a square seen at 32 pixels, not a
     // wordmark seen at 200. Same page, same Save, two files.
     'brand.favicon' => 'Favicon',
-    'brand.favicon_help' => 'PNG, JPEG, WebP or SVG, 512 kB at most. Square works best (512 × 512, for example). A PNG, JPEG or WebP asks you for the square first; an SVG goes straight through, because the browser draws it at every size.',
+    'brand.favicon_help' => 'PNG, JPEG or WebP up to 12 MB, or an SVG up to 1 MB. Nothing to prepare: a square opens where you pick the right part, and we shrink it to 32, 96 and 180 pixels - so a photo from your phone goes straight in.',
     'brand.current_favicon' => 'Current favicon',
     'brand.current_favicon_help' => 'This is what a visitor sees in the tab, on a bookmark and on a phone\'s home screen.',
     'brand.favicon_state_own' => 'Your own favicon is in use.',
@@ -63,13 +63,14 @@ return [
 
     // What a refused upload says. The sentences live here and not in the exception: the
     // admin reads their own language, the log keeps the English line.
-    'brand.logo_too_large' => 'The logo is larger than the 4 MB an upload may be.',
+    'brand.logo_too_large' => 'The logo is larger than 12 MB. Pick a file up to 12 MB; shrinking is our job.',
     'brand.logo_type' => 'A logo has to be a PNG, JPEG or WebP file.',
     'brand.logo_unreadable' => 'The file could not be read as an image.',
     'brand.svg_logo_refused' => 'A logo cannot be an SVG: that is a document that can carry script. Use PNG, JPEG or WebP.',
-    'brand.favicon_too_large' => 'The favicon is larger than the 512 kB a favicon may be.',
+    'brand.favicon_too_large' => 'The favicon is larger than 12 MB. Pick a file up to 12 MB; making it square and shrinking it is our job.',
     'brand.favicon_type' => 'A favicon has to be a PNG, JPEG, WebP or SVG file.',
     'brand.favicon_unreadable' => 'The file could not be read as an image or as an SVG.',
+    'brand.favicon_svg_too_large' => 'This SVG is larger than 1 MB. Pick a smaller SVG, or a PNG, JPEG or WebP up to 12 MB.',
     'brand.favicon_svg_unsafe' => 'This SVG carries script or a reference to another site. Save the favicon without script and try again.',
 
     'colours.title' => 'Colours',

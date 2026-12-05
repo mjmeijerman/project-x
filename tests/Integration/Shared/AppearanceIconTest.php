@@ -11,6 +11,7 @@ use Vakproef\Shared\Infrastructure\Theme\InvalidFavicon;
 use Vakproef\Shared\Infrastructure\Theme\InvalidLogo;
 use Vakproef\Shared\Infrastructure\Theme\LogoRenditions;
 use Vakproef\Shared\Infrastructure\Theme\PublicIcon;
+use Vakproef\Shared\Infrastructure\Theme\Raster;
 
 /*
  * The favicon column, and the two uploads that write into it.
@@ -70,7 +71,7 @@ it('refuses an SVG logo with a Dutch sentence and an English log line', function
 });
 
 it('refuses a favicon above its own limit, before it writes anything', function (): void {
-    $path = stageUpload('favicon.png', str_repeat('x', 524289));
+    $path = stageUpload('favicon.png', str_repeat('x', Raster::MAX_UPLOAD_BYTES + 1));
 
     expect(fn () => app(FaviconRenditions::class)->store($path, 'demo'))
         ->toThrow(InvalidFavicon::class);

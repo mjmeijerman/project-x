@@ -25,7 +25,7 @@ final class InvalidLogo extends \RuntimeException
 
     public static function tooLarge(int $bytes): self
     {
-        return new self('panel.brand.logo_too_large', sprintf('logo: %d bytes is larger than the 4 MB an upload may be.', $bytes));
+        return new self('panel.brand.logo_too_large', sprintf('logo: %d bytes is larger than the 12 MB an upload may be.', $bytes));
     }
 
     public static function unsupportedType(): self

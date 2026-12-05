@@ -18,6 +18,12 @@ use Illuminate\Contracts\Filesystem\Factory as FilesystemManager;
  * No SVG is accepted anywhere: an SVG is a document that can carry script and
  * external references, and it would be served from the instance's own origin
  * (ADR-0004). Raster only, no new package — GD ships with PHP.
+ *
+ * The upload may be a phone photograph: Raster::MAX_UPLOAD_BYTES (12 MB) is an input
+ * ceiling, and the shrinking is this class's job. A stored logo is never wider than
+ * CROP_RATIO x DISPLAY_HEIGHT = 720 px, so the 1200 px width the page promises is met by
+ * construction rather than by a second clamp, and 600 kB is two orders of magnitude more
+ * than a 720 px PNG needs.
  */
 final readonly class LogoRenditions
 {
@@ -53,7 +59,7 @@ final readonly class LogoRenditions
     /** The per-instance directory on the public disk: one instance, one folder. */
     public const DIRECTORY = 'brand/';
 
-    private const MAX_BYTES = 4194304;
+    private const MAX_BYTES = Raster::MAX_UPLOAD_BYTES;
 
     public function __construct(private FilesystemManager $filesystems) {}
 
@@ -83,7 +89,6 @@ final readonly class LogoRenditions
         // producing two different logos.
         $image = $this->centreCrop($image);
 
-        $width = imagesx($image);
         $height = imagesy($image);
         $extension = $this->extension($sourcePath);
         $directory = self::DIRECTORY.$this->slug($instance);
@@ -101,10 +106,21 @@ final readonly class LogoRenditions
         }
 
         foreach ($heights as $target) {
-            $rendition = $this->resize($image, $width, $height, $target);
+            $rendition = Raster::scaleToHeight($image, $target);
+
+            if ($rendition === null) {
+                throw InvalidLogo::unreadable();
+            }
+
+            $encoded = Raster::encode($rendition, $extension);
+
+            if ($encoded === null) {
+                throw InvalidLogo::unsupportedType();
+            }
+
             $path = sprintf('%s/logo-%d.%s', $directory, $target, $extension);
 
-            $disk->put($path, $this->encode($rendition, $extension));
+            $disk->put($path, $encoded);
 
             $largest = $path;
 
@@ -227,40 +243,6 @@ final readonly class LogoRenditions
             IMAGETYPE_WEBP => 'webp',
             default => throw InvalidLogo::unsupportedType(),
         };
-    }
-
-    private function resize(\GdImage $source, int $width, int $height, int $target): \GdImage
-    {
-        // The caller only asks for heights this image can fill, so the target *is* the
-        // height: a 400x200 logo becomes 64x32 without ever being stretched.
-        $scaledHeight = max(1, $target);
-        $scaledWidth = max(1, (int) round($width * ($scaledHeight / max(1, $height))));
-
-        $rendition = imagecreatetruecolor($scaledWidth, $scaledHeight);
-
-        if ($rendition === false) {
-            throw InvalidLogo::unreadable();
-        }
-
-        imagealphablending($rendition, false);
-        imagesavealpha($rendition, true);
-        imagecopyresampled($rendition, $source, 0, 0, 0, 0, $scaledWidth, $scaledHeight, $width, $height);
-
-        return $rendition;
-    }
-
-    private function encode(\GdImage $image, string $extension): string
-    {
-        ob_start();
-
-        match ($extension) {
-            'png' => imagepng($image),
-            'jpg' => imagejpeg($image, null, 90),
-            'webp' => imagewebp($image, null, 90),
-            default => throw InvalidLogo::unsupportedType(),
-        };
-
-        return (string) ob_get_clean();
     }
 
     private function slug(string $instance): string

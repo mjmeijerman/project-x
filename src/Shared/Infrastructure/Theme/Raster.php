@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Vakproef\Shared\Infrastructure\Theme;
 
 /**
- * The three pixel operations both brand uploads need: contain, colour, encode.
+ * The pixel operations both brand uploads need: contain, scale, colour, encode.
  *
- * Extracted so the logo and the favicon cannot drift apart. The square rule is the one
- * an admin notices - "contained, never stretched, never upscaled" - and a second copy
- * of it in a second class is how one of them grows a bug the other does not have.
+ * Extracted so the logo and the favicon cannot drift apart. The rules an admin meets -
+ * "contained, never stretched, never upscaled" and "the ratio is kept when it shrinks" -
+ * live here once, because a second copy of "scale and re-encode" in a second class is how
+ * one of them grows a bug the other does not have.
  *
  * No exception of its own: each caller has its own refusal (InvalidLogo, InvalidFavicon)
  * with its own limit and its own sentence, so these return null and the caller decides
@@ -17,6 +18,28 @@ namespace Vakproef\Shared\Infrastructure\Theme;
  */
 final class Raster
 {
+    /**
+     * The input ceiling both brand fields accept: 12 MB.
+     *
+     * One number, four places that have to agree - the two upload fields and the two
+     * stores - so it is written once, here. `docker/php.ini` uploads 16 MB, Livewire's
+     * own temporary-upload rule is the same 12 MB in kilobytes, and a field that is
+     * stricter than either of those would refuse a phone photograph in the browser
+     * before the server ever got the chance to shrink it.
+     */
+    public const MAX_UPLOAD_BYTES = 12582912;
+
+    /** The same ceiling as a form asks for it: FileUpload::maxSize() counts kilobytes. */
+    public const MAX_UPLOAD_KILOBYTES = 12288;
+
+    /**
+     * The ceiling for an SVG, which is a document and not a photograph.
+     *
+     * A vector mark is tens of kilobytes; anything past a megabyte is a raster someone
+     * renamed, and rasterising it is what the other ceiling is for.
+     */
+    public const MAX_SVG_BYTES = 1048576;
+
     /**
      * One square: the brand colour behind, the image contained and centred.
      *
@@ -65,6 +88,35 @@ final class Raster
         );
 
         return $canvas;
+    }
+
+    /**
+     * One rendition at a given height, width derived from the source's own ratio.
+     *
+     * The caller only asks for heights the image can fill (`HEIGHTS` is filtered against
+     * it first), so this never upscales and never stretches: a 400x200 logo becomes 64x32
+     * and a 4:1 mark stays 4:1 at every height. Here rather than in the logo store because
+     * a second copy of "scale, keep the ratio, re-encode" is how the two brand images grow
+     * the bug the other one does not have.
+     */
+    public static function scaleToHeight(\GdImage $source, int $height): ?\GdImage
+    {
+        $targetHeight = max(1, $height);
+        $width = imagesx($source);
+        $sourceHeight = max(1, imagesy($source));
+        $targetWidth = max(1, (int) round($width * ($targetHeight / $sourceHeight)));
+
+        $rendition = imagecreatetruecolor($targetWidth, $targetHeight);
+
+        if ($rendition === false) {
+            return null;
+        }
+
+        imagealphablending($rendition, false);
+        imagesavealpha($rendition, true);
+        imagecopyresampled($rendition, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $sourceHeight);
+
+        return $rendition;
     }
 
     /**
