@@ -35,6 +35,7 @@ use Vakproef\Shared\Infrastructure\Theme\InvalidLogo;
 use Vakproef\Shared\Infrastructure\Theme\LogoRenditions;
 use Vakproef\Shared\Infrastructure\Theme\PublicIcon;
 use Vakproef\Shared\Infrastructure\Theme\PublicLogo;
+use Vakproef\Shared\Infrastructure\Theme\Raster;
 
 /**
  * The appearance of this instance: one page, because the tokens are one closed set.
@@ -157,7 +158,12 @@ final class AppearanceSettings extends Page
                         ->directory('appearance-uploads')
                         ->visibility('private')
                         ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
-                        ->maxSize(4096)
+                        // The ceiling is on the *input*, not on what is stored: a phone
+                        // photograph is what an admin has, and 12 MB is the number the
+                        // help text, this field, the Livewire temporary upload and
+                        // LogoRenditions all use. The shrinking happens on Save.
+                        ->maxSize(Raster::MAX_UPLOAD_KILOBYTES)
+                        ->validationMessages(['max' => __('panel.brand.logo_too_large')])
                         ->imageEditor(false)
                         ->columnSpanFull(),
                     // The favicon is a second field, not the logo squeezed: a wordmark
@@ -171,7 +177,13 @@ final class AppearanceSettings extends Page
                         ->directory('appearance-uploads')
                         ->visibility('private')
                         ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'])
-                        ->maxSize(512)
+                        // Same input ceiling as the logo, and the refusal repeats it in
+                        // the admin's own language. An SVG has its own, smaller ceiling
+                        // (Raster::MAX_SVG_BYTES) because it is a document; that one is
+                        // decided by FaviconRenditions::store, which knows which of the
+                        // two it was handed.
+                        ->maxSize(Raster::MAX_UPLOAD_KILOBYTES)
+                        ->validationMessages(['max' => __('panel.brand.favicon_too_large')])
                         ->imageEditor(false)
                         ->columnSpanFull(),
                 ])

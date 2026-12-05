@@ -8,8 +8,12 @@ namespace Vakproef\Shared\Infrastructure\Theme;
  * An upload that is not a favicon this instance may serve.
  *
  * Its own exception rather than a flag on InvalidLogo, because the two uploads have
- * different rules: a favicon is 512 kB at most and may be an SVG, a logo is 4 MB and may
- * not. Sharing one message would tell an admin the wrong limit for the field they used.
+ * different rules: a favicon may be an SVG, a logo may not. Sharing one message would
+ * tell an admin the wrong rule for the field they used.
+ *
+ * Both ceilings are *input* ceilings ("pick a smaller file" only ever answers "this is
+ * bigger than 12 MB"), never a stored size: what this instance serves is a rendition
+ * this class wrote.
  *
  * Like InvalidLogo: `getMessage()` is the English log line, `sentence()` is the
  * translated sentence the panel shows.
@@ -23,7 +27,18 @@ final class InvalidFavicon extends \RuntimeException
 
     public static function tooLarge(int $bytes): self
     {
-        return new self('panel.brand.favicon_too_large', sprintf('favicon: %d bytes is larger than the 512 kB an icon may be.', $bytes));
+        return new self('panel.brand.favicon_too_large', sprintf('favicon: %d bytes is larger than the 12 MB an upload may be.', $bytes));
+    }
+
+    /**
+     * An SVG above its own, much smaller ceiling.
+     *
+     * Its own sentence, because "shrink the photo" and "this is not a photograph" are two
+     * different answers and the second one has room to say what to bring instead.
+     */
+    public static function svgTooLarge(int $bytes): self
+    {
+        return new self('panel.brand.favicon_svg_too_large', sprintf('favicon: the SVG is %d bytes, larger than the 1 MB an SVG may be.', $bytes));
     }
 
     public static function unsupportedType(): self

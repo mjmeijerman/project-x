@@ -31,7 +31,15 @@ final readonly class PublicIcon
 
     public const STATE_DEFAULT = 'default';
 
-    private const MAX_BYTES = 524288;
+    /**
+     * The largest stored file this route will serve.
+     *
+     * Not the upload ceiling: a raster favicon is 180 pixels of PNG and a stored one is
+     * tens of kilobytes. It is the SVG that needs the room, because an SVG is served as
+     * the document it was uploaded as - up to Raster::MAX_SVG_BYTES - and a file past
+     * that is not something this class wrote.
+     */
+    private const MAX_BYTES = Raster::MAX_SVG_BYTES;
 
     private const FAVICON = '/^favicon-(32|96|180)\.png$/';
 

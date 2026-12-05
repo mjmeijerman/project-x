@@ -39,7 +39,7 @@ return [
     'brand.title' => 'Merk',
     'brand.name' => 'Naam',
     'brand.logo' => 'Logo',
-    'brand.logo_help' => 'PNG, JPEG of WebP, maximaal 4 MB. Geen SVG: dat is een document dat script kan bevatten.',
+    'brand.logo_help' => 'PNG, JPEG of WebP, tot 12 MB. Geen SVG: dat is een document dat script kan bevatten. Je hoeft niets voor te bereiden: wij verkleinen het logo naar de hoogte die de site toont.',
     'brand.logo_height' => 'Hoogte van het logo (px)',
     'brand.logo_height_bounds' => 'Tussen 16 en 96 pixels.',
     'brand.logo_height_help' => 'Het logo wordt nooit groter gemaakt dan het is.',
@@ -51,7 +51,7 @@ return [
     // The favicon is its own upload, because it is a different shape: a square seen at 32
     // pixels, not a wordmark seen at 200. Same page, same Save, two files.
     'brand.favicon' => 'Favicon',
-    'brand.favicon_help' => 'PNG, JPEG, WebP of SVG, maximaal 512 kB. Vierkant is het mooist (bijvoorbeeld 512 × 512). Kies je een PNG, JPEG of WebP, dan kies je eerst zelf het vierkant; een SVG gaat zo mee, want die tekent de browser op elk formaat.',
+    'brand.favicon_help' => 'PNG, JPEG of WebP tot 12 MB, of een SVG tot 1 MB. Je hoeft niets voor te bereiden: er opent een vierkant waarin je zelf het juiste deel kiest, en wij verkleinen het naar 32, 96 en 180 pixels - dus een foto van je telefoon kan zo mee.',
     'brand.current_favicon' => 'Huidige favicon',
     'brand.current_favicon_help' => 'Dit is wat een bezoeker in het tabblad ziet, bij een bladwijzer en op het beginscherm van een telefoon.',
     'brand.favicon_state_own' => 'Je eigen favicon wordt gebruikt.',
@@ -66,13 +66,14 @@ return [
 
     // What a refused upload says. The sentences live here and not in the exception: the
     // admin reads their own language, the log keeps the English line.
-    'brand.logo_too_large' => 'Het logo is groter dan de 4 MB die een upload mag zijn.',
+    'brand.logo_too_large' => 'Het logo is groter dan 12 MB. Kies een bestand tot 12 MB; verkleinen doen wij.',
     'brand.logo_type' => 'Een logo moet een PNG-, JPEG- of WebP-bestand zijn.',
     'brand.logo_unreadable' => 'Het bestand kon niet als afbeelding worden gelezen.',
     'brand.svg_logo_refused' => 'Een logo mag geen SVG zijn: dat is een document dat script kan bevatten. Gebruik PNG, JPEG of WebP.',
-    'brand.favicon_too_large' => 'De favicon is groter dan de 512 kB die een favicon mag zijn.',
+    'brand.favicon_too_large' => 'De favicon is groter dan 12 MB. Kies een bestand tot 12 MB; vierkant maken en verkleinen doen wij.',
     'brand.favicon_type' => 'Een favicon moet een PNG-, JPEG-, WebP- of SVG-bestand zijn.',
     'brand.favicon_unreadable' => 'Het bestand kon niet als afbeelding of als SVG worden gelezen.',
+    'brand.favicon_svg_too_large' => 'Deze SVG is groter dan 1 MB. Kies een kleinere SVG, of een PNG, JPEG of WebP tot 12 MB.',
     'brand.favicon_svg_unsafe' => 'Deze SVG bevat script of een verwijzing naar een andere site. Bewaar de favicon zonder script en probeer opnieuw.',
 
     'colours.title' => 'Kleuren',
