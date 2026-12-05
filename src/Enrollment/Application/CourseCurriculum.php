@@ -17,4 +17,13 @@ use Vakproef\Shared\Domain\Id;
 interface CourseCurriculum
 {
     public function publishedCourse(Id $courseId): ?PublishedCurriculum;
+
+    /**
+     * Whether Catalog has ever mentioned this course.
+     *
+     * The difference between "there is no such course" (404) and "there is one and it is
+     * not enrollable yet" (409): the projection keeps a row for a draft and for an archived
+     * course, so a miss is an identifier nobody ever issued (PW-09).
+     */
+    public function knows(Id $courseId): bool;
 }

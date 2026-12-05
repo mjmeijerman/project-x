@@ -17,6 +17,11 @@ use Vakproef\Shared\Domain\Id;
  */
 final readonly class ProjectionCourseCurriculum implements CourseCurriculum
 {
+    public function knows(Id $courseId): bool
+    {
+        return CourseCurriculumRecord::query()->whereKey($courseId->toString())->exists();
+    }
+
     public function publishedCourse(Id $courseId): ?PublishedCurriculum
     {
         $record = CourseCurriculumRecord::query()->find($courseId->toString());

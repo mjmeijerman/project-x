@@ -6,10 +6,12 @@ namespace Vakproef\Enrollment\Infrastructure\Http;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
+use Vakproef\Enrollment\Application\CourseCurriculum;
 use Vakproef\Enrollment\Application\Query\FindEnrollment;
 use Vakproef\Enrollment\Domain\Enrollment;
 use Vakproef\Enrollment\Domain\Event\EnrollmentRequested;
 use Vakproef\Enrollment\Domain\Event\LessonCompletionRequested;
+use Vakproef\Enrollment\Domain\Exception\CourseNotFound;
 use Vakproef\Enrollment\Domain\Exception\EnrollmentNotFound;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Clock;
@@ -24,6 +26,7 @@ final readonly class EnrollmentController
     public function __construct(
         private EventDispatcher $events,
         private FindEnrollment $enrollments,
+        private CourseCurriculum $curricula,
         private Clock $clock,
     ) {}
 
@@ -36,6 +39,17 @@ final readonly class EnrollmentController
         // names: a learner's token may enrol that learner and nobody else.
         Gate::authorize('enroll', [Enrollment::class, $data['learner_id']]);
 
+        // An id Catalog never issued is a course that does not exist (PW-09), read before
+        // the write the way completeLesson reads its enrolment: the projection holds draft
+        // and archived rows too, so a miss is not "not published yet" - that is a row
+        // saying so, and the rule answers 409 for it. Dispatching first and reading the
+        // refusal afterwards is what answered 409 for an identifier nobody had issued.
+        $courseId = Id::fromString($data['course_id']);
+
+        if (! $this->curricula->knows($courseId)) {
+            throw CourseNotFound::withId($courseId);
+        }
+
         $enrollmentId = Id::generate();
 
         $this->events->dispatch(new EnrollmentRequested(
@@ -44,7 +58,7 @@ final readonly class EnrollmentController
             $enrollmentId,
             Id::fromString($data['learner_id']),
             $data['learner_name'],
-            Id::fromString($data['course_id']),
+            $courseId,
         ));
 
         $view = $this->enrollments->find($enrollmentId);

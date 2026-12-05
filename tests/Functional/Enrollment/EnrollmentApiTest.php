@@ -55,12 +55,26 @@ it('refuses a payload without a course', function (): void {
         ->assertJsonValidationErrors('course_id');
 });
 
-it('refuses an enrollment in a course with no published curriculum', function (): void {
-    $payload = enrollmentPayload();
-    $payload['course_id'] = uuid(99)->toString();
+it('answers 404 for a course nobody ever published, and 409 for one that is merely unpublished (PW-09)', function (): void {
+    // An identifier Catalog never issued is not a course that is not ready: there is no
+    // such course, and 404 is what that means on every other route in this API.
+    $unknown = enrollmentPayload();
+    $unknown['course_id'] = uuid(99)->toString();
 
     withApiToken(traineeToken())
-        ->postJson('/enrollments', $payload)
+        ->postJson('/enrollments', $unknown)
+        ->assertStatus(404)
+        ->assertJson(['error' => 'course_not_found']);
+
+    // A draft is a course that exists and is not enrollable yet: 409, and the sentence
+    // that says so, because the caller can wait instead of fixing their identifier.
+    seedCourseCurriculum(uuid(5), [uuid(10)], [], 'draft');
+
+    $draft = enrollmentPayload();
+    $draft['course_id'] = uuid(5)->toString();
+
+    withApiToken(traineeToken())
+        ->postJson('/enrollments', $draft)
         ->assertStatus(409)
         ->assertJson(['error' => 'course_not_published']);
 
