@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Http\Middleware\ApiThrottle;
 use App\Http\Middleware\AssignCorrelationId;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\PinInstanceHost;
 use App\Http\Middleware\RequireTwoFactor;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,6 +28,26 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        /*
+         * Two that have to be in place before anything else looks at the request:
+         *
+         * 1. the instance's own name, forced onto every generated URL and required on the
+         *    Host header, so a reset or invitation link cannot be pointed elsewhere
+         *    (PW-12). First, because a redirect or a mail built by any later middleware
+         *    must already be pinned;
+         * 2. Laravel's own TrustProxies stays where the framework puts it (a few steps
+         *    below) and reads TRUSTED_PROXIES from config/trustedproxy.php at request time
+         *    - that is what makes `isSecure()` true behind nginx, and the session cookie
+         *    able to carry `Secure` (PW-03).
+         */
+        $middleware->prepend(PinInstanceHost::class);
+
+        // The headers (CSP, Permissions-Policy, HSTS, nosniff) on the way out (PW-07).
+        // Appended, so it is inside the framework's TrustProxies and outside the route
+        // group: `isSecure()` is already known, and a 419 raised by the web group's CSRF
+        // check still leaves through it.
+        $middleware->append(SecurityHeaders::class);
+
         // One correlation id and one depth counter per incoming request.
         $middleware->append(AssignCorrelationId::class);
 
