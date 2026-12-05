@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\CertificateResource\Pages\ListCertificates;
-use App\Filament\Resources\CertificateResource\Pages\ViewCertificate;
 use App\Filament\Support\CertificateRules;
 use App\Filament\Support\DomainRefusal;
 use Filament\Actions\Action;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
@@ -21,9 +19,12 @@ use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Id;
 
 /**
- * Certificates: list, view, and revoke.
+ * Certificates: list and revoke.
  *
- * There is no create action and no edit action on purpose: a certificate is issued by
+ * There is no view page, no create action and no edit action on purpose. A detail screen
+ * would be a second reading of the five columns this list already shows, and the page an
+ * employer is handed is the certificate's own public one (the `open` action) - so the row
+ * is not clickable and carries no eye that opens nothing. A certificate is issued by
  * the event chain and by nothing else (ADR-0003). Revoking dispatches an intent event,
  * like every other write in this panel, and the reason is required because a withdrawal
  * nobody can explain later is indistinguishable from an accident.
@@ -66,10 +67,6 @@ final class CertificateResource extends Resource
                     ->iconButton()
                     ->url(fn (CertificateRecord $record): string => route('certificates.show', ['number' => $record->number]))
                     ->openUrlInNewTab(),
-                ViewAction::make()
-                    ->label(__('panel.action.view'))
-                    ->icon('heroicon-o-eye')
-                    ->iconButton(),
                 Action::make('revoke')
                     ->label(__('certification.revoke'))
                     ->icon('heroicon-o-x-circle')
@@ -96,7 +93,6 @@ final class CertificateResource extends Resource
     {
         return [
             'index' => ListCertificates::route('/'),
-            'view' => ViewCertificate::route('/{record}'),
         ];
     }
 }
