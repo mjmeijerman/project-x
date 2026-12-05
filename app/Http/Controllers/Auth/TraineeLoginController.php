@@ -96,8 +96,13 @@ final readonly class TraineeLoginController
     {
         // Logging out of a borrowed session is the way back to the panel, and it is
         // recorded like every other end of an impersonation: one path, one audit row.
+        //
+        // 307, because the exit is a POST now (PW-04): the browser has to replay this
+        // request as one, with the token it already sent, instead of downgrading it to a
+        // GET the panel would answer with 405. The session is not touched in between, so
+        // the token is still this session's.
         if ($request->session()->has('impersonator_id')) {
-            return $this->redirects->to(route('admin.impersonate.stop'));
+            return $this->redirects->to(route('admin.impersonate.stop'), 307);
         }
 
         Auth::guard('trainee')->logout();

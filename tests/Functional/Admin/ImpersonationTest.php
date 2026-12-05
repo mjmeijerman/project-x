@@ -47,6 +47,39 @@ it('signs an admin in as a learner, and back out again', function (): void {
     $this->get('/admin')->assertOk();
 });
 
+it('ends a borrowed session only through a POST that carries a token (PW-04)', function (): void {
+    $admin = anAdmin('kijker@example.test');
+    aTrainee('anna@example.test');
+
+    $traineeId = (string) DB::connection('trainee')->table('trainees')->value('id');
+
+    $this->actingAs($admin, 'admin')
+        ->post(route('admin.impersonate.start', ['trainee' => $traineeId]))
+        ->assertRedirect(route('learner.courses.index'));
+
+    // A GET changed who was signed in: a link, an <img src>, a prefetch, and an admin's
+    // borrowed session is over without them asking. It is a write, so it is a POST.
+    $this->get(route('admin.impersonate.stop'))->assertStatus(405);
+
+    expect((string) auth('trainee')->id())->toBe($traineeId)
+        ->and(session('impersonator_id'))->toBe((string) $admin->getKey());
+
+    // A POST without the token is refused as well. The framework lets the test suite skip
+    // that check, which is the only reason no other test writes this assertion: the app is
+    // put in the shape a real request arrives in, for this one call.
+    $this->app['env'] = 'production';
+    $this->post(route('admin.impersonate.stop'))->assertStatus(419);
+    $this->app['env'] = 'testing';
+
+    expect((string) auth('trainee')->id())->toBe($traineeId);
+
+    // And the panel's own way out still works: the banner's form posts a token.
+    $this->post(route('admin.impersonate.stop'))->assertRedirect('/admin');
+
+    expect(auth('trainee')->id())->toBeNull()
+        ->and(session()->has('impersonator_id'))->toBeFalse();
+});
+
 it('records the start and the end as facts, and refuses an unknown learner', function (): void {
     $admin = anAdmin();
     aTrainee('anna@example.test');
