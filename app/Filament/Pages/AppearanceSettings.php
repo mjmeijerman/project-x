@@ -560,7 +560,11 @@ final class AppearanceSettings extends Page
                 Section::make(__('panel.specimen.title', ['mode' => __('panel.mode.'.$mode)]))
                     ->description(__('panel.appearance.preview_help'))
                     ->schema([
-                        View::make('filament.appearance-specimen')
+                        // Two frames, not a block of markup: the preview is the shell's own
+                        // document, embedded at the widths a learner actually has. What an
+                        // admin approves is therefore the page, not a page re-styled by the
+                        // panel's CSS and measured against the admin's window.
+                        View::make('filament.appearance-frames')
                             ->viewData(fn (): array => [
                                 'tokens' => $this->draft(),
                                 'mode' => $this->previewMode($mode),

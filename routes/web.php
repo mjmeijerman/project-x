@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AdminLocaleController;
 use App\Http\Controllers\Admin\ImpersonationController;
+use App\Http\Controllers\AppearanceSpecimenController;
 use App\Http\Controllers\Auth\AdminInvitationController;
 use App\Http\Controllers\Auth\AdminLogoutController;
 use App\Http\Controllers\Auth\InvitationRequestController;
@@ -106,6 +107,21 @@ Route::post('/preferences/theme', function (Request $request): RedirectResponse 
 Route::post('/admin/locale', AdminLocaleController::class)
     ->middleware(['web', 'auth:admin'])
     ->name('admin.locale');
+
+/*
+ * The specimen's own document (ADR-0007).
+ *
+ * The appearance preview is the shell, and the shell is a page: this route returns that
+ * page and nothing else, so the panel's CSS and the shell's CSS never meet and the
+ * specimen is measured against a learner's width instead of the admin's window. The
+ * settings page embeds it twice, at 375 and 1280 pixels.
+ *
+ * Behind the panel's own guard and its second factor, because what it renders is the
+ * admin's own sheet, not a public page: the tokens are public, the tool is not.
+ */
+Route::get('/beheerder/weergave-voorbeeld', AppearanceSpecimenController::class)
+    ->middleware(['auth:admin', 'two-factor'])
+    ->name('appearance.specimen');
 
 /*
  * The trainee's way in.

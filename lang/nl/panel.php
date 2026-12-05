@@ -173,6 +173,8 @@ return [
 
     // The specimen sheet on the appearance page: the words next to the swatches.
     'specimen.title' => 'Voorbeeld (:mode)',
+    'specimen.frame_width' => 'Venster van :width pixels',
+    'specimen.frame_title' => 'Het voorbeeld op :width pixels',
     'specimen.lede' => 'Alles hieronder gebruikt de echte stijl van de site, met de waarden die nu in het formulier staan. Niets wordt bewaard voordat je op Opslaan drukt.',
     'specimen.shows' => 'Toont: :tokens',
     'specimen.swatches' => 'Alle kleuren, met hun naam',

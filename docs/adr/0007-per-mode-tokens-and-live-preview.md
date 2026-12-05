@@ -113,3 +113,29 @@ second primary button (the test will fail); `x-shell.quiz` owns the stepper, so 
 quiz and the exam behave the same; and the shell stylesheet is a place where a change
 is visible to every screen at once, which is why it is one file with a narrow media
 query at 40rem rather than per-page style blocks.
+
+## The preview is a document (amended 2026-12-05)
+
+Decision 3 said the preview is the real shell. It was, in the sense that the same Blade
+components rendered it — and not in the sense that mattered: the specimen was markup
+inside the settings page, so Filament's preflight, its font stack and its `:root`
+variables painted a shell they do not own, the shell's own `.vp` rules painted the panel
+around the block, and the "phone" the admin judged was the width of their own window. An
+admin approved a palette on a page no learner ever opens.
+
+13. **The preview has a document of its own.** `GET /beheerder/weergave-voorbeeld`
+    renders the shell page and nothing else — the same `x-shell.*` components, the
+    same single stylesheet, no panel around it — and the settings page embeds it in an
+    `<iframe>` at 375 and at 1280 pixels. `frame-ancestors 'self'` already allowed the
+    panel to frame it, so the CSP did not move. The draft reaches the frame over
+    `postMessage` on every live update: no save, no extra request, no reload, and the
+    panel's own page is never repainted by a draft. The sheet the frame swaps in is
+    carried in the panel as text, not as markup, so the shell's rules exist in the
+    admin's document only inside a frame — which is the same promise `x-theme-tokens`'
+    `scope` makes for the token block, kept one level up.
+
+Consequences: a second renderer is still forbidden, and now harder to write by accident
+— the frame renders what the route returns, so a component that exists for the shell
+exists for the preview; the preview's breakpoint is the browser's answer to the frame's
+width rather than the admin's monitor; and a keystroke costs the same Livewire update it
+already cost, because the sheet travels in the response the panel was making anyway.
