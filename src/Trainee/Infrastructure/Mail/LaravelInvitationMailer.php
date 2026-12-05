@@ -29,7 +29,7 @@ final readonly class LaravelInvitationMailer implements InvitationMailer
         private PublicLogo $logos,
     ) {}
 
-    public function sendSeatNotice(Trainee $trainee, Id $courseId): void
+    public function sendSeatNotice(Trainee $trainee, Id $courseId, string $courseTitle): void
     {
         $tokens = $this->appearance->tokens();
 
@@ -43,6 +43,7 @@ final readonly class LaravelInvitationMailer implements InvitationMailer
             ->to($trainee->email()->toString())
             ->send(new SeatNoticeMail(
                 $trainee->name(),
+                $courseTitle,
                 $tokens->brand,
                 $url,
                 $tokens,

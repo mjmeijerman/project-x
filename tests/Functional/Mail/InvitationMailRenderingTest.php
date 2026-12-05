@@ -72,6 +72,7 @@ function sendInvitation(string $locale = 'nl', string $email = 'anna@example.com
         $email,
         uuid($id + 100),
         uuid($id + 200),
+        'Reanimatie bij kinderen',
     ));
 
     $mail = Mail::sent(InvitationMail::class)->last();

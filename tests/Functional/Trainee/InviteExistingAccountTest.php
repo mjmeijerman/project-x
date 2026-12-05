@@ -34,7 +34,7 @@ beforeEach(function (): void {
 /**
  * The intent the panel dispatches, from the course row and the invite modal.
  */
-function inviteByPanel(string $email, Id $courseId, Id $enrollmentId, int $seed = 1, string $name = 'Anna de Vries'): void
+function inviteByPanel(string $email, Id $courseId, Id $enrollmentId, int $seed = 1, string $name = 'Anna de Vries', string $courseTitle = 'Reanimatie bij kinderen'): void
 {
     app(EventDispatcher::class)->dispatch(new TraineeInvitationRequested(
         uuid($seed + 1000),
@@ -44,6 +44,7 @@ function inviteByPanel(string $email, Id $courseId, Id $enrollmentId, int $seed 
         $email,
         $courseId,
         $enrollmentId,
+        $courseTitle,
     ));
 }
 

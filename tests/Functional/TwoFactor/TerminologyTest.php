@@ -58,13 +58,18 @@ function readableFiles(string $root): array
     return $files;
 }
 
-/** One language's strings, flattened to "group.key => sentence". */
+/**
+ * One language's strings, flattened to "group.key => sentence".
+ *
+ * @return array<string, string>
+ */
 function localeStrings(string $locale): array
 {
+    /** @var array<string, string> $flat */
     $flat = [];
 
     foreach ((array) glob(lang_path($locale).'/*.php') as $file) {
-        $group = basename($file, '.php');
+        $group = basename((string) $file, '.php');
 
         /** @var array<string, mixed> $lines */
         $lines = require $file;
@@ -91,7 +96,11 @@ function localeStrings(string $locale): array
     return $flat;
 }
 
-/** The key tree of a locale, without its sentences: two locales compare equal on this. */
+/**
+ * The key tree of a locale, without its sentences: two locales compare equal on this.
+ *
+ * @return list<string>
+ */
 function localeKeys(string $locale): array
 {
     return array_keys(localeStrings($locale));

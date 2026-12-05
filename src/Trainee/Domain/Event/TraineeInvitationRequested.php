@@ -12,6 +12,12 @@ use Vakproef\Shared\Domain\Id;
  *
  * The ids come from the caller so that a retry of the same click cannot mint a second
  * account: the enrolment seat is reserved here, before anybody has a password.
+ *
+ * The title travels with the ids because one of the two mails is about a course and the
+ * person reading it has never seen this instance's catalogue: "a course is ready for
+ * you" asks them to go and find out which one. The panel has the title in hand when it
+ * dispatches this; the trainee context cannot look it up without reading another
+ * context's table.
  */
 final readonly class TraineeInvitationRequested implements DomainEvent
 {
@@ -23,6 +29,7 @@ final readonly class TraineeInvitationRequested implements DomainEvent
         private string $email,
         private ?Id $courseId,
         private ?Id $enrollmentId,
+        private ?string $courseTitle,
     ) {}
 
     public function eventId(): Id
@@ -65,6 +72,11 @@ final readonly class TraineeInvitationRequested implements DomainEvent
         return $this->enrollmentId;
     }
 
+    public function courseTitle(): ?string
+    {
+        return $this->courseTitle;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -76,6 +88,7 @@ final readonly class TraineeInvitationRequested implements DomainEvent
             'email' => $this->email,
             'course_id' => $this->courseId?->toString(),
             'enrollment_id' => $this->enrollmentId?->toString(),
+            'course_title' => $this->courseTitle,
             'occurred_at' => $this->occurredAt->format(\DATE_ATOM),
         ];
     }

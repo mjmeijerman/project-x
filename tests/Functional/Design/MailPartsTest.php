@@ -91,6 +91,7 @@ function designMails(): array
         'seat notice' => [
             'build' => fn (): Mailable => new SeatNoticeMail(
                 name: 'Anna de Vries',
+                courseTitle: 'Reanimatie bij kinderen',
                 brand: 'Vakproef',
                 url: 'https://example.test/mijn-cursussen',
                 tokens: designTokens(),
@@ -152,6 +153,7 @@ it('renders all ten parts in both languages without leaving a placeholder behind
                 ->and($part)->not->toContain(':name')
                 ->and($part)->not->toContain(':moment')
                 ->and($part)->not->toContain(':host')
+                ->and($part)->not->toContain(':course')
                 ->and($part)->not->toContain('{{');
         }
 
@@ -163,8 +165,9 @@ it('renders all ten parts in both languages without leaving a placeholder behind
         // A Dutch mail is announced as Dutch.
         expect($html)->toContain('<html lang="'.$locale.'"');
 
-        // And it says what it is about, in the subject line as well as the body.
-        expect((string) __($mail['subject'], ['brand' => 'Vakproef']))->not->toContain(':');
+        // And it says what it is about, in the subject line as well as the body: a
+        // placeholder left in it is what a recipient sees as ":course".
+        expect((string) __($mail['subject'], ['brand' => 'Vakproef', 'course' => 'Reanimatie bij kinderen']))->not->toContain(':');
     }
 })->with(['nl', 'en']);
 
@@ -223,6 +226,7 @@ it('says the same words in the text part as in the HTML part', function (): void
                 'traineeName' => 'Anna de Vries',
                 'moment' => '1 februari 2026 10:00',
                 'host' => 'example.test',
+                'course' => 'Reanimatie bij kinderen',
             ]);
 
             // The two parts are the same mail: a client that shows the text one must not

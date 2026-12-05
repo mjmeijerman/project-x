@@ -1,6 +1,10 @@
 {{--
     The tokenless notice: the same card as the invitation, and deliberately no
     set-password button. The one link it carries opens the learner's own courses.
+
+    The course is named in the subject, in the page title and in the first sentence of
+    the body, escaped like every other value here: a course title is typed by an admin,
+    and an admin typing markup must not become markup in somebody's inbox.
 --}}
 @php
     $light = $tokens->variablesForMode('light');
@@ -18,7 +22,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="supported-color-schemes" content="light dark">
-    <title>{{ __('trainee.mail.notice.subject', ['brand' => $brand]) }}</title>
+    <title>{{ __('trainee.mail.notice.subject', ['brand' => $brand, 'course' => $courseTitle]) }}</title>
     <style type="text/css">
         @media (prefers-color-scheme: dark) {
             .vp-mail-body { background: {{ $dark['--vakproef-bg'] }} !important; }
@@ -44,7 +48,7 @@
                         <p class="vp-mail-text" style="margin:{{ $logoUrl === null ? '0' : '20px' }} 0 24px;font-family:{{ $font }};font-size:20px;line-height:1.3;font-weight:600;color:{{ $light['--vakproef-text'] }};">{{ $brand }}</p>
 
                         <p class="vp-mail-text" style="{{ $heading }}">{{ __('trainee.mail.notice.salutation', ['name' => $name]) }}</p>
-                        <p class="vp-mail-text" style="{{ $body }}">{{ __('trainee.mail.notice.intro') }}</p>
+                        <p class="vp-mail-text" style="{{ $body }}">{{ __('trainee.mail.notice.intro', ['brand' => $brand, 'course' => $courseTitle]) }}</p>
 
                         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;">
                             <tr>

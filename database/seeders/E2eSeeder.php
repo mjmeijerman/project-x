@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Vakproef\Catalog\Domain\Content\ContentFields;
 use Vakproef\Catalog\Domain\Event\ContentTranslationRequested;
 use Vakproef\Catalog\Domain\Event\CourseCreationRequested;
@@ -356,6 +357,14 @@ final class E2eSeeder extends Seeder
             // The seat is reserved before the mail goes out: Enrollment learns about it
             // from the fact event and never asks for one.
             $courseId === null ? null : Id::fromString(sprintf('00000000-0000-4000-8000-0000000e00%02d', $number)),
+            // The title travels with the id: the seat notice names the course, and the
+            // trainee context may not read this one's catalogue to find it out.
+            $courseId === null ? null : match ($courseId) {
+                self::COURSE_ID => self::COURSE,
+                self::OTHER_COURSE_ID => self::OTHER_COURSE,
+                self::CHECKLIST_COURSE_ID => self::CHECKLIST_COURSE,
+                default => throw new RuntimeException('no title for the course this invitee is given'),
+            },
         ));
     }
 

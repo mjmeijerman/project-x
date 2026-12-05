@@ -25,6 +25,7 @@ final readonly class InviteTraineeOnTraineeInvitationRequested
             $event->courseId(),
             $event->enrollmentId(),
             $event->occurredAt(),
+            $event->courseTitle(),
         ));
     }
 }
