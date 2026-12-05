@@ -96,7 +96,7 @@ NPM_KEY := $(shell sha256sum package-lock.json 2>/dev/null | cut -c1-32)
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-install test-down nuke-test test-reset test-db test-logs pest e2e mail demo coverage lint stan arch assets assets-now install image dev-image smoke ci ci-fast ci-full ci-quality ci-tests ci-browser doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap e2e-check e2e-traces
+.PHONY: help env up down build restart sh logs ps test test-up test-install test-down nuke-test test-reset test-db test-logs pest e2e mail demo coverage lint stan arch assets assets-now install image dev-image smoke cve ci ci-fast ci-full ci-quality ci-tests ci-browser doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap e2e-check e2e-traces
 
 help: ## Show this overview
 	@# The pattern has to accept digits: `e2e` is a target and `e2e` was never listed.
@@ -365,6 +365,15 @@ dev-image: ## Build the dev image with buildx (the gate builds it too)
 smoke: ## Boot the production image and check that /up answers 200
 	@docker image inspect $(IMAGE):prod >/dev/null 2>&1 || $(MAKE) --no-print-directory image
 	@./scripts/gate-fingerprint.sh smoke ./docker/smoke-prod.sh $(IMAGE):prod
+
+# PW-18: the shipped image is scanned for known CVEs by the scanner CI runs, pinned by
+# version and digest inside the script. Not part of `ci`: it needs the trivy image pulled
+# from the network, and a laptop that is offline should fail at "could not scan" and not
+# by making the whole gate look red. The workflow's browser job runs this target after it
+# has built the production image, so the verdict is about the bytes that ship.
+cve: ## Scan the production image for fixable CVEs (trivy, pinned)
+	@docker image inspect $(IMAGE):prod >/dev/null 2>&1 || $(MAKE) --no-print-directory image
+	@./scripts/image-cve-gate.sh $(IMAGE):prod
 
 # Two gates, and the difference between them is what a person waits for.
 #

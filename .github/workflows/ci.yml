@@ -467,6 +467,16 @@ jobs:
       - name: Browser journey, smoke test, production image (make ci-browser)
         run: make ci-browser
 
+      # PW-18: a CVE count in a report is not a gate; this is. It runs here, on the image
+      # this job just built, and not in the `image` job, because branch protection lists
+      # "browser" and not "image": a check in a job nobody has to pass is a check that
+      # goes red quietly. The scanner is pinned by version and digest inside
+      # scripts/image-cve-gate.sh, which prints both, fails on a fixable CRITICAL and on a
+      # fixable HIGH, and names the packages to rebuild for. A laptop runs the same thing
+      # with `make cve`.
+      - name: CVE gate (trivy, pinned by version and digest)
+        run: make cve
+
       - name: Container status
         if: always()
         run: make ps
