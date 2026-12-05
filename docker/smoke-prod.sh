@@ -186,3 +186,9 @@ if ! wait_for_nginx; then
     exit 1
 fi
 echo "smoke: nginx followed the app from ${APP_IP} to ${APP2_IP} without a restart"
+
+# PW-13: /up answering 200 is a claim about the image, not about nginx serving the panel.
+# The built assets live in a second container's document root, and the file that decides
+# whether they get there is deploy/docker-compose.prod.yml - so that file is booted and
+# asked for them, by a script of its own.
+"$(dirname "$0")/smoke-prod-static.sh" "${IMAGE}"

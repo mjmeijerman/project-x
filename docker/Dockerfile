@@ -1,6 +1,10 @@
 # syntax=docker/dockerfile:1.7
 
-ARG PHP_VERSION=8.5
+# A patch-level tag, not php:8.5-fpm. The floating tag moves without a commit, so
+# "which PHP shipped" stops being answerable from the repository: the pentest measured
+# an image built from a tag that had already been replaced (PW-18). 8.5.13 is the
+# newest 8.5 published when this was pinned.
+ARG PHP_VERSION=8.5.13
 
 FROM php:${PHP_VERSION}-fpm AS base
 
@@ -12,6 +16,12 @@ LABEL org.opencontainers.image.title="vakproef" \
       org.opencontainers.image.source="https://github.com/mjmeijerman/project-x"
 
 RUN apt-get update \
+    # PW-18: the tag is a snapshot of Debian trixie, and Debian keeps publishing
+    # security updates for that point release after it. Without this line the image
+    # ships whatever the tag froze (openssl 3.5.9 with two fixable HIGH advisories,
+    # libzstd1 with one), and a rebuild picks up nothing. Measured by
+    # scripts/image-cve-gate.sh, which is what CI runs.
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends \
         git \
         unzip \
@@ -127,6 +137,23 @@ FROM base AS prod
 
 ENV APP_ENV=production \
     APP_DEBUG=false
+
+# PW-18: the shipped image compiles nothing, so it needs no C toolchain and no kernel
+# headers. They arrive anyway - linux-libc-dev comes with libc6-dev, which the base
+# needs to build the PHP extensions - and linux-libc-dev alone carried three CRITICAL
+# advisories with no fixed version (a CVE in the kernel headers is not something this
+# image can act on). Purging it takes libc6-dev and gcc with it: the whole toolchain,
+# in the prod target only, because the dev target still installs xdebug and pcov with
+# pecl. `make smoke` boots the result, so a runtime library removed by mistake fails
+# there rather than on a customer's server.
+RUN apt-get update \
+    && apt-get purge -y linux-libc-dev \
+    # No autoremove: libicu, libzip and libpng were installed as build dependencies in
+    # the base stage, so they are marked "auto" and autoremove would take the runtime
+    # libraries intl and zip link against with it - which surfaces as a composer run
+    # in this stage refusing ext-intl, not as anything a reader would recognise.
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY --chown=app:app composer.json composer.lock ./
 
