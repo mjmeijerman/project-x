@@ -85,3 +85,30 @@ it('has no page to create a certificate by hand', function (): void {
         ->get('/admin/certificates/create')
         ->assertNotFound();
 });
+
+it('has no page that shows a single certificate', function (): void {
+    // The row used to lead here, from its number and from its eye, to a page that
+    // rendered nothing: five columns and an empty body. The page is gone with the
+    // links to it, so the address is a 404 like any other that was never a screen.
+    $this->actingAs(anAdmin(), 'admin')
+        ->get('/admin/certificates/'.uuid(500)->toString())
+        ->assertNotFound();
+});
+
+it('offers the row exactly two actions, and no link into a record', function (): void {
+    $admin = anAdmin();
+    $record = CertificateRecord::query()->findOrFail(uuid(500)->toString());
+    $table = Livewire::actingAs($admin, 'admin')->test(ListCertificates::class)->instance()->getTable();
+
+    // `open` is the page an employer is handed, in its own tab; `revoke` is the write.
+    // An eye that opened an empty screen was the third, and it is the one that went.
+    expect(array_keys($table->getFlatActions()))->toBe(['open', 'revoke'])
+        ->and($table->getRecordUrl($record))->toBeNull();
+
+    // And the number in the cell is text: a row click is what led to the blank page.
+    $this->actingAs($admin, 'admin')
+        ->get('/admin/certificates')
+        ->assertOk()
+        ->assertSee('CERT-2026-000123')
+        ->assertDontSee('/admin/certificates/'.uuid(500)->toString(), false);
+});
