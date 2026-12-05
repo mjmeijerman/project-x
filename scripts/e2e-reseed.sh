@@ -74,6 +74,21 @@ key() {
     } | sha256sum | cut -c1-32
 }
 
+# Mailpit keeps its messages in memory: a catcher that was stopped and started again has
+# the same container id and an empty mailbox, so the key above still matches what it did
+# when the template was built while the invitations the template relayed are gone. Asking
+# the catcher is the only honest answer to "is this template's mail still there".
+mailbox_has_seed() {
+    "${compose[@]}" exec -T "${app_service}" php -r '
+        $host = getenv("MAIL_HOST") ?: "mailpit";
+        $url = "http://".$host.":8025/api/v1/search?query=".rawurlencode("to:anna@example.com");
+        $context = stream_context_create(["http" => ["timeout" => 5, "ignore_errors" => true]]);
+        $body = @file_get_contents($url, false, $context);
+
+        exit(is_string($body) && (json_decode($body, true)["total"] ?? 0) > 0 ? 0 : 1);
+    ' >/dev/null 2>&1
+}
+
 restore() {
     local target="$1"
 
@@ -84,30 +99,41 @@ restore() {
     root_sql -e "SELECT CONCAT('KILL ', id, ';') FROM information_schema.processlist WHERE db = '${target}' AND id <> CONNECTION_ID();" \
         | root_sql >/dev/null 2>&1 || true
     root_sql -e "DROP DATABASE IF EXISTS \`${target}\`; CREATE DATABASE \`${target}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    "${compose[@]}" exec -T mariadb sh -c \
-        'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --skip-lock-tables --no-tablespaces "$1" | exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$2"' \
-        -- "${template}" "${target}"
-}
 
-# The catcher's container is not enough on its own: Mailpit keeps its messages in memory,
-# so it comes back from a stop with the same id and an empty mailbox. The template's promise
-# is that the seeded invitations are in there, so the promise is checked, and a catcher that
-# has forgotten them gets the template built again - which is the thing that re-sends them.
-mailbox_has_seed() {
-    "${compose[@]}" exec -T "${app_service}" php -r '
-        $url = "http://" . getenv("MAIL_HOST") . ":8025/api/v1/search?query=to:" . urlencode("anna@example.com");
-        $body = @file_get_contents($url);
-        if ($body === false) { exit(1); }
-        $data = json_decode($body, true);
-        exit((($data["total"] ?? 0) > 0) ? 0 : 1);
-    ' >/dev/null 2>&1
+    tmp="/tmp/e2e-$$.sql"
+
+    # Two steps, not one pipe: a dump that dies inside a pipe into a restore exits with the
+    # restore's status, which is zero, and the spec then starts against an empty schema - a
+    # failure that reads like an application bug twenty seconds later.
+    "${compose[@]}" exec -T mariadb sh -c \
+        'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --skip-lock-tables --no-tablespaces "$1" > "$2"' \
+        -- "${template}" "$tmp" || { echo "e2e-db: dumping ${template} failed" >&2; exit 1; }
+
+    "${compose[@]}" exec -T mariadb sh -c \
+        'exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$1" < "$2"' \
+        -- "${target}" "$tmp" || { echo "e2e-db: restoring ${target} failed" >&2; exit 1; }
+
+    "${compose[@]}" exec -T mariadb rm -f "$tmp" || true
+
+    tables=$(root_sql -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '${target}'" | tr -d '[:space:]')
+
+    if [ "${tables}" = "0" ]; then
+        echo "e2e-db: ${target} restored empty from ${template}" >&2
+        exit 1
+    fi
 }
 
 current=$(key)
 stored=$("${compose[@]}" exec -T app cat "${keyfile}" 2>/dev/null | tr -d '[:space:]' || true)
 
-if [ "${stored}" = "${current}" ] && ! mailbox_has_seed; then
-    echo "e2e-db: the catcher has forgotten the seeded mail (Mailpit holds it in memory), rebuilding ${template}"
+# The key says the template was built from these migrations and seeders; it does not say the
+# template is still there, nor that the catcher still holds the mail its build relayed.
+template_exists() {
+    [ "$(root_sql -N -B -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = '${template}'" | tr -d '[:space:]')" != "0" ]
+}
+
+if [ "${stored}" = "${current}" ] && { ! template_exists || ! mailbox_has_seed; }; then
+    echo "e2e-db: ${template} is missing or the catcher has forgotten the seeded mail, rebuilding"
     stored=''
 fi
 

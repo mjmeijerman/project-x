@@ -29,15 +29,50 @@ root_sql() {
 }
 
 # No template yet (a cold machine, or a changed migration): the builder in
-# test-databases.sh knows the key and the migration order, so ask it - it clones one
-# worker schema nobody needs, which is a second.
-if ! root_sql -N -e "SELECT 1 FROM information_schema.schemata WHERE schema_name='${template}'" | grep -q 1; then
-    ./scripts/test-databases.sh "${target%_*}" "${template}" 1 >/dev/null
+# test-databases.sh knows the key and the migration order, so ask it - it clones one worker
+# schema nobody needs, which is a second. Four coverage chunks ask at the same time on a
+# cold machine, so the build is behind a lock: without it they drop and recreate the same
+# template under each other and every dump fails with "unknown database".
+template_exists() {
+    [ "$(root_sql -N -B -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = '${template}'" | tr -d '[:space:]')" != "0" ]
+}
+
+if ! template_exists; then
+    exec 9>/tmp/vakproef-template-build.lock
+    flock 9
+
+    if ! template_exists; then
+        ./scripts/test-databases.sh "${TEST_DATABASE:-vakproef_testing}" "${template}" 1 >/dev/null
+    fi
+
+    flock -u 9
 fi
 
 root_sql -e "DROP DATABASE IF EXISTS \`${target}\`; CREATE DATABASE \`${target}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+# One temp file per process: the four coverage chunks clone at the same time, and a shared
+# path means one chunk loads another chunk's dump.
+tmp="/tmp/clone-$$.sql"
+
+# Dump and load as two steps rather than one pipe: a dump that fails half way through a pipe
+# into a restore exits with the restore's status, which is zero, and the target is left
+# empty - a failure that shows up minutes later as "table doesn't exist" in a suite.
 "${compose[@]}" exec -T mariadb sh -c \
-    'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --skip-lock-tables --no-tablespaces "$1" | exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$2"' \
-    -- "${template}" "${target}"
+    'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --skip-lock-tables --no-tablespaces "$1" > "$2"' \
+    -- "${template}" "$tmp" || { echo "test-db-clone: dumping ${template} failed" >&2; exit 1; }
+
+"${compose[@]}" exec -T mariadb sh -c \
+    'exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$1" < "$2"' \
+    -- "${target}" "$tmp" || { echo "test-db-clone: restoring ${target} failed" >&2; exit 1; }
+
+root_sql -e "SELECT 1" >/dev/null 2>&1 || true
+"${compose[@]}" exec -T mariadb rm -f "$tmp" || true
+
+tables=$(root_sql -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '${target}'" | tr -d '[:space:]')
+
+if [ "${tables}" = "0" ]; then
+    echo "test-db-clone: ${target} restored empty from ${template}" >&2
+    exit 1
+fi
 
 echo "test-db-clone: ${target} cloned from ${template}"

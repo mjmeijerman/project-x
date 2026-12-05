@@ -306,31 +306,6 @@ e2e: e2e-check ## Run the browser journey in the test stack (Playwright, no host
 		GATE_OVERRIDE=$(COMPOSE_OVERRIDE) TEST_DATABASE=$(TEST_DATABASE) \
 		TEST_TEMPLATE_DATABASE=$(TEST_TEMPLATE_DATABASE) ./scripts/e2e-run.sh
 
-e2e-traces: ## Copy the last browser journey's traces (and failure artefacts) to /tmp/e2e-traces
-	@container=$(TEST_PROJECT)-e2e-run; \
-	docker container inspect $$container >/dev/null 2>&1 || { \
-		echo "e2e-traces: no browser container from a failed run; run \`make e2e\` first" >&2; exit 1; }; \
-	rm -rf /tmp/e2e-traces && mkdir -p /tmp/e2e-traces; \
-	docker cp $$container:/tmp/playwright-results/. /tmp/e2e-traces/ >/dev/null; \
-	echo "e2e-traces: /tmp/e2e-traces (open one with: npx playwright show-trace /tmp/e2e-traces/<test>/trace.zip)"
-
-e2e: e2e-check ## Run the browser journey in the test stack (Playwright, no host browser needed; SPEC=<name> runs one spec)
-	@$(MAKE) --no-print-directory test-up
-	@$(MAKE) --no-print-directory e2e-image
-	@# The panel builds FilePond from the compiled assets, and without them there is no
-	@# file input on the appearance page at all: `cropper.spec.ts` then fails with "No logo
-	@# file field on this page.", which reads like a page bug and is a missing
-	@# `npm run build`. `make ci-full` has built them by the time it gets here; a bare
-	@# `make e2e` on a cold stack has not.
-	@$(TEST_DC) test -f public/build/manifest.json || STACK=test $(MAKE) --no-print-directory assets
-	@# `up -d`, not a force-recreate: nginx resolves the application's address per request
-	@# (services/nginx.conf keeps a resolver), so a recreated application needs no restart
-	@# here, and a recreate of two services per run cost seconds to prove nothing changed.
-	@E2E_SPECS="$(E2E_RUN)" \
-		TEST_PROJECT=$(TEST_PROJECT) GATE_COMPOSE_FILE=docker/compose.test.yml \
-		GATE_OVERRIDE=$(COMPOSE_OVERRIDE) TEST_DATABASE=$(TEST_DATABASE) \
-		TEST_TEMPLATE_DATABASE=$(TEST_TEMPLATE_DATABASE) ./scripts/e2e-run.sh
-
 demo: ## Seed the demo Laravel course, its lesson quizzes and its final exam (STACK=dev|test)
 	$(DC) php artisan db:seed --class=DemoCourseSeeder --force
 
@@ -434,7 +409,11 @@ ci-full: ## ci, plus coverage and the browser journey: what a pull request needs
 	@$(MAKE) --no-print-directory dev-image
 	@$(MAKE) --no-print-directory doctor-uid
 	@$(MAKE) --no-print-directory test-up
-	@$(MAKE) --no-print-directory test-db
+	@# STACK=test, or the clones land in the development stack's mariadb while the gate's
+	@# suites read the test stack's: the workers then find no clone of their own on a cold
+	@# slate and migrate over each other. `test-db` and `test` both default to the stack
+	@# they were called with, so only this call has to name it.
+	@STACK=test $(MAKE) --no-print-directory test-db
 	@# Assets first and not beside the rest: the journey needs a compiled bundle, and this
 	@# step is a fingerprint hit (a sentence) unless resources/ or the Vite config moved.
 	@STACK=test $(MAKE) --no-print-directory assets

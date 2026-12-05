@@ -63,15 +63,37 @@ clone_into() {
     local target="$1"
 
     root_sql -e "DROP DATABASE IF EXISTS \`${target}\`; CREATE DATABASE \`${target}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+    tmp="/tmp/clone-$$-$RANDOM.sql"
+
+    # Two steps, not one pipe: a dump that dies inside a pipe into a restore exits with the
+    # restore's status, which is zero, and the worker schema is left empty - a failure that
+    # reads like 180 broken tests rather than one broken clone.
     "${compose[@]}" exec -T mariadb sh -c \
-        'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --skip-lock-tables --no-tablespaces "$1" | exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$2"' \
-        -- "${template}" "${target}"
+        'exec mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" --single-transaction --skip-lock-tables --no-tablespaces "$1" > "$2"' \
+        -- "${template}" "$tmp" || { echo "test-db: dumping ${template} for ${target} failed" >&2; exit 1; }
+
+    "${compose[@]}" exec -T mariadb sh -c \
+        'exec mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" "$1" < "$2"' \
+        -- "${target}" "$tmp" || { echo "test-db: restoring ${target} failed" >&2; exit 1; }
+
+    "${compose[@]}" exec -T mariadb rm -f "$tmp" || true
 }
 
 current=$(key)
 stored=$("${compose[@]}" exec -T app cat storage/.gate/template.key 2>/dev/null | tr -d '[:space:]' || true)
 
-if [ "${stored}" != "${current}" ]; then
+# The key says the migrations are the ones the template was built from; it does not say the
+# template is still there. A volume that survived while the database did not (`make
+# nuke-test` drops the volumes it knows about, and a key written into a shared one is a key
+# about nothing) leaves a matching key and no schema behind it - and a dump of a missing
+# schema piped into a restore exits zero, so the failure surfaces much later as a suite
+# that cannot find a table. The template is asked for by name as well as by key.
+template_exists() {
+    [ "$(root_sql -N -B -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = '${template}'" | tr -d '[:space:]')" != "0" ]
+}
+
+if [ "${stored}" != "${current}" ] || ! template_exists; then
     echo "test-db: migrating the template database ${template} (key ${current})"
     root_sql -e "CREATE DATABASE IF NOT EXISTS \`${template}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
     template_php artisan migrate:fresh --force
@@ -89,15 +111,18 @@ cloned=0
 # All of them at once. Each clone is a dump piped into a restore: one at a time that is
 # roughly ten seconds of a gate step that has nothing else to do, and the server has the
 # cores. `wait` reports the first failure, so a clone that dies is still a failure.
-pids=()
 for index in $(seq 1 "${workers}"); do
-    clone_into "${base}_test_${index}" &
-    pids+=("$!")
+    clone_into "${base}_test_${index}"
     cloned=$((cloned + 1))
 done
 
-for pid in "${pids[@]}"; do
-    wait "${pid}" || { echo "test-db: a worker database clone failed" >&2; exit 1; }
-done
+# A clone that produced an empty schema is a failure now, not a suite full of "table does
+# not exist" later. One table in the first worker schema is the whole check.
+empty=""
+
+if [ "$(root_sql -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '${base}_test_1'" | tr -d '[:space:]')" = "0" ]; then
+    echo "test-db: the worker databases are empty; the template did not restore" >&2
+    exit 1
+fi
 
 echo "test-db: ${workers} worker databases (${base}_test_1..${base}_test_${workers}), ${cloned} cloned this run"
