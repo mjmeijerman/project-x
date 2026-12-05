@@ -30,6 +30,9 @@ case "${name}" in
     image) inputs=(docker composer.json composer.lock package.json package-lock.json) ;;
     smoke) inputs=(docker composer.json composer.lock package.json package-lock.json) ;;
     assets) inputs=(resources vite.config.js vite.config.ts package.json package-lock.json) ;;
+    # The uid story is the image's entrypoint and the checkout's compose files: what it
+    # proves cannot change while those are byte-identical.
+    doctor-uid) inputs=(docker composer.json composer.lock) ;;
     *)
         echo "gate-fingerprint: ${name} has no input list; add one here" >&2
         exit 2

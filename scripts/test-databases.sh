@@ -86,11 +86,18 @@ cloned=0
 # worker to `<database>_test_<token>` (TestDatabases::testDatabase()), so cloning into
 # that name is what makes the framework's switch and this clone the same database
 # instead of two.
+# All of them at once. Each clone is a dump piped into a restore: one at a time that is
+# roughly ten seconds of a gate step that has nothing else to do, and the server has the
+# cores. `wait` reports the first failure, so a clone that dies is still a failure.
+pids=()
 for index in $(seq 1 "${workers}"); do
-    worker="${base}_test_${index}"
-
-    clone_into "${worker}"
+    clone_into "${base}_test_${index}" &
+    pids+=("$!")
     cloned=$((cloned + 1))
+done
+
+for pid in "${pids[@]}"; do
+    wait "${pid}" || { echo "test-db: a worker database clone failed" >&2; exit 1; }
 done
 
 echo "test-db: ${workers} worker databases (${base}_test_1..${base}_test_${workers}), ${cloned} cloned this run"

@@ -292,6 +292,29 @@ e2e-traces: ## Copy the last browser journey's traces (and failure artefacts) to
 	echo "e2e-traces: /tmp/e2e-traces (open one with: npx playwright show-trace /tmp/e2e-traces/<test>/trace.zip)"
 
 e2e: e2e-check ## Run the browser journey in the test stack (Playwright, no host browser needed; SPEC=<name> runs one spec)
+	@# The three steps a warm stack does not need help with: `make ci-full` has started the
+	@# stack, built the browser image and compiled the assets before it gets here, and it
+	@# sets E2E_NO_PREFLIGHT so the step checks what it is about to test instead of setting
+	@# itself up all over again. A bare `make e2e` does all three.
+	@if [ -z "$(E2E_NO_PREFLIGHT)" ]; then \
+		$(MAKE) --no-print-directory test-up || exit 1; \
+		$(MAKE) --no-print-directory e2e-image || exit 1; \
+		$(TEST_DC) test -f public/build/manifest.json || STACK=test $(MAKE) --no-print-directory assets || exit 1; \
+	fi
+	@E2E_SPECS="$(E2E_RUN)" \
+		TEST_PROJECT=$(TEST_PROJECT) GATE_COMPOSE_FILE=docker/compose.test.yml \
+		GATE_OVERRIDE=$(COMPOSE_OVERRIDE) TEST_DATABASE=$(TEST_DATABASE) \
+		TEST_TEMPLATE_DATABASE=$(TEST_TEMPLATE_DATABASE) ./scripts/e2e-run.sh
+
+e2e-traces: ## Copy the last browser journey's traces (and failure artefacts) to /tmp/e2e-traces
+	@container=$(TEST_PROJECT)-e2e-run; \
+	docker container inspect $$container >/dev/null 2>&1 || { \
+		echo "e2e-traces: no browser container from a failed run; run \`make e2e\` first" >&2; exit 1; }; \
+	rm -rf /tmp/e2e-traces && mkdir -p /tmp/e2e-traces; \
+	docker cp $$container:/tmp/playwright-results/. /tmp/e2e-traces/ >/dev/null; \
+	echo "e2e-traces: /tmp/e2e-traces (open one with: npx playwright show-trace /tmp/e2e-traces/<test>/trace.zip)"
+
+e2e: e2e-check ## Run the browser journey in the test stack (Playwright, no host browser needed; SPEC=<name> runs one spec)
 	@$(MAKE) --no-print-directory test-up
 	@$(MAKE) --no-print-directory e2e-image
 	@# The panel builds FilePond from the compiled assets, and without them there is no
@@ -415,7 +438,7 @@ ci-full: ## ci, plus coverage and the browser journey: what a pull request needs
 	@# Assets first and not beside the rest: the journey needs a compiled bundle, and this
 	@# step is a fingerprint hit (a sentence) unless resources/ or the Vite config moved.
 	@STACK=test $(MAKE) --no-print-directory assets
-	@STACK=test SKIP_TEST_DB=1 ./scripts/gate-steps.sh lint stan test coverage e2e image smoke
+	@STACK=test SKIP_TEST_DB=1 E2E_NO_PREFLIGHT=1 ./scripts/gate-steps.sh lint stan test coverage e2e image smoke
 	@$(MAKE) --no-print-directory test-down
 
 # Assets first, on purpose: a test that renders a view reads public/build/manifest.json,
@@ -457,8 +480,8 @@ pr-check: ## Check a pull request body file: make pr-check BODY=<file>
 reap: ## List what abandoned checkouts left behind (REAP=yes removes it)
 	@./docker/reap.sh
 
-doctor-uid: ## Prove the gate runs against a checkout another uid owns
-	@./docker/doctor-uid.sh $(IMAGE):dev
+doctor-uid: ## Prove the gate runs against a checkout another uid owns (skipped when its inputs are unchanged)
+	@./scripts/gate-fingerprint.sh doctor-uid ./docker/doctor-uid.sh $(IMAGE):dev
 
 filament: ## Publish the panel's CSS/JS into this checkout (a laptop only)
 	$(DC) php artisan filament:upgrade

@@ -38,6 +38,11 @@ reseed() {
 # saves the next run from a stack whose outbox never drains.
 "${compose[@]}" unpause scheduler >/dev/null 2>&1 || true
 
+# The journey's own services. Idempotent: `make ci-full` has them up already, and a bare
+# `make e2e` starts them here.
+"${compose[@]}" --profile e2e --profile scheduler up -d --no-build --wait --wait-timeout 180 \
+    nginx mailpit scheduler >/dev/null || exit 1
+
 container="${project}-e2e-run"
 
 docker rm -f "${container}" >/dev/null 2>&1 || true
