@@ -83,8 +83,10 @@ final readonly class FaviconRenditions
         if ($svg) {
             $contents = (string) @file_get_contents($sourcePath);
 
-            if (! $this->svgIsSelfContained($contents)) {
-                throw InvalidFavicon::unsafeSvg();
+            $refusal = SvgSelfContained::inspect($contents);
+
+            if ($refusal !== null) {
+                throw InvalidFavicon::unsafeSvg($refusal->problem, $refusal->detail);
             }
 
             $path = $directory.'/'.self::SVG_NAME;
@@ -173,23 +175,6 @@ final readonly class FaviconRenditions
         $start = (string) @file_get_contents($sourcePath, false, null, 0, 512);
 
         return preg_match('/<svg\b/i', $start) === 1;
-    }
-
-    /**
-     * A static SVG with no script and nothing to fetch.
-     *
-     * The brand route serves this file from the instance's own origin, so "an SVG is a
-     * document" is the whole risk: a `<script>`, an `on…` handler, a `<foreignObject>`
-     * (which may carry HTML) or a reference to another origin would all be code that
-     * runs as this deployment. Fonts and inline `style` are fine.
-     */
-    private function svgIsSelfContained(string $contents): bool
-    {
-        if (preg_match('/<svg\b/i', $contents) !== 1) {
-            return false;
-        }
-
-        return preg_match('/<script\b|\son[a-z]+\s*=|<foreignObject\b|<!ENTITY|javascript:/i', $contents) !== 1;
     }
 
     /**
