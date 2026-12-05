@@ -1,6 +1,4 @@
-import { expect, test } from '@playwright/test';
-
-import { signInAsAdmin } from './support/second-factor';
+import { expect, test } from './support/admin-session';
 
 /**
  * The favicon's own square cropper, walked the way an admin walks it.
@@ -20,7 +18,6 @@ const FAVICON_INPUT = 'input[aria-labelledby="form.icon-label"]';
 
 /** Signs in, opens the appearance page, and waits for the field to be file-ready. */
 async function openPage(page: import('@playwright/test').Page): Promise<void> {
-  await signInAsAdmin(page);
   await page.goto('/admin/appearance');
 
   await expect(page.locator(FAVICON_INPUT)).toHaveCount(1);

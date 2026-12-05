@@ -228,6 +228,12 @@ services:
     environment:
       APP_URL: http://nginx
       MAILPIT_URL: http://mailpit:8025
+      # Traces outside the checkout: `tests/Arch/NoLegacyNameTest.php` walks this folder for
+      # the product's old name, and a trace records every request the browser made - a stale
+      # one then fails the architecture suite for a reason that has nothing to do with the
+      # architecture. A failed run keeps its browser container, so `make e2e-traces` still
+      # copies the trace out.
+      PLAYWRIGHT_OUTPUT_DIR: /tmp/playwright-results
       # Which spec file to run. `make e2e` sets one per invocation, because each spec
       # starts from a freshly seeded instance; empty means the whole folder, which is
       # what a hand-run of this service does.
