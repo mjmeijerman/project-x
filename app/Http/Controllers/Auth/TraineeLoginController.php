@@ -47,11 +47,19 @@ final readonly class TraineeLoginController
         /** @var array{email: string, password: string} $input */
         $input = $request->validated();
 
+        // Two budgets, because they stop different things (PW-06). The key below is one
+        // address and one ip: it stops a slow typist from guessing at one account, and it
+        // says nothing at all about a machine that names a different account every try.
+        // The address key is that spray: five wrong passwords from one ip, whatever names
+        // they used, and the ip waits its minute - while the neighbour's ip is untouched.
         $key = $this->throttleKey($request, $input['email']);
+        $addressKey = $this->addressKey($request);
 
-        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
+        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS) || RateLimiter::tooManyAttempts($addressKey, self::MAX_ATTEMPTS)) {
             throw ValidationException::withMessages([
-                'email' => __('trainee.login.throttle', ['seconds' => RateLimiter::availableIn($key)]),
+                'email' => __('trainee.login.throttle', [
+                    'seconds' => max(RateLimiter::availableIn($key), RateLimiter::availableIn($addressKey)),
+                ]),
             ]);
         }
 
@@ -63,10 +71,14 @@ final readonly class TraineeLoginController
 
         if (! $guard->once($input)) {
             RateLimiter::hit($key, self::DECAY_SECONDS);
+            RateLimiter::hit($addressKey, self::DECAY_SECONDS);
 
             throw ValidationException::withMessages(['email' => __('trainee.login.failed')]);
         }
 
+        // Only the per-address budget is cleared: the right password proves who this is,
+        // not that the machine it came from has not been spraying. Clearing both would let
+        // one valid account reset the ip's spent budget whenever it liked.
         RateLimiter::clear($key);
 
         // A new session id on the way in: a token fixed before the login cannot be
@@ -124,5 +136,13 @@ final readonly class TraineeLoginController
     private function throttleKey(Request $request, string $email): string
     {
         return 'trainee-login:'.Str::transliterate(Str::lower($email)).'|'.$request->ip();
+    }
+
+    /**
+     * The address alone: one budget shared by every account this ip names.
+     */
+    private function addressKey(Request $request): string
+    {
+        return 'trainee-login-ip:'.$request->ip();
     }
 }
