@@ -122,7 +122,12 @@ Route::post('/admin/locale', AdminLocaleController::class)
  * visitor cannot open, and "my link expired" has no other door.
  */
 Route::get('/aanmelden', [InvitationRequestController::class, 'show'])->name('trainee.invitation.request');
-Route::post('/uitnodiging/opnieuw', [InvitationResendController::class, 'store'])->name('trainee.invitation.resend');
+// Three resends a minute, per caller, and its own limiter name: an unnamed throttle:3,1
+// shares one counter with every other throttled route in the group, so a form that refuses
+// once would spend somebody else's budget (PW-02).
+Route::post('/uitnodiging/opnieuw', [InvitationResendController::class, 'store'])
+    ->middleware('throttle:3,1,invitation-resend')
+    ->name('trainee.invitation.resend');
 Route::get('/uitnodiging/{token}', [InvitationAcceptanceController::class, 'show'])->name('trainee.invitation.show');
 Route::post('/uitnodiging/{token}', [InvitationAcceptanceController::class, 'accept'])->name('trainee.invitation.accept');
 
