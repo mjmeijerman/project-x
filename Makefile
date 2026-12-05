@@ -64,7 +64,11 @@ endif
 # constant in an XML file. tests/Integration/Database/TestEnvironmentTest.php pins it.
 TEST_DATABASE ?= vakproef_testing
 TEST_TEMPLATE_DATABASE ?= $(TEST_DATABASE)_template
-TEST_PROCESSES ?= 8
+# Measured on this machine (32 cores, 1011 tests): 8 processes 23.1 s, 16 processes 18.8 s,
+# 24 17.2 s, 32 16.2 s - and the price of a process is a schema clone, about half a second
+# each, paid before the suite starts. Sixteen is where the curve flattens and the clones are
+# still cheaper than the seconds they save; the number stays a variable so CI can set its own.
+TEST_PROCESSES ?= 16
 DB_ENV := -e DB_DATABASE=$(TEST_DATABASE) \
 	-e SHARED_DB_DATABASE=$(TEST_DATABASE) \
 	-e CATALOG_DB_DATABASE=$(TEST_DATABASE) \
@@ -92,7 +96,7 @@ NPM_KEY := $(shell sha256sum package-lock.json 2>/dev/null | cut -c1-32)
 BUILD ?= --build
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down build restart sh logs ps test test-up test-install test-down nuke-test test-reset test-db test-logs pest e2e mail demo coverage lint stan arch assets install image dev-image smoke ci ci-fast ci-full ci-quality ci-tests ci-browser doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap e2e-check
+.PHONY: help env up down build restart sh logs ps test test-up test-install test-down nuke-test test-reset test-db test-logs pest e2e mail demo coverage lint stan arch assets assets-now install image dev-image smoke ci ci-fast ci-full ci-quality ci-tests ci-browser doctor-uid filament migrate schemas fresh from-scratch queue guard pr-check reap e2e-check e2e-traces
 
 help: ## Show this overview
 	@# The pattern has to accept digits: `e2e` is a target and `e2e` was never listed.
@@ -215,7 +219,7 @@ test-logs: ## Tail the test stack's logs
 # the clone that belongs to the worker's TEST_TOKEN, and refuses any other schema.
 test: ## Run every Pest suite in parallel, in the stack this target talks to
 	@$(MAKE) --no-print-directory $(STACK_UP)
-	@$(MAKE) --no-print-directory test-db
+	@test -n "$(SKIP_TEST_DB)" || $(MAKE) --no-print-directory test-db
 	$(GATE) php -d memory_limit=1G ./vendor/bin/pest --parallel --processes=$(TEST_PROCESSES)
 
 mail: ## Print the newest mail Mailpit caught, links and all (STACK=dev|test)
@@ -234,7 +238,9 @@ pest: ## Run every Pest suite in parallel in the current stack (STACK=dev|test)
 # after a pass - is published inside the request that causes it, so the journey does not
 # wait for a scheduler tick.
 #
-# One spec file per invocation, each from its own seeded instance. Two specs in one run
+# One spec file per invocation, each from its own seeded instance: `scripts/e2e-reseed.sh`
+# keeps one seeded template and restores it, so the per-spec price is a dump and a
+# restore instead of a migration, a seed and five relays. Two specs in one run
 # share a schema, a mail catcher and a throttle bucket per client, so the second one meets
 # what the first left: a spent thirty-second code, a mail that belongs to a database that
 # has been reseeded since, ten POSTs inside one minute. Those are the harness's artefacts,
@@ -265,33 +271,40 @@ e2e-check:
 
 # One line, because a recipe line is one shell: the loop below has to see every command
 # of the reseed before it starts the spec.
-E2E_RESEED := $(TEST_DC) php artisan migrate:fresh --force >/dev/null \
-	&& $(TEST_DC) php artisan vakproef:dev-admin >/dev/null \
-	&& $(TEST_DC) php artisan db:seed --class=E2eSeeder --force >/dev/null \
-	&& $(TEST_DC) php artisan catalog:outbox:relay --limit=1000 >/dev/null \
-	&& $(TEST_DC) php artisan trainee:outbox:relay --limit=1000 >/dev/null \
-	&& $(TEST_DC) php artisan outbox:relay --limit=1000 >/dev/null \
-	&& $(TEST_DC) php artisan certification:outbox:relay --limit=1000 >/dev/null \
-	&& $(TEST_DC) php artisan vakproef:outbox:relay --limit=1000 >/dev/null
+E2E_DB_ENV := GATE_PROJECT=$(TEST_PROJECT) GATE_COMPOSE_FILE=docker/compose.test.yml GATE_OVERRIDE=$(COMPOSE_OVERRIDE)
+E2E_RESEED := $(E2E_DB_ENV) ./scripts/e2e-reseed.sh $(TEST_DATABASE)
+
+E2E_IMAGE := vakproef/e2e:1.56.0
+
+# The journey's own image, built once. Its command used to `npm install
+# @playwright/test` on every one of the nine invocations, which is nine downloads from
+# the network per run; the install is a layer now (docker/e2e.Dockerfile), so a warm
+# `make e2e` installs nothing at all and a CI runner installs it once per cache miss.
+e2e-image: ## Build the browser journey's image (the test stack's Playwright container)
+	@docker image inspect $(E2E_IMAGE) >/dev/null 2>&1 || $(TEST_COMPOSE) --profile e2e build e2e
+
+e2e-traces: ## Copy the last browser journey's traces (and failure artefacts) to /tmp/e2e-traces
+	@container=$(TEST_PROJECT)-e2e-run; \
+	docker container inspect $$container >/dev/null 2>&1 || { \
+		echo "e2e-traces: no browser container from a failed run; run \`make e2e\` first" >&2; exit 1; }; \
+	rm -rf /tmp/e2e-traces && mkdir -p /tmp/e2e-traces; \
+	docker cp $$container:/tmp/playwright-results/. /tmp/e2e-traces/ >/dev/null; \
+	echo "e2e-traces: /tmp/e2e-traces (open one with: npx playwright show-trace /tmp/e2e-traces/<test>/trace.zip)"
 
 e2e: e2e-check ## Run the browser journey in the test stack (Playwright, no host browser needed; SPEC=<name> runs one spec)
-	@$(MAKE) --no-print-directory test-up
-	@# The panel builds FilePond from the compiled assets, and without them there is no
-	@# file input on the appearance page at all: `cropper.spec.ts` then fails with "No logo
-	@# file field on this page.", which reads like a page bug and is a missing
-	@# `npm run build`. `make ci-full` has built them by the time it gets here; a bare
-	@# `make e2e` on a cold stack has not.
-	@$(TEST_DC) test -f public/build/manifest.json || STACK=test $(MAKE) --no-print-directory assets
-	@$(TEST_COMPOSE) --profile e2e up -d --no-build --wait --wait-timeout 120 mailpit
-	@$(TEST_COMPOSE) --profile e2e up -d --no-build --force-recreate nginx
-	@$(TEST_COMPOSE) --profile scheduler up -d --no-build --force-recreate scheduler
-	@status=0; for spec in $(E2E_RUN); do \
-		echo "e2e: $$spec"; \
-		{ $(E2E_RESEED) && $(TEST_COMPOSE) --profile e2e run --rm -e E2E_SPEC=$$spec e2e; } || { status=$$?; break; }; \
-	done; \
-	$(TEST_COMPOSE) --profile e2e stop nginx >/dev/null 2>&1 || true; \
-	$(TEST_COMPOSE) --profile scheduler stop scheduler >/dev/null 2>&1 || true; \
-	exit $$status
+	@# The three steps a warm stack does not need help with: `make ci-full` has started the
+	@# stack, built the browser image and compiled the assets before it gets here, and it
+	@# sets E2E_NO_PREFLIGHT so the step checks what it is about to test instead of setting
+	@# itself up all over again. A bare `make e2e` does all three.
+	@if [ -z "$(E2E_NO_PREFLIGHT)" ]; then \
+		$(MAKE) --no-print-directory test-up || exit 1; \
+		$(MAKE) --no-print-directory e2e-image || exit 1; \
+		$(TEST_DC) test -f public/build/manifest.json || STACK=test $(MAKE) --no-print-directory assets || exit 1; \
+	fi
+	@E2E_SPECS="$(E2E_RUN)" \
+		TEST_PROJECT=$(TEST_PROJECT) GATE_COMPOSE_FILE=docker/compose.test.yml \
+		GATE_OVERRIDE=$(COMPOSE_OVERRIDE) TEST_DATABASE=$(TEST_DATABASE) \
+		TEST_TEMPLATE_DATABASE=$(TEST_TEMPLATE_DATABASE) ./scripts/e2e-run.sh
 
 demo: ## Seed the demo Laravel course, its lesson quizzes and its final exam (STACK=dev|test)
 	$(DC) php artisan db:seed --class=DemoCourseSeeder --force
@@ -302,12 +315,29 @@ demo: ## Seed the demo Laravel course, its lesson quizzes and its final exam (ST
 #
 # Coverage stays serial: parallel workers cannot write one clover file, and the gate
 # reads exactly one (scripts/coverage-gate.php, unchanged).
-coverage: ## Run the suites once with coverage (pcov, serial) and enforce the coverage gates
+# The measured pass gets a schema of its own (`vakproef_testing_cov`, cloned from the same
+# template `make test` uses). It used to run against `vakproef_testing` and that is only
+# correct while the steps are sequential: `make ci-full` now runs coverage beside the suite
+# run and beside the browser journey, and two processes on one schema fail with a lock
+# rather than a line of coverage.
+COVERAGE_DATABASE := $(TEST_DATABASE)_cov
+COVERAGE_DB_ENV := -e DB_DATABASE=$(COVERAGE_DATABASE) \
+	-e SHARED_DB_DATABASE=$(COVERAGE_DATABASE) \
+	-e CATALOG_DB_DATABASE=$(COVERAGE_DATABASE) \
+	-e ENROLLMENT_DB_DATABASE=$(COVERAGE_DATABASE) \
+	-e CERTIFICATION_DB_DATABASE=$(COVERAGE_DATABASE) \
+	-e TRAINEE_DB_DATABASE=$(COVERAGE_DATABASE)
+
+coverage: ## Run the suites once with coverage (pcov, four chunks at once) and enforce the coverage gates
 	@$(MAKE) --no-print-directory $(STACK_UP)
-	@# Coverage instruments every line the suites touch, and the arch tests parse the whole
-	@# source tree: the app's 256M is not the ceiling a measured run needs.
-	$(GATE) php -d memory_limit=1G -d pcov.enabled=1 -d xdebug.mode=off ./vendor/bin/pest --coverage --coverage-clover=/tmp/clover.xml
-	@$(GATE) php -d pcov.enabled=0 scripts/coverage-gate.php /tmp/clover.xml
+	@# Four chunks, each with a schema cloned from the same template `make test-db` builds:
+	@# pcov cannot write one report from several processes, so each writes its own and the
+	@# gate reads all four (scripts/coverage-gate.php). Coverage used to own
+	@# `vakproef_testing`, which is only correct while the steps are sequential - `make
+	@# ci-full` now runs it beside the suite run and beside the journey.
+	@GATE_PROJECT=$(TEST_PROJECT) GATE_COMPOSE_FILE=docker/compose.test.yml \
+		GATE_OVERRIDE=$(COMPOSE_OVERRIDE) TEST_DATABASE=$(TEST_DATABASE) \
+		TEST_TEMPLATE_DATABASE=$(TEST_TEMPLATE_DATABASE) ./scripts/coverage-parallel.sh
 
 lint: ## Check code style with Pint
 	$(GATE) ./vendor/bin/pint --test
@@ -315,17 +345,26 @@ lint: ## Check code style with Pint
 stan: ## Static analysis with Larastan level 8
 	$(GATE) ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
+# The three steps below are answers to their inputs (docker/, the lock files, resources/,
+# the Vite config), and `scripts/gate-fingerprint.sh` says so: a step whose inputs are
+# unchanged since it last passed on this machine prints that and exits. A changed input,
+# any input, runs it as before. CI shares no cache with a laptop, so it runs everything -
+# this is the local gate getting cheaper, not the gate getting weaker.
 assets: ## Build the frontend assets with Vite
+	@./scripts/gate-fingerprint.sh assets $(MAKE) --no-print-directory assets-now
+
+assets-now:
 	$(GATE) npm run build
 
 image: ## Build the production image
-	./docker/buildx-build.sh prod $(IMAGE):prod
+	@./scripts/gate-fingerprint.sh image ./docker/buildx-build.sh prod $(IMAGE):prod
 
 dev-image: ## Build the dev image with buildx (the gate builds it too)
 	./docker/buildx-build.sh dev $(IMAGE):dev
 
 smoke: ## Boot the production image and check that /up answers 200
-	./docker/smoke-prod.sh $(IMAGE):prod
+	@docker image inspect $(IMAGE):prod >/dev/null 2>&1 || $(MAKE) --no-print-directory image
+	@./scripts/gate-fingerprint.sh smoke ./docker/smoke-prod.sh $(IMAGE):prod
 
 # Two gates, and the difference between them is what a person waits for.
 #
@@ -357,10 +396,28 @@ ci: ## The gate CI runs: style, analysis, assets and the suites in parallel, the
 	@$(MAKE) --no-print-directory smoke
 	@$(MAKE) --no-print-directory test-down
 
+# What a pull request needs, without the doubling: `ci` ends in image and smoke, then
+# coverage, then the journey - three expensive steps one after the other. They do not depend
+# on each other (the suites own the worker schemas, coverage owns `vakproef_testing_cov`,
+# the journey owns `vakproef_testing`, the image and its smoke test own their own network),
+# so they run at the same time and the slowest one is the cost.
+#
+# The database clones come first, once: `test-db` builds the template and one schema per
+# worker, and both the suite run and coverage clone from it.
 ci-full: ## ci, plus coverage and the browser journey: what a pull request needs
-	@$(MAKE) --no-print-directory ci
-	@$(MAKE) --no-print-directory coverage STACK=test
-	@$(MAKE) --no-print-directory e2e
+	@$(MAKE) --no-print-directory guard
+	@$(MAKE) --no-print-directory dev-image
+	@$(MAKE) --no-print-directory doctor-uid
+	@$(MAKE) --no-print-directory test-up
+	@# STACK=test, or the clones land in the development stack's mariadb while the gate's
+	@# suites read the test stack's: the workers then find no clone of their own on a cold
+	@# slate and migrate over each other. `test-db` and `test` both default to the stack
+	@# they were called with, so only this call has to name it.
+	@STACK=test $(MAKE) --no-print-directory test-db
+	@# Assets first and not beside the rest: the journey needs a compiled bundle, and this
+	@# step is a fingerprint hit (a sentence) unless resources/ or the Vite config moved.
+	@STACK=test $(MAKE) --no-print-directory assets
+	@STACK=test SKIP_TEST_DB=1 E2E_NO_PREFLIGHT=1 ./scripts/gate-steps.sh lint stan test coverage e2e image smoke
 	@$(MAKE) --no-print-directory test-down
 
 # Assets first, on purpose: a test that renders a view reads public/build/manifest.json,
@@ -402,8 +459,8 @@ pr-check: ## Check a pull request body file: make pr-check BODY=<file>
 reap: ## List what abandoned checkouts left behind (REAP=yes removes it)
 	@./docker/reap.sh
 
-doctor-uid: ## Prove the gate runs against a checkout another uid owns
-	@./docker/doctor-uid.sh $(IMAGE):dev
+doctor-uid: ## Prove the gate runs against a checkout another uid owns (skipped when its inputs are unchanged)
+	@./scripts/gate-fingerprint.sh doctor-uid ./docker/doctor-uid.sh $(IMAGE):dev
 
 filament: ## Publish the panel's CSS/JS into this checkout (a laptop only)
 	$(DC) php artisan filament:upgrade

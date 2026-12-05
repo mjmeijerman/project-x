@@ -10,6 +10,16 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: '.',
+  /*
+   * Where a failed run keeps its trace. Under the spec folder on a laptop, which is where
+   * `npx playwright show-trace` looks; outside the checkout in the test stack, because
+   * `tests/Arch/NoLegacyNameTest.php` walks this folder for the product's old name and a
+   * trace records every network request a page made - including the one whose query string
+   * carries that name. A stale trace then fails the architecture suite for a reason that
+   * has nothing to do with the architecture, and a trace written while the arch suite is
+   * running fails it once, intermittently, which is worse.
+   */
+  outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'test-results',
   timeout: 120_000,
   fullyParallel: false,
   workers: 1,

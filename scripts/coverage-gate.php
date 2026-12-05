@@ -13,18 +13,52 @@ declare(strict_types=1);
  * --coverage-clover=...`; a missing report is a failure, not a pass.
  */
 
-$reportPath = $argv[1] ?? null;
+/*
+ * One report or several. `make coverage` runs the four suites at once
+ * (scripts/coverage-parallel.sh), each with its own Clover file, because pcov cannot
+ * write one report from several processes; the gate then asks the same two questions of
+ * the union: a line counts as covered when any run covered it, and exists when any run
+ * saw it. That is the number one serial run produced, and the checks below are unchanged.
+ */
+$reportPaths = array_slice($argv, 1);
 
-if ($reportPath === null || ! is_file($reportPath)) {
-    fwrite(STDERR, "usage: scripts/coverage-gate.php <clover.xml>\n");
+if ($reportPaths === []) {
+    fwrite(STDERR, "usage: scripts/coverage-gate.php <clover.xml> [<clover.xml> ...]\n");
     exit(2);
 }
 
-$report = simplexml_load_file($reportPath);
+foreach ($reportPaths as $reportPath) {
+    if (! is_file($reportPath)) {
+        fwrite(STDERR, sprintf("coverage-gate: %s does not exist\n", $reportPath));
+        exit(2);
+    }
+}
 
-if ($report === false) {
-    fwrite(STDERR, sprintf("coverage-gate: %s is not readable XML\n", $reportPath));
-    exit(2);
+/** @var array<string, array<int, bool>> $statements file name => line number => covered */
+$statements = [];
+
+foreach ($reportPaths as $reportPath) {
+    $report = simplexml_load_file($reportPath);
+
+    if ($report === false) {
+        fwrite(STDERR, sprintf("coverage-gate: %s is not readable XML\n", $reportPath));
+        exit(2);
+    }
+
+    foreach ($report->xpath('//file') ?: [] as $file) {
+        $name = (string) $file['name'];
+
+        foreach ($file->line as $line) {
+            if ((string) $line['type'] !== 'stmt') {
+                continue;
+            }
+
+            $number = (int) $line['num'];
+            $covered = (int) $line['count'] > 0;
+
+            $statements[$name][$number] = ($statements[$name][$number] ?? false) || $covered;
+        }
+    }
 }
 
 /** Paths that must be covered line by line. */
@@ -34,30 +68,15 @@ $failures = [];
 $totalLines = 0;
 $totalCovered = 0;
 
-foreach ($report->xpath('//file') ?: [] as $file) {
-    $name = (string) $file['name'];
+foreach ($statements as $name => $lines) {
     $relative = ltrim(str_replace(getcwd(), '', $name), '/');
 
-    $lines = 0;
-    $covered = 0;
-    $uncovered = [];
+    $total = count($lines);
+    $covered = count(array_filter($lines));
+    $uncovered = array_keys(array_filter($lines, static fn (bool $hit): bool => $hit === false));
+    sort($uncovered);
 
-    foreach ($file->line as $line) {
-        if ((string) $line['type'] !== 'stmt') {
-            continue;
-        }
-
-        $lines++;
-        $count = (int) $line['count'];
-
-        if ($count > 0) {
-            $covered++;
-        } else {
-            $uncovered[] = (int) $line['num'];
-        }
-    }
-
-    $totalLines += $lines;
+    $totalLines += $total;
     $totalCovered += $covered;
 
     foreach ($mustBeComplete as $prefix) {

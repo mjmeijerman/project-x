@@ -22,6 +22,13 @@ export const ADMIN_PASSWORD = 'admin';
 
 const STEP_MILLISECONDS = 30_000;
 
+/** Which thirty-second window this worker last spent a code in, per key. */
+const spent = new Map<string, number>();
+
+function step(now: number = Date.now()): number {
+  return Math.floor(now / STEP_MILLISECONDS);
+}
+
 async function waitForNextStep(): Promise<void> {
   const wait = STEP_MILLISECONDS - (Date.now() % STEP_MILLISECONDS) + 500;
 
@@ -30,6 +37,17 @@ async function waitForNextStep(): Promise<void> {
 
 export async function passSecondFactor(page: Page, key: string): Promise<void> {
   await expect(page).toHaveURL(/\/twee-factor/);
+
+  // The server refuses a step it has already seen, so a second sign-in inside the same
+  // window fails once and then costs the rest of the window: one refused request plus
+  // up to thirty seconds of waiting, both of them avoidable. Waiting here, once, and
+  // submitting into a fresh window instead turned a four-test spec file's sign-ins from
+  // four windows of dead time into one.
+  if (spent.get(key) === step()) {
+    await waitForNextStep();
+  }
+
+  spent.set(key, step());
 
   for (let attempt = 0; attempt < 3; attempt++) {
     await page.getByLabel('Code', { exact: true }).fill(totp(key));

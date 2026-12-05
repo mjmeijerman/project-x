@@ -106,6 +106,10 @@ x-test-app: &test-app
     # instead of the tree. It used to live in the container's /tmp, which is gone every
     # time the stack is recreated - a cold analysis for no reason.
     - phpstan:/tmp/phpstan
+    # The test stack's php.ini: opcache on the CLI, with JIT (docker/php-test.ini says
+    # why). Mounted, not baked, so the suites keep running the image a customer runs -
+    # only this file and only here changes what the interpreter does.
+    - ./php-test.ini:/usr/local/etc/php/conf.d/zz-test.ini:ro
   # A test run is not a service: nothing restarts when a suite fails.
   restart: "no"
 
@@ -191,15 +195,25 @@ services:
     depends_on:
       mariadb:
         condition: service_healthy
-    command: ["php", "artisan", "schedule:work"]
+    # `schedule:work` sleeps a minute between ticks, which is the right cadence for a
+    # customer's instance and a sixty-second dead spot here: the browser journey waits
+    # for a mailed invitation that a tick finally relays, and the seeded instance had to
+    # promise the mail arrives inside its budget. Same command, tighter loop.
+    command: ["sh", "-c", "while :; do php artisan schedule:run --no-interaction >/dev/null 2>&1; sleep 1; done"]
     restart: "no"
 
-  # The browser journey. A throwaway container from the Playwright image, which ships
-  # the browsers; the journey itself lives in tests/e2e and is mounted read-only. It
-  # installs @playwright/test at the version the image carries, so the browsers and
-  # the library cannot drift apart.
+  # The browser journey. A container from the Playwright image, which ships the
+  # browsers; the journey itself lives in tests/e2e and is mounted read-only.
+  # @playwright/test at the image's own version is a layer of that image
+  # (docker/e2e.Dockerfile), so the browsers and the library cannot drift apart and a
+  # run installs nothing from the network.
   e2e:
-    image: mcr.microsoft.com/playwright:v1.56.0-noble
+    build:
+      # docker/ is the whole context: the image copies nothing out of the checkout.
+      context: .
+      dockerfile: e2e.Dockerfile
+    # Built once by `make e2e-image` (or `make ci`, which does it before the journey).
+    image: vakproef/e2e:1.56.0
     working_dir: /e2e
     profiles: ["e2e"]
     # The same uid as the checkout: Playwright writes test-results/ and traces next
@@ -214,6 +228,12 @@ services:
     environment:
       APP_URL: http://nginx
       MAILPIT_URL: http://mailpit:8025
+      # Traces outside the checkout: `tests/Arch/NoLegacyNameTest.php` walks this folder for
+      # the product's old name, and a trace records every request the browser made - a stale
+      # one then fails the architecture suite for a reason that has nothing to do with the
+      # architecture. A failed run keeps its browser container, so `make e2e-traces` still
+      # copies the trace out.
+      PLAYWRIGHT_OUTPUT_DIR: /tmp/playwright-results
       # Which spec file to run. `make e2e` sets one per invocation, because each spec
       # starts from a freshly seeded instance; empty means the whole folder, which is
       # what a hand-run of this service does.
@@ -224,15 +244,35 @@ services:
       # creates it, and a container running as the checkout's uid then cannot write into
       # it - the second way this job failed before it ran a single test. The container
       # runs as the uid that owns this bind mount (the workflow exports the runner's),
-      # so the install lands in the checkout and is writable by the person who ran it.
+      # so what it writes next to the spec is writable by the person who ran it.
+    #
+    # Nothing is installed here: the package is a layer of docker/e2e.Dockerfile, and the
+    # symlink below is what makes a spec's `import { test } from '@playwright/test'`
+    # resolve out of it. A real (gitignored) node_modules in the checkout keeps working,
+    # because the symlink is inside it and points at the baked copy.
     command:
       - sh
       - -c
-      - npm install --no-save --no-package-lock @playwright/test@1.56.0 && npx playwright test $${E2E_SPEC:-}
+      - rm -rf node_modules && mkdir -p node_modules && ln -sfn /opt/e2e/node_modules/@playwright node_modules/@playwright && node /opt/e2e/node_modules/@playwright/test/cli.js test $${E2E_SPEC:-}
     restart: "no"
 
+  # The database a test run uses is worth nothing after a crash: it is rebuilt from a
+  # template before every spec file and every worker. MariaDB's defaults are chosen for a
+  # customer's data, and they cost this stack real time - an fsync per transaction, a
+  # binary log nothing reads, a doublewrite buffer no recovery will ever need. These flags
+  # are the ones MariaDB documents for a disposable instance, and they apply to this file
+  # only: the development stack and production keep their defaults.
   mariadb:
     image: mariadb:11
+    command:
+      - --innodb-flush-log-at-trx-commit=2
+      - --innodb-flush-method=nosync
+      - --innodb-doublewrite=0
+      - --sync-binlog=0
+      - --skip-log-bin
+      - --innodb-buffer-pool-size=512M
+      - --innodb-log-buffer-size=64M
+      - --max-connections=250
     environment:
       MARIADB_DATABASE: vakproef_testing
       MARIADB_USER: vakproef

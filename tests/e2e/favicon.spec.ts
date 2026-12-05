@@ -17,9 +17,7 @@
  * asserts the icon sits on the colour the instance actually renders.
  */
 
-import { expect, test } from '@playwright/test';
-
-import { signInAsAdmin } from './support/second-factor';
+import { expect, test } from './support/admin-session';
 
 
 const RED = { r: 255, g: 0, b: 0 };
@@ -100,8 +98,6 @@ async function upload(
 
 /** Signs in and opens the appearance page, ready for a Save. */
 async function open(page: import('@playwright/test').Page): Promise<void> {
-  await signInAsAdmin(page);
-
   await page.goto('/admin/appearance');
 
   // The appearance page renders through Livewire, so the uploads appear after the
