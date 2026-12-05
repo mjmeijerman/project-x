@@ -139,6 +139,7 @@ its own previews at 16/32/96/180 px", and this is that control.
 | `NoBareIdsTest` | both panel lists name the person and the course, carry no bare uuid in the visible text, keep the uuid on the detail page where it is labelled as one, and say on each list which question it answers |
 | `RowActionConventionTest` | no text button inside a table, every icon button has an `aria-label` equal to its `title` and holds a drawn mark, and the screen's primary action keeps its words |
 | `ShellNavIconsTest` | the learner shell's three ways round are drawn, named, and exactly one is `aria-current` |
+| `PanelAvatarTest` | the panel draws the avatar itself: the markup holds no `ui-avatars.com` and the picture holds no fetchable URL, and the initials sit on the instance's own brand colour |
 | `ShellPreferencesTest` | the language and palette switches sit inside the header on every shell - the learner's, the account shell a stranger meets from a mail, and the error page - with the active language announced |
 | `CodeStylingTest` | a fenced block renders as `language-*` code, the stylesheet dresses it from tokens, and a fence nobody labelled stays plain |
 | `MailPartsTest` | all five mails in both parts and both languages: no placeholder survives, both palettes are inline, every class in the body has a dark override, and the text part says the words the HTML part says |
