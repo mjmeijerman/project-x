@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vakproef\Trainee\Application\Command;
 
+use InvalidArgumentException;
 use Vakproef\Shared\Application\CommandHandler;
 use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Application\Exception\UnexpectedCommand;
@@ -111,7 +112,13 @@ final readonly class InviteTraineeHandler implements CommandHandler
         }
 
         if ($noticed !== null) {
-            $this->mailer->sendSeatNotice($noticed[0], $noticed[1]);
+            $this->mailer->sendSeatNotice(
+                $noticed[0],
+                $noticed[1],
+                $command->courseTitle ?? throw new InvalidArgumentException(
+                    'a seat notice names the course it is about, and this command carries no title',
+                ),
+            );
         }
     }
 

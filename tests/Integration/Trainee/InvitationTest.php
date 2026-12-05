@@ -62,6 +62,7 @@ function invite(Id $traineeId, string $email = 'anna@example.com', ?Id $courseId
         $email,
         $courseId,
         $enrollmentId,
+        'Reanimatie bij kinderen',
     ));
 }
 

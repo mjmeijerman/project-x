@@ -81,7 +81,7 @@ it('signs out and cannot come back with the old session', function (): void {
 
     $this->actingAs($trainee, 'trainee');
 
-    $this->post('/logout')->assertRedirect('/login');
+    $this->post('/logout')->assertRedirect('/');
 
     $this->assertGuest('trainee');
     $this->get('/mijn-cursussen')->assertRedirect('/login');

@@ -1,6 +1,6 @@
 {{ __('trainee.mail.notice.salutation', ['name' => $name]) }}
 
-{{ __('trainee.mail.notice.intro') }}
+{{ __('trainee.mail.notice.intro', ['brand' => $brand, 'course' => $courseTitle]) }}
 
 {{ __('trainee.mail.notice.cta') }}: {{ $url }}
 

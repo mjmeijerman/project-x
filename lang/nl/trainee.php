@@ -27,7 +27,7 @@ return [
         'password' => 'Wachtwoord',
         'confirmation' => 'Nog een keer',
         'submit' => 'Account aanmaken',
-        'signed_in' => 'Je account is zo aangemaakt; daarna vul je je tweede factor in.',
+        'signed_in' => 'Je account is aangemaakt. Stel daarna je 2FA in.',
         'resend' => 'Stuur mij een nieuwe link',
         'email' => 'Je e-mailadres',
         'problem' => [
@@ -40,9 +40,9 @@ return [
     // The second mail: a course for an account that already works. No link, no token.
     'mail' => [
         'notice' => [
-            'subject' => 'Er staat een cursus voor je klaar bij :brand',
+            'subject' => ':course staat voor je klaar bij :brand',
             'salutation' => 'Hallo :name,',
-            'intro' => 'Er is een cursus voor je klaargezet. Je kunt met je bestaande wachtwoord inloggen; er verandert niets aan je account.',
+            'intro' => ':brand heeft je toegang gegeven tot de cursus :course. Je kunt met je bestaande wachtwoord inloggen; er verandert niets aan je account.',
             'cta' => 'Naar mijn cursussen',
             'signature' => 'Tot ziens, :brand',
             'footer' => 'Deze mail is verstuurd door :brand (:host).',

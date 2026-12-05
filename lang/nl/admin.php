@@ -34,7 +34,7 @@ return [
         'password' => 'Wachtwoord',
         'confirmation' => 'Nog een keer',
         'submit' => 'Wachtwoord opslaan',
-        'signed_in' => 'Je account is zo aangemaakt; daarna vul je je tweede factor in.',
+        'signed_in' => 'Je account is aangemaakt. Stel daarna je 2FA in.',
         'done' => 'Je wachtwoord is opgeslagen. Je kunt nu inloggen.',
         'used' => 'Deze link is al gebruikt of verlopen. Vraag een nieuwe aan.',
     ],
@@ -53,7 +53,7 @@ return [
         'submit' => 'Stuur mij een link',
         'sent' => 'Als dit adres bij ons bekend is, is er een mail verstuurd.',
         'choose' => 'Nieuw wachtwoord kiezen',
-        'done' => 'Je wachtwoord is opgeslagen. Je kunt nu inloggen.',
+        'done' => 'Je wachtwoord is gewijzigd. Andere apparaten zijn uitgelogd; log in met je nieuwe wachtwoord.',
         'problem' => 'Deze link is verlopen of al gebruikt. Vraag hieronder een nieuwe aan.',
     ],
 ];

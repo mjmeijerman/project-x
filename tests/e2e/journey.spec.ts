@@ -66,7 +66,7 @@ async function acceptInvitation(
   await page.getByLabel('Wachtwoord', { exact: true }).fill(chosen);
   await page.getByLabel('Nog een keer').fill(chosen);
 
-  await expect(page.getByText('Je account is zo aangemaakt; daarna vul je je tweede factor in.')).toBeVisible();
+  await expect(page.getByText('Je account is aangemaakt. Stel daarna je 2FA in.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Account aanmaken' }).click();
 

@@ -102,10 +102,18 @@ final readonly class TraineeLoginController
 
         Auth::guard('trainee')->logout();
 
-        $request->session()->invalidate();
+        // This door's pass goes with this door's login, so the next sign-in is challenged
+        // again. The whole session is not thrown away: the panel tab in the same browser
+        // is another door's sign-in, and a trainee asking to leave must not sign the
+        // admin out. A new id under the same cookie keeps a fixed token worthless.
+        TwoFactorGate::forget($request, Audience::Trainee);
+
+        $request->session()->regenerate();
         $request->session()->regenerateToken();
 
-        return $this->redirects->route('login');
+        // The front door, not the login page: signing out is the end of the visit, and
+        // the page a person lands on is the product's public one.
+        return $this->redirects->to('/');
     }
 
     private function throttleKey(Request $request, string $email): string

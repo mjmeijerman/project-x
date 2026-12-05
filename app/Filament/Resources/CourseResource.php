@@ -214,6 +214,8 @@ final class CourseResource extends Resource
                             // accepted: the envelope carries the enrollment id, so
                             // Enrollment can create the row from the fact event without a
                             // call back.
+                            // The title goes with the intent: the seat notice names the
+                            // course, and no other context may read this one's catalogue.
                             app(EventDispatcher::class)->dispatch(new TraineeInvitationRequested(
                                 Id::generate(),
                                 new \DateTimeImmutable('now'),
@@ -222,6 +224,7 @@ final class CourseResource extends Resource
                                 (string) $data['email'],
                                 Id::fromString($record->id),
                                 Id::generate(),
+                                $course->title(),
                             ));
 
                             // The confirmation is a promise about a seat, so the seat exists

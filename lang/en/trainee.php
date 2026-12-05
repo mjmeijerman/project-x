@@ -25,7 +25,7 @@ return [
         'password' => 'Password',
         'confirmation' => 'Once more',
         'submit' => 'Create account',
-        'signed_in' => 'Your account is created next; after that you enter your second factor.',
+        'signed_in' => 'Your account is created. Then set up your 2FA.',
         'resend' => 'Send me a new link',
         'email' => 'Your email address',
         'problem' => [
@@ -38,9 +38,9 @@ return [
     // The second mail: a course for an account that already works. No link, no token.
     'mail' => [
         'notice' => [
-            'subject' => 'A course is ready for you at :brand',
+            'subject' => ':course is ready for you at :brand',
             'salutation' => 'Hello :name,',
-            'intro' => 'A course has been added to your account. You sign in with the password you already have; nothing about your account changes.',
+            'intro' => ':brand has given you access to :course. You sign in with the password you already have; nothing about your account changes.',
             'cta' => 'Go to my courses',
             'signature' => 'See you there, :brand',
             'footer' => 'This mail was sent by :brand (:host).',

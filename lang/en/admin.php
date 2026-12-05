@@ -31,7 +31,7 @@ return [
         'password' => 'Password',
         'confirmation' => 'Once more',
         'submit' => 'Save password',
-        'signed_in' => 'Your account is set up next; after that you enter your second factor.',
+        'signed_in' => 'Your account is created. Then set up your 2FA.',
         'done' => 'Your password has been saved. You can sign in now.',
         'used' => 'This link has already been used or has expired. Ask for a new one.',
     ],
@@ -50,7 +50,7 @@ return [
         'submit' => 'Send me a link',
         'sent' => 'If this address is known to us, an email has been sent.',
         'choose' => 'Choose a new password',
-        'done' => 'Your password has been saved. You can sign in now.',
+        'done' => 'Your password is changed. Other devices are signed out; sign in with your new password.',
         'problem' => 'This link has expired or was already used. Ask for a new one below.',
     ],
 ];

@@ -129,7 +129,7 @@ test('a new admin chooses a password and lands in the panel, on the admin guard'
   await page.getByLabel('Wachtwoord', { exact: true }).fill(CHOICE);
   await page.getByLabel('Nog een keer').fill(CHOICE);
 
-  await expect(page.getByText('Je account is zo aangemaakt; daarna vul je je tweede factor in.')).toBeVisible();
+  await expect(page.getByText('Je account is aangemaakt. Stel daarna je 2FA in.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Wachtwoord opslaan' }).click();
 

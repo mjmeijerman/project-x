@@ -23,6 +23,7 @@ final readonly class InviteTrainee implements Command
         public ?Id $courseId,
         public ?Id $enrollmentId,
         public \DateTimeImmutable $requestedAt,
+        public ?string $courseTitle,
     ) {}
 
     public function commandName(): string

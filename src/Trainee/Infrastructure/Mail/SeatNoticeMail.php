@@ -16,11 +16,16 @@ use Vakproef\Shared\Domain\Theme\ThemeTokens;
  * Deliberately not an invitation. There is no link that changes anything, so a
  * forwarded copy of this mail grants nobody access - which is the property a
  * set-password link has and this one must not have.
+ *
+ * It names the course, in the subject and in both bodies. A notice that says a course is
+ * ready without saying which one is a mail a person has to open the product to
+ * understand, and the seat was handed over by somebody who knew the name.
  */
 final class SeatNoticeMail extends Mailable
 {
     public function __construct(
         public string $name,
+        public string $courseTitle,
         public string $brand,
         public string $url,
         public ThemeTokens $tokens,
@@ -31,7 +36,7 @@ final class SeatNoticeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('trainee.mail.notice.subject', ['brand' => $this->brand]),
+            subject: __('trainee.mail.notice.subject', ['brand' => $this->brand, 'course' => $this->courseTitle]),
             from: new Address((string) config('mail.from.address'), (string) config('mail.from.name')),
         );
     }
