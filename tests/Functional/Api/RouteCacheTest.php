@@ -7,6 +7,8 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
+use RuntimeException;
 
 /*
  * PW-05: the JSON API answers in JSON on the image that ships, and the image boots from a
@@ -86,7 +88,9 @@ it('answers 401, not a redirect, to an anonymous caller with no Accept header (P
 
     $route = $image['router']->getRoutes()->getByName('enrollments.store');
 
-    expect($route)->not->toBeNull();
+    if (! $route instanceof Route) {
+        throw new RuntimeException('the cached route table has no enrollments.store');
+    }
 
     // The stack the router hands the request: ForceJsonResponse has to be in it, from
     // bootstrap/app.php, because routes/api.php never runs on a cached image.
