@@ -291,3 +291,82 @@ test('a new logo is a new URL, so the browser cannot keep the old one', async ({
 
   expect(new URL(page.url()).pathname).toBe('/admin/appearance')
 })
+
+/*
+ * The specimen is a document of its own.
+ *
+ * The preview used to be markup inside the panel's page: Filament's own reset, its font
+ * stack and its `:root` variables applied to the shell it was imitating, the shell's rules
+ * applied to the panel around it, and the "phone" the admin was shown was the width of
+ * their own window. An admin approved a colour on a page no learner ever opens.
+ *
+ * What is asserted here cannot be asserted in the markup: that the frame is the shell's own
+ * document (the panel's furniture is not inside it), that its media query answers the width
+ * the frame was given rather than the window's, and that a colour typed in the form arrives
+ * in the frame without a save and without a reload - both widths at once, and never in the
+ * panel around them.
+ */
+
+/** The frame's own paint: the token the draft sets, and the pixel it produces. */
+const specimenPaint = async (
+  frame: ReturnType<Page['frameLocator']>,
+): Promise<{ token: string; pixel: string; value: string; narrow: boolean }> =>
+  frame
+    .locator('#appearance-preview')
+    .evaluate((element) => {
+      const style = getComputedStyle(element)
+
+      return {
+        token: style.getPropertyValue('--vakproef-bg').trim(),
+        pixel: style.backgroundColor,
+        value: element.querySelector('code[data-specimen-value="bg"]')?.textContent?.trim() ?? '',
+        // The shell's own narrow breakpoint, answered by the frame's viewport.
+        narrow: window.matchMedia('(max-width: 40rem)').matches,
+      }
+    })
+
+test('the specimen lives in a frame of its own, and a typed colour paints it without a save', async ({ page }) => {
+  await page.goto('/admin/appearance')
+
+  // The tab that is on screen: both modes are rendered, each with its own pair of frames.
+  const specimen = page.locator('[data-specimen-frames]:visible')
+  const phone = specimen.frameLocator('iframe[data-specimen-width="375"]')
+  const desktop = specimen.frameLocator('iframe[data-specimen-width="1280"]')
+
+  // A frame, not a page: the shell's own stylesheet is what makes the swatches visible, and
+  // the panel's furniture is not in the document at all.
+  await expect(phone.locator('#appearance-preview .specimen-swatches')).toBeVisible()
+  await expect(phone.locator('.fi-sidebar')).toHaveCount(0)
+  await expect(desktop.locator('#appearance-preview .specimen-swatches')).toBeVisible()
+
+  // And the sheet is not in the admin's own document: what the panel holds is the draft as
+  // data, so the shell's rules cannot reach the page that is previewing it.
+  await expect(page.locator('#appearance-preview')).toHaveCount(0)
+
+  // Two widths, two real layouts: the frame answers its own viewport, not the admin's.
+  expect((await specimenPaint(phone)).narrow).toBe(true)
+  expect((await specimenPaint(desktop)).narrow).toBe(false)
+
+  const before = await specimenPaint(phone)
+  const panelBefore = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vakproef-bg').trim())
+
+  // A colour far from the shipped one, typed the way an admin types it: the field is live
+  // on blur, and the request that leaves is the typing's own - never a save.
+  const background = page.getByLabel('Achtergrond').first()
+
+  await background.fill('#c81e1e')
+  await background.blur()
+
+  await expect.poll(async () => (await specimenPaint(phone)).token).toBe('#c81e1e')
+  await expect.poll(async () => (await specimenPaint(phone)).pixel).not.toBe(before.pixel)
+  await expect.poll(async () => (await specimenPaint(desktop)).token).toBe('#c81e1e')
+
+  // The sheet itself moved with it, not only the custom property: a swatch that still shows
+  // the old value while the colour next to it is new is a different lie.
+  await expect.poll(async () => (await specimenPaint(phone)).value).toBe('#c81e1e')
+
+  // Scoped, still: the draft repaints the preview and nothing around it, and the page the
+  // admin is on was never reloaded to see it.
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vakproef-bg').trim())).toBe(panelBefore)
+  expect(new URL(page.url()).pathname).toBe('/admin/appearance')
+})

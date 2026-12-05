@@ -59,7 +59,7 @@
                     <li class="specimen-swatch">
                         <span class="specimen-chip specimen-chip--{{ $property }}" aria-hidden="true"></span>
                         <span class="specimen-name">{{ __('panel.colour.'.$token) }}</span>
-                        <code class="specimen-value">{{ $colours['--vakproef-'.$property] }}</code>
+                        <code class="specimen-value" data-specimen-value="{{ $property }}">{{ $colours['--vakproef-'.$property] }}</code>
                         <span class="specimen-where">{{ __('panel.colour.'.$token.'_where') }}</span>
                     </li>
                 @endforeach

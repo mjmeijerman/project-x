@@ -168,6 +168,8 @@ return [
 
     // The specimen sheet on the appearance page: the words next to the swatches.
     'specimen.title' => 'Specimen (:mode)',
+    'specimen.frame_width' => 'Frame at :width pixels',
+    'specimen.frame_title' => 'The specimen at :width pixels',
     'specimen.lede' => 'Everything below uses the real style of the site, with the values that are in the form right now. Nothing is saved until you press Save.',
     'specimen.shows' => 'Shows: :tokens',
     'specimen.swatches' => 'Every colour, with its name',
