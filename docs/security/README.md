@@ -1,12 +1,20 @@
-# Security review: an attack run against the image that ships
+# Security review: attack runs against the image that ships
 
-One pentest of Vakproef as it runs in production — the `vakproef/app:prod` image, `APP_ENV=production`,
+A pentest of Vakproef as it runs in production — the `vakproef/app:prod` image, `APP_ENV=production`,
 `APP_DEBUG=false` — attacked from outside (no session, then a learner, then an admin), from the panel,
-and from the JSON API. Every finding below names the exact request that proves it and the one-line fix,
-so the next reader does not have to believe this file: they run it.
+from the JSON API, and through a browser. Every finding below names the exact request that proves it
+and the one-line fix, so the next reader does not have to believe this file: they run it.
 
-Nothing in `src/`, `app/`, `config/`, `docker/` or `deploy/` was changed by this review. The harness
-lives in `docs/security/scripts/` and is the reproduction.
+Two runs, and the commit each was measured on is part of the evidence:
+
+| run | image | commit | what it added |
+|---|---|---|---|
+| first | `vakproef/app:prod` @ `f008068` | `feat/pentest` | the eleven findings PW-01 to PW-11, the panel through `panel_login.mjs` |
+| second (this file) | `vakproef/app:prod` @ `0c8e889` | `feat/pentest-full` | the upload path in a browser, time-shifted clocks, a second instance, races, bounded load, the scanners. PW-12 to PW-19 |
+
+A finding from the first run is re-verified where the second run re-measured it; where it was not, the
+row says so instead of implying it. Nothing in `src/`, `app/`, `config/`, `docker/` or `deploy/` was
+changed by either review: the harness lives in `docs/security/scripts/` and is the reproduction.
 
 ## The stack under test
 
@@ -53,12 +61,24 @@ against a live instance.
 | PW-03 | High | Behind the TLS proxy the session cookie is issued without `Secure`: `TrustProxies` is unconfigured, so `X-Forwarded-Proto: https` changes nothing, and nginx sends no HSTS. A learner who reaches `http://` once sends the cookie in clear. | `scripts/headers.py` |
 | PW-04 | Low | `GET /beheerder/terug-naar-beheer` changes authentication state — it ends an impersonation and logs the learner guard out — with no CSRF token. A safe method doing a write, and a prefetch is enough. | `scripts/sessions.py` |
 | PW-05 | Low | The JSON API answers `302` to `/login` instead of the documented `401` when the caller omits `Accept: application/json`. A contract wart: nothing leaks, but a client cannot tell "not authenticated" from "wrong URL". | `scripts/tokens.py` |
-| PW-06 | Low | The learner login throttle is keyed on address **and** IP, with no per-IP bucket. One address may try five passwords against every account in the instance, one account at a time. | `scripts/sessions.py` |
+| PW-06 | Low | The learner login throttle is keyed on address **and** IP, with no per-IP bucket, and it locks the account rather than the client: after five wrong passwords the *correct* password is refused with "Te veel pogingen" for the rest of the window, while ten other accounts keep answering and `bram` from the same address is untouched. A stranger can lock a named learner out of their own training. (Second run re-measured both halves: `scripts/throttle.py`.) | `scripts/throttle.py` |
 | PW-07 | Low | No `Content-Security-Policy` and no `Permissions-Policy` on any HTML page; `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` come from nginx only. Defence in depth — nothing found this run is exploitable through the gap. | `scripts/headers.py` |
 | PW-08 | Low | Redis is unauthenticated and holds sessions, cache and queues. In the shipped compose it is not published, so this needs a container on the app's network — but any future service on that network reads every session. | `compose.pentest.yml` note |
 | PW-09 | Info | `POST /enrollments` for a course id that does not exist answers `409 course_not_published`, not `404`. The identifier is not confirmed either way, but the state name is wrong. | `scripts/tokens.py` |
 | PW-10 | Info | A revoked certificate's public page publishes the learner's name and the revocation reason. Defensible by design; recorded so nobody "fixes" it later by accident. | `scripts/certificates.py` |
 | PW-11 | Info | `Server: nginx/1.31.10` and a doubled `X-Content-Type-Options` header on `/brand/*`. Cosmetic. | `scripts/headers.py` |
+
+Second run. The first six are new; PW-17 to PW-19 came out of the scanners and the races.
+
+| id | severity | finding | proof |
+|---|---|---|---|
+| PW-12 | High | The `Host` header decides which host ends up in a password-reset or invitation mail. Ask for a reset with `Host: evil.attacker.test` and the learner receives `http://evil.attacker.test/wachtwoord-herstellen/<token>`; the token redeems on the honest host, so whoever set the header gets a live reset link for any address they can make a request about. `X-Forwarded-Host` is honoured too. | `scripts/hostheader.py` |
+| PW-13 | Medium | `deploy/docker-compose.prod.yml` gives nginx `nginx.conf` and nothing else, so `/var/www/html/public` does not exist inside it: every static request (`/css/filament/...`, `/js/filament/...`, the fonts, `/build/...`) falls through `try_files` to Laravel and is answered 404. A customer deployment gets the panel without CSS or JS - no cropper, no Livewire, no upload. Reproduced, then worked around in the harness with a volume. | `scripts/uploads.sh`, nginx access log |
+| PW-15 | Low | An SVG favicon may reference a third party. `FaviconRenditions::svgIsSelfContained` refuses `<script>`, `on*` handlers, `<foreignObject>`, `<!ENTITY` and `javascript:`, and lets `<image href="https://...">` through: the file is stored and served as the instance's icon, so every visitor's browser fetches the attacker's URL. Not script execution; a tracking pixel that the instance serves. | `scripts/uploads/pentest.spec.ts` |
+| PW-16 | Low | The icon field's 512 KB limit is FilePond's, not the server's. The cropper listens on the input in the capture phase, so an over-limit file never reaches the size check: a 696,923-byte 6000x6000 PNG opened the cropper and the server stored the 512px crop the browser drew. No denial of service (the instance answered `/up` in 8 ms afterwards), but the limit is not a defence. | `scripts/uploads/pentest.spec.ts` |
+| PW-17 | Low | An invitation link redeemed by eight simultaneous requests answers 500 to the losers (`SQLSTATE[HY000] 1020 Record has changed since last read`) instead of a clean "already used". One winner, one account, no leak - a lost update surfacing as a server error. | `scripts/race.py` |
+| PW-18 | Medium | The image's base carries 236 HIGH and 4 CRITICAL known CVEs (Debian 13, `libxml2` CRITICAL, `linux-libc-dev` CRITICAL). The application's own dependencies are clean: `composer audit` no advisories, `npm audit --omit=dev` 0 vulnerabilities, `gitleaks` 0 findings over the history. The fix is a base bump plus a rebuild in the release routine, not a code change. | `scripts/ship.sh` |
+| PW-19 | Info | With `APP_DEBUG=true` one forced 500 publishes 1,073,036 bytes of vendor stack trace with file paths and line numbers; with the shipped `false` the same failure is a plain error page. The image ships `false` and there is no `.env` in it, so this is a rule for operators, not a defect: never flip the flag on a host a stranger can reach. | `scripts/debug.sh` |
 
 ### PW-01 — duplicate enrolment
 
@@ -117,6 +137,72 @@ single-nginx deployment) plus `SESSION_SECURE_COOKIE=true` in the production env
 `add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;` in `deploy/nginx.conf`.
 Tier: High — it is a two-line change to the deploy material and an auth cookie.
 
+### PW-12 — the host in the mail is the client's to choose
+
+```sh
+python3 scripts/hostheader.py
+```
+
+```
+Honest Host: 302 mails +1 link: http://127.0.0.1:3420/wachtwoord-herstellen/4f68e5aa...
+Host: evil.attacker.test: 302 mails +1 link: http://evil.attacker.test/wachtwoord-herstellen/0e094bc7...
+X-Forwarded-Host: evil.attacker.test: 302 mails +1 link: http://evil.attacker.test/wachtwoord-herstellen/c5aefe17...
+== the same tokens, redeemed on the honest host
+forged Host: redeem on A -> 200
+```
+
+The learner clicks the link in a mail they trust and lands on the attacker's host with a token that
+works. Laravel builds these URLs from the request's host unless a root URL is pinned; `APP_URL` is set
+in production but the reset and invitation routes are signed with `URL::temporarySignedRoute`, which
+uses the current request.
+
+Fix: pin the host for signed URLs — `URL::forceRootUrl(config('app.url'))` in `AppServiceProvider::boot()`,
+and `->withMiddleware(fn ($m) => $m->trustHosts(allSubdomains: false))` so a foreign `Host` is refused
+before it reaches a controller. Tier: High, and it is two lines.
+
+### PW-13 — the deployment serves no static files
+
+```sh
+docker compose -f deploy/docker-compose.prod.yml config | sed -n '/nginx:/,/^[a-z]/p'
+```
+
+```
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+```
+
+`deploy/nginx.conf` sets `root /var/www/html/public;` and hands PHP to `app:9000`, but nothing mounts the
+application's `public/` into the nginx container, so nginx has no files to serve: `try_files` falls
+through to `/index.php` and Laravel answers 404 for every asset. The harness reproduced it exactly
+(Filament's CSS and JS answering 404 with an HTML body, the browser refusing to apply them) and then
+stopped being a customer: `compose.pentest.yml` grew an `assets` service that copies the image's
+`public/` into a named volume which nginx mounts read-only.
+
+Fix: the same volume in `deploy/docker-compose.prod.yml` — an `assets` one-shot from the app image and
+`assets:/var/www/html/public:ro` on nginx — or serve the panel's assets from the app container and drop
+the split. Tier: Medium, and the smoke test should assert one asset answers 200 with a CSS content type.
+
+### PW-18 — what the scanners said
+
+```sh
+./scripts/ship.sh          # trivy 0.77.0, semgrep 1.188.0, gitleaks 8.30.1, composer:2.8, node:22
+```
+
+```
+trivy fs: 0 vulnerabilities in composer.lock and package-lock.json, 0 committed secrets
+semgrep: 23 rules on 635 files, 0 findings
+gitleaks 8.30.1: 0 finding(s)
+composer audit (locked): No security vulnerability advisories found
+npm audit --omit=dev: found 0 vulnerabilities
+trivy image vakproef/app:prod: Total 236 (HIGH 232, CRITICAL 4) - libxml2 CRITICAL, linux-libc-dev CRITICAL
+```
+
+The 236 are the base image, not the application: `linux-libc-dev` is kernel headers that no request
+reaches, `libxml2` is reachable through PHP's XML extensions, which is what the panel uses to inspect an
+uploaded SVG. Tier: Medium, and it belongs in a release routine rather than a pull request.
+
 ## What held, with the request that proves it
 
 Everything here was attacked and refused; the sentence after each is the evidence, not a belief.
@@ -134,7 +220,11 @@ Everything here was attacked and refused; the sentence after each is the evidenc
 - **SSRF.** No `Http::` and no outbound client anywhere in `src/` or `app/`; the only `file_get_contents` calls read a local upload.
 - **Enumeration.** Login with a known and an unknown address, wrong password, answers the same sentence in the same number of bytes; the panel's login is padded with a 200 ms timebox; password reset answers identically for both (`302`, 410 bytes).
 - **What is not exposed.** `/.env`, `/.git/config`, `/storage/logs/laravel.log`, `/vendor/autoload.php`: 403 or 404. The image contains `.env.example` and no `.env`. The app runs as uid 1000. `/horizon` and every `/horizon/api/*` answer 403. `composer audit --no-dev`: no advisories.
-- **Throttles that exist.** Panel login 5 attempts with a padded failure; `throttle:10,1` on `/certificates/{number}`; the named two-factor budgets (10/1 verify, 3/15 resend); API 60/min per token, 20/min anonymous, 300/min per IP.
+- **Throttles that exist.** Panel login 5 attempts with a padded failure; `throttle:10,1` on `/certificates/{number}`; the named two-factor budgets (10/1 verify, 3/15 resend); API 60/min per token, 20/min anonymous, 300/min per IP. Measured again with a burst: 200 sign-in posts from a rotating address all answered 302, 200 certificate reads went 31x404 then 169x429, 100 API reads 60x200 then 40x429, and 500 `/up` requests at ten at a time held p50 13 ms / p95 17 ms with a visitor unaffected (`scripts/load.py`). The certificate wall cannot be spelled around: a trailing slash, a doubled slash, a query string and `HEAD` all landed in the same bucket, and forged `X-Forwarded-For`, `X-Real-IP` and `Forwarded` did not move it - the app trusts no proxy.
+- **The upload path, through the browser.** The logo field opens the 4:1 cropper and never the favicon's; the favicon field opens its own square and never the logo's (the regression that shipped twice). A zip named `.png` and an SVG that runs a script are refused by the store and the served bytes are unchanged; a genuine image changes them, which is what makes "unchanged" mean something. A file named `../../../../etc/motd.png` is stored as the rendition's own name and the path 400s. (`scripts/uploads/pentest.spec.ts`)
+- **Time-shifted tokens.** On a twin of instance A whose clock is moved: the invitation link is refused at +49h ("Deze uitnodiging is verlopen"), the API token answers 200 at +89d and 401 at +91d, and a TOTP code from a step 60 s in the past is refused while the current step's code is accepted. The session's idle deadline is the store's key TTL (7200 s, refreshed by every request), proven by deleting the keys and replaying the same cookie: 200 before, 302 after. (`scripts/expiry.py`)
+- **Isolation between customers.** Every artefact instance A hands out is meaningless on instance B: A's session cookie 302 on B and on B's admin, A's API token 401, A's invitation link 404, and the brand files answer 200 on both because each serves its own - the digests differ (`3533261451dcd98d` vs `97ff03cf8cf36eb8`), which is the only version of that test worth running. A certificate number could not be tested: this stack's fixtures never complete a course, so there is none to carry across. (`scripts/isolation.py`)
+- **Races.** Eight simultaneous redemptions of one invitation: one account, one winner (the losers' 500 is PW-17). Eight simultaneous self-enrolments of the free course: eight rows, which is PW-01 rather than a surprise. The outbox relay started twice at once: both passes report the same eleven messages, the final state is `dispatched`, no `event_id` appears twice and no enrolment has two certificates - the dedupe holds under a double run.
 
 ## Coverage: what was attacked, and what was not
 
