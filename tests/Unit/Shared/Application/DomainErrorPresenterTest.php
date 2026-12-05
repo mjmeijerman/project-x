@@ -79,10 +79,10 @@ it('presents a missing resource as a 404, because the resource is not the caller
             ->and($presented?->status)->toBe(404);
     }
 
-    // Enrollment's not-found and lesson-not-in-curriculum, Certification's, Trainee's
-    // invitation-not-found, Shared's account-not-found, and the quiz and content
-    // lookups: a link nobody can match is a 404, not a 403.
-    expect($seen)->toBe(8);
+    // Enrollment's not-found, course-not-found and lesson-not-in-curriculum,
+    // Certification's, Trainee's invitation-not-found, Shared's account-not-found, and the
+    // quiz and content lookups: a link nobody can match is a 404, not a 403.
+    expect($seen)->toBe(9);
 });
 
 it('refuses to present an exception the domain did not declare', function (): void {
