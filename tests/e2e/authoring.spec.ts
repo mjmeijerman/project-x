@@ -22,6 +22,7 @@
 import { expect, test } from './support/admin-session';
 
 import { expectMail } from './support/mail';
+import { pressAndRead } from './support/panel';
 import { satisfySecondFactor } from './support/second-factor';
 
 const ANNAS_COURSE = '/admin/courses/00000000-0000-4000-8000-00000000c001';
@@ -117,7 +118,22 @@ test('a new admin chooses a password and lands in the panel, on the admin guard'
 
   await modal.locator('[id$=".name"]').fill('Nieuwe Beheerder');
   await modal.locator('[id$=".email"]').fill(address);
-  await modal.getByRole('button', { name: 'Verzenden' }).click();
+
+  // The panel answers before the mailbox does: a refusal in Dutch, a 500, or a row. Those
+  // are read here and named, instead of arriving sixty seconds later as "Mailpit holds no
+  // message" - which is what a refusal and a 500 look like from the mailbox's side.
+  await pressAndRead(
+    page,
+    () => modal.getByRole('button', { name: 'Verzenden' }).click(),
+    'uitnodiging versturen',
+  );
+
+  // Read from the page rather than from the table the panel redraws by itself: the row is
+  // the end of the chain, and a journey that waits for a client-side redraw fails for a
+  // reason that is not the invitation.
+  await page.reload();
+
+  await expect(page.locator('table tbody tr', { hasText: address })).toHaveCount(1);
 
   await page.goto(await invitation.link(ADMIN_INVITATION));
 
