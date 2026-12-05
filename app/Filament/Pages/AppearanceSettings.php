@@ -333,6 +333,10 @@ final class AppearanceSettings extends Page
         $state = $this->form->getState();
         $instance = app(Instance::class);
 
+        // The mode the page was served with, before this save: the reemit below needs both
+        // ends to know whether the browser's own choice is still "nobody chose yet".
+        $previousMode = $this->current()->tokens()->mode;
+
         try {
             $tokens = ThemeTokens::fromArray($this->tokenInput());
         } catch (InvalidTheme $error) {
@@ -387,7 +391,7 @@ final class AppearanceSettings extends Page
             }
         }
 
-        $this->dispatchAppearance($instance, $tokens);
+        $this->dispatchAppearance($instance, $tokens, $previousMode);
 
         // Re-fill from what was saved, and take a new comparison base: the values on
         // screen are now the origin, so a second Save of an untouched form changes
@@ -800,46 +804,93 @@ final class AppearanceSettings extends Page
      *
      * @throws InvalidTheme
      */
-    private function dispatchAppearance(Instance $instance, ThemeTokens $tokens): void
+    private function dispatchAppearance(Instance $instance, ThemeTokens $tokens, ?string $previousMode = null): void
     {
         app(EventDispatcher::class)->dispatch(
             new AppearanceChangeRequested(Id::generate(), new \DateTimeImmutable, $instance->slug, $tokens),
         );
 
-        $this->reemit($tokens);
+        $this->reemit($tokens, $previousMode);
     }
 
     /**
      * Hands the page it is already showing the appearance it just saved.
      *
-     * A Livewire action re-renders the component, never the layout, so the `:root` block
-     * in the head, the panel's brand mark and its name were frozen at the values the page
-     * was first served with: "als je weergave aanpast moet het na een druk op de knop
-     * aangepast zijn zonder dat je handmatig moet refreshen". The block is replaced with
-     * exactly what the next page render would emit - one renderer, not a second one that
-     * could drift - and the two elements outside the component follow it.
+     * A Livewire action re-renders the component, never the layout, so everything the layout
+     * emitted was frozen at the values the page was first served with: the `:root` block in
+     * the head (and with it the panel's whole colour scale), the tab icon, the panel's brand
+     * mark and its name: "als je weergave aanpast moet het na een druk op de knop aangepast
+     * zijn zonder dat je handmatig moet refreshen".
+     *
+     * Each fragment is rendered by *the same view the layout renders* - one renderer, so a
+     * second one cannot drift - and the script swaps them by what they are, not by where they
+     * were.
+     *
+     * The mode needs the value the page opened with: the panel's mode is Filament's own, kept
+     * per browser in `localStorage`, so the save follows the instance only where nobody has
+     * chosen yet. An admin who picked dark on a light instance keeps dark.
      *
      * @throws InvalidTheme
      */
-    private function reemit(ThemeTokens $tokens): void
+    private function reemit(ThemeTokens $tokens, ?string $previousMode = null): void
     {
         $block = trim(view('components.theme-tokens', [
             'tokens' => $tokens,
             'media' => false,
             'id' => self::TOKENS_ELEMENT,
+            'filament' => true,
+        ])->render());
+
+        // The same list every page in the instance links, from the values just saved.
+        $icons = trim(view('components.shell.icons', [
+            'links' => app(PublicIcon::class)->links($tokens->icon, $tokens->logo),
         ])->render());
 
         $logo = app(PublicLogo::class)->url($tokens->logo);
         $brand = json_encode($tokens->brand, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $json = static fn (string $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
         $script = '(function () { '
             .'var block = document.getElementById('.json_encode(self::TOKENS_ELEMENT, JSON_THROW_ON_ERROR).'); '
             .'if (block) { block.outerHTML = '.json_encode($block, JSON_THROW_ON_ERROR | JSON_HEX_TAG).'; } '
+            // The tab icon: the old links go, the saved list arrives. Removing and adding is
+            // what makes a state change (no favicon to three renditions) work at all.
+            .'Array.prototype.forEach.call(document.querySelectorAll(\'link[rel="icon"], link[rel="apple-touch-icon"]\'), function (link) { link.remove(); }); '
+            .'document.head.insertAdjacentHTML(\'beforeend\', '.json_encode($icons, JSON_THROW_ON_ERROR | JSON_HEX_TAG).'); '
             .'Array.prototype.forEach.call(document.querySelectorAll(\'[data-panel-brand]\'), function (name) { name.textContent = '.$brand.'; name.title = '.$brand.'; }); '
-            .($logo === null ? '' : 'Array.prototype.forEach.call(document.querySelectorAll(\'.fi-logo img\'), function (mark) { mark.src = '.json_encode($logo, JSON_THROW_ON_ERROR).'; }); ')
+            // The same brand, in the two shapes Filament draws it: an image when the instance
+            // has a logo, and the name itself when it has none.
+            .'Array.prototype.forEach.call(document.querySelectorAll(\'.fi-logo\'), function (mark) { '
+            .'if (mark.tagName === \'IMG\') { '.($logo === null ? '' : 'mark.src = '.$json($logo).'; mark.alt = '.$brand.'; ').'return; } '
+            .'mark.textContent = '.$brand.'; }); '
+            .$this->modeScript($tokens->mode, $previousMode)
             .'})()';
 
         $this->js($script);
+    }
+
+    /**
+     * The part of the swap that is Filament's own: its mode lives in `localStorage` per
+     * browser and is applied as the `dark` class on `<html>`, which the token block answers.
+     *
+     * Nothing is emitted unless the saved mode is a different one, because a save of a
+     * colour must not overrule the admin's own light/dark switch. When it is different, the
+     * browser's stored choice follows it only if it was the instance's old mode or unset,
+     * which is exactly "nobody has chosen yet".
+     */
+    private function modeScript(string $mode, ?string $previousMode): string
+    {
+        if ($previousMode === null || $previousMode === $mode) {
+            return '';
+        }
+
+        $modes = json_encode(['previous' => $previousMode, 'mode' => $mode], JSON_THROW_ON_ERROR);
+
+        return 'var modes = '.$modes.'; '
+            .'var stored = window.localStorage.getItem(\'filament:theme:mode\'); '
+            .'if (stored === null || stored === modes.previous) { window.localStorage.setItem(\'filament:theme:mode\', modes.mode); stored = modes.mode; } '
+            .'var dark = stored === \'dark\' || (stored === \'system\' && window.matchMedia(\'(prefers-color-scheme: dark)\').matches); '
+            .'document.documentElement.classList.toggle(\'dark\', dark); ';
     }
 
     private function refuse(string $reason): void
