@@ -30,8 +30,10 @@ test('the brand name is visible under the logo', async ({ page }) => {
   // and "somewhere in the bar" would let the fix be a second row of brand text.
   expect(nameBox!.y).toBeGreaterThanOrEqual(logoBox!.y + logoBox!.height - 2)
 
-  // The same brand, not two: the name is the logo's own alt text minus its suffix.
-  const text = (await name.innerText()).trim()
+  // The same brand, not two: the name is the logo's own alt text minus its suffix. Read from
+  // the DOM, not from `innerText`: the brand rule draws the name in capitals, so the painted
+  // glyphs are upper case while the words are the instance's own.
+  const text = ((await name.textContent()) ?? '').trim()
   await expect(logo).toHaveAttribute('alt', new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
 })
 
