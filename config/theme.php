@@ -14,11 +14,13 @@ use Vakproef\Shared\Domain\Theme\ThemeTokens;
 | of painting the panel magenta. Nothing here is free-form: no CSS, no HTML, no
 | JavaScript, and the shell renders the set as CSS custom properties.
 |
-| Per-instance defaults live in config/instance.php; the environment wins.
+| The values below are the shipped defaults, the same in every deployment; the
+| environment makes them an instance's own (THEME_*), and the brand falls back to
+| the instance's name-side configuration. Nothing here is keyed by customer.
 |
 */
 
-/** @var array{name: string, brand: string, locale: string, tenants: list<string>, theme: array{primary: string, accent: string}, seeded_overrides: array<string, string>} $instance */
+/** @var array{name: string, brand: string, locale: string, seeded_overrides: array<string, string>} $instance */
 $instance = require __DIR__.'/instance.php';
 
 /**
@@ -35,9 +37,9 @@ $logo = env('THEME_LOGO');
 return ThemeTokens::fromArray([
     'brand' => $env('THEME_BRAND', $instance['brand']),
     'logo' => is_string($logo) ? $logo : null,
-    'primary' => $env('THEME_PRIMARY', $instance['theme']['primary']),
+    'primary' => $env('THEME_PRIMARY', '#0a7c4a'),
     'secondary' => $env('THEME_SECONDARY', '#0f172a'),
-    'accent' => $env('THEME_ACCENT', $instance['theme']['accent']),
+    'accent' => $env('THEME_ACCENT', '#38bdf8'),
     'success' => $env('THEME_SUCCESS', '#15803d'),
     'warning' => $env('THEME_WARNING', '#b45309'),
     'danger' => $env('THEME_DANGER', '#b91c1c'),
