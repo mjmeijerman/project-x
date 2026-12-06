@@ -39,20 +39,28 @@ IMAGE="${1:-vakproef/app:prod}"
 # own class for AWS session tokens spells an English word that has the old name in
 # it, and no gate can reword that away. The needle is assembled from two halves, so
 # this script passes the test it satisfies.
+#
+# The needle is matched as a word, exactly as tests/Arch/NoLegacyNameTest.php matches
+# it: "credential" and "credentials" begin with the same eight letters and are English
+# words a comment may use, while the name itself is still caught as a namespace, a
+# schema prefix or a hostname, because a letter on either side is what makes it a
+# different word and an underscore or a dot is not a letter. A guard that only knows
+# the substring fails the image build on a sentence about a key.
 LEGACY="creden"
 LEGACY="${LEGACY}tia"
+WORD="(^|[^A-Za-z])${LEGACY}([^A-Za-z]|\$)"
 
 LABELS="$(docker image inspect "${IMAGE}" --format '{{json .Config.Labels}}')"
-if printf '%s' "${LABELS}" | grep -qi "${LEGACY}"; then
+if printf '%s' "${LABELS}" | grep -qiE "${WORD}"; then
     echo "smoke: ${IMAGE} carries the previous product name in its labels:" >&2
     echo "${LABELS}" >&2
     exit 1
 fi
 
 NAMED="$(docker run --rm --entrypoint sh "${IMAGE}" -c \
-    'grep -rilI -e "$1" /var/www/html /usr/local/etc \
+    'grep -rilIE -e "$1" /var/www/html /usr/local/etc \
         --exclude-dir=vendor --exclude-dir=filament --exclude-dir=fonts 2>/dev/null || true' \
-    sh "${LEGACY}")"
+    sh "${WORD}")"
 
 if [ -n "${NAMED}" ]; then
     echo "smoke: ${IMAGE} still carries the previous product name:" >&2

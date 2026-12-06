@@ -1,0 +1,198 @@
+# Deploy both customers on vps1, from the image the gate just built.
+#
+# Why `workflow_run` and not `needs:` inside ci.yml, stated once:
+#
+#   - The deploy is a reaction to a green gate on main, not a step of the gate. With
+#     `needs:` the deploy jobs would be part of the "ci" check, so a deploy failure
+#     would turn the check that branch protection requires red *after* a green pull
+#     request, and every pull request run would carry two jobs that cannot run for it.
+#   - The condition "after CI is green" is exactly what a completed CI run is, and the
+#     sha is `github.event.workflow_run.head_sha`: no second guess at what was tested.
+#   - Secrets stay out of pull request runs. A `workflow_run` workflow always executes
+#     the file on the default branch with the default branch's secrets, so a pull
+#     request cannot reach DEPLOY_SSH_KEY by editing this file.
+#
+# The image is not built here. CI's `image` job pushes ghcr.io/<repo>/app:<sha> on every
+# push to main, so a deploy is a pull of the bytes the gate judged (ADR-0012). The first
+# job below proves that tag exists before either instance is touched - a deploy that
+# failed because the image was missing would be a red run with no instance to blame.
+#
+# Two environments, one job definition: vakproef1 and vakproef2 are GitHub Environments,
+# each carrying its own host, deploy user and key. fail-fast is off on
+# purpose: a failing second instance must not cancel the first, and must not be hidden -
+# either failure makes the run red, and the summary names which instance is on what.
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  # A rollback is a deploy of an older tag, and it should not need a shell: dispatch this
+  # with the sha that was good. docs/runbook.md, "Rollback".
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag to deploy (a full commit sha already in GHCR)
+        required: true
+        type: string
+
+# Deploys queue, never cancel: a half-cancelled deploy is a half-migrated instance.
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # To read the image's manifest in GHCR before anything is deployed.
+  packages: read
+
+jobs:
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      image: ${{ steps.resolve.outputs.image }}
+    steps:
+      - name: What this run deploys
+        id: resolve
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          tag="${INPUT_TAG:-${HEAD_SHA:-}}"
+
+          # A commit sha, not a branch name and not "latest": a deploy is a claim about
+          # specific bytes, and `latest` is a claim about whatever was pushed last.
+          case "$tag" in
+            ''|*[!0-9a-f]*)
+              echo "::error::'$tag' is not a commit sha; this workflow deploys a sha CI built, nothing else"
+              exit 1
+              ;;
+          esac
+
+          if [ "${#tag}" -lt 7 ]; then
+            echo "::error::'$tag' is too short to be a commit sha"
+            exit 1
+          fi
+
+          # GHCR rejects uppercase repository names; GitHub allows them in the owner.
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/app"
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: The image for this commit is in GHCR
+        run: |
+          set -euo pipefail
+
+          if docker manifest inspect "$IMAGE:$TAG" >/dev/null 2>&1; then
+            echo "deploy: $IMAGE:$TAG is in GHCR"
+          else
+            echo "::error::$IMAGE:$TAG is not in GHCR. The deploy pulls the image the gate built; it never builds one."
+            exit 1
+          fi
+
+  deploy:
+    name: deploy
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # A failing instance 1 must not cancel instance 2, and instance 1 keeps whatever
+      # tag it was already running: the two are independent stacks with independent
+      # rollbacks. The run goes red on either, which is the point.
+      fail-fast: false
+      matrix:
+        instance: [vakproef1, vakproef2]
+    # One GitHub Environment per customer: the host, the deploy user, the key and the
+    # GHCR read token are per instance and are read from here, so a stolen
+    # vakproef1 credential cannot deploy vakproef2. The names are the instance names.
+    environment:
+      name: ${{ matrix.instance }}
+      url: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy ${{ matrix.instance }}
+        uses: ./.github/actions/deploy-instance
+        with:
+          instance: ${{ matrix.instance }}
+          tag: ${{ needs.image.outputs.tag }}
+          host: ${{ vars.DEPLOY_HOST }}
+          user: ${{ vars.DEPLOY_USER }}
+          port: ${{ vars.DEPLOY_PORT }}
+          path: ${{ vars.DEPLOY_PATH }}
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          # The server's GHCR login: this run's own token, scoped to pulling this
+          # repository's package by `packages: read`. The environments carry no
+          # long-lived PAT - one more secret to rotate and to leak - and a name that is
+          # not there fails as an empty string halfway through a deploy.
+          ghcr-user: ${{ github.actor }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Where ${{ matrix.instance }} stands
+        if: always()
+        env:
+          INSTANCE: ${{ matrix.instance }}
+          JOB_STATUS: ${{ job.status }}
+          TAG: ${{ needs.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          # One line per instance, in the run's summary, so "which customer is on which
+          # tag" is answered by the run page and not by ssh.
+          {
+            echo "### $INSTANCE"
+            echo
+            echo "| result | image tag |"
+            echo "| --- | --- |"
+            cell="\`$TAG\`"
+            printf '| %s | %s |\n' "$JOB_STATUS" "$cell"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  summary:
+    name: summary
+    needs: [image, deploy]
+    # always(): this is the job that says a partial deploy happened, so it also runs when
+    # the deploy job was cancelled or skipped.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Both instances, or a red run
+        env:
+          IMAGE_RESULT: ${{ needs.image.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "## Deploy"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$IMAGE_RESULT" != "success" ]; then
+            echo "::error::nothing was deployed: the image job did not find this commit's image in GHCR"
+            exit 1
+          fi
+
+          if [ "$DEPLOY_RESULT" != "success" ]; then
+            echo "::error::at least one instance failed to deploy; it was rolled back to its previous tag and this run is red"
+            exit 1
+          fi
+
+          echo "deploy: every instance is on the tag this run deployed"
