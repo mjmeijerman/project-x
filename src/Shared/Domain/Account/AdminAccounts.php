@@ -16,6 +16,15 @@ interface AdminAccounts
 {
     public function byEmail(string $email): ?AdminAccount;
 
+    /**
+     * The row with this key, or null - and null for anything that is not a key at all.
+     *
+     * The key is an auto-increment integer, and callers hand this method strings: the
+     * panel reserves a UUID v4 for an invitation before a row exists. Comparing an integer
+     * column with a string makes the database turn the string into a number ('1a3f…' is
+     * 1), so an implementation that passes the string straight to a query answers with a
+     * row nobody asked for. An id that cannot be a key is not somebody's row.
+     */
     public function byId(string $id): ?AdminAccount;
 
     /**

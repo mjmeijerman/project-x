@@ -51,7 +51,8 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
 
     public function byId(string $id): ?AdminAccount
     {
-        $row = AdminUser::query()->whereKey($id)->first();
+        $key = self::rowKey($id);
+        $row = $key === null ? null : AdminUser::query()->whereKey($key)->first();
 
         return $row === null ? null : self::view($row);
     }
@@ -93,7 +94,8 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
 
     public function find(string $id): ?Admin
     {
-        $row = AdminUser::query()->whereKey($id)->first();
+        $key = self::rowKey($id);
+        $row = $key === null ? null : AdminUser::query()->whereKey($key)->first();
 
         if ($row === null) {
             return null;
@@ -117,7 +119,16 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
 
     public function save(Admin $admin): void
     {
-        AdminUser::query()->whereKey($admin->id())->update([
+        $key = self::rowKey($admin->id());
+
+        // Nothing to write, and nowhere to write it: an id this table cannot have is not
+        // this table's row, and updating the one whose key its leading digits spell would
+        // be the worst possible answer.
+        if ($key === null) {
+            return;
+        }
+
+        AdminUser::query()->whereKey($key)->update([
             'name' => $admin->name(),
             'email' => $admin->email(),
             'remember_token' => $admin->rememberToken(),
@@ -148,9 +159,17 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
 
     public function forget(string $id): void
     {
+        $key = self::rowKey($id);
+
+        // Same rule as `save()`: a key this table cannot have names no row, and deleting
+        // the row whose key its first digits spell would delete the wrong person.
+        if ($key === null) {
+            return;
+        }
+
         $identityId = $this->identityId($id);
 
-        AdminUser::query()->whereKey($id)->delete();
+        AdminUser::query()->whereKey($key)->delete();
 
         if ($identityId !== null) {
             $this->identities->forgetIfUnclaimed($identityId);
@@ -159,12 +178,20 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
 
     public function activeCountExcept(string $id): int
     {
-        return AdminUser::query()
-            ->whereKeyNot($id)
+        $key = self::rowKey($id);
+
+        $query = AdminUser::query()
             ->whereNull('revoked_at')
             ->whereNull('deleted_at')
-            ->lockForUpdate()
-            ->count();
+            ->lockForUpdate();
+
+        // An id that is no key excludes nobody, which is the truth about it; handing it to
+        // the query would exclude the row whose key its first digits spell.
+        if ($key !== null) {
+            $query->whereKeyNot($key);
+        }
+
+        return $query->count();
     }
 
     public function hasForeignHistory(string $id): bool
@@ -177,9 +204,30 @@ final readonly class EloquentAdminAccounts implements AdminAccounts
             ->exists();
     }
 
+    /**
+     * A key this table can have, or null.
+     *
+     * The key is an auto-increment integer and the strings that reach these methods are
+     * not: the panel reserves a UUID v4 for an invitation before any row exists, and the
+     * command that creates the account passes that reservation to `byId()` to ask "was
+     * this intent already dispatched?". MariaDB compares an integer column with a string by
+     * turning the string into a number, and '1a3f…' is 1 - so that question used to be
+     * answered with the first admin, the command read it as "already dispatched", and the
+     * invitation wrote no row, minted no link and sent no mail while the panel said it was
+     * sent. A red browser journey then waited a minute for a mail that never existed.
+     *
+     * An id that is not a run of digits is no key at all, and no query is run for it.
+     */
+    private static function rowKey(string $id): ?string
+    {
+        return preg_match('/^[1-9][0-9]{0,17}$/', $id) === 1 ? $id : null;
+    }
+
     private function identityId(string $id): ?string
     {
-        $value = AdminUser::query()->whereKey($id)->value('identity_id');
+        $key = self::rowKey($id);
+
+        $value = $key === null ? null : AdminUser::query()->whereKey($key)->value('identity_id');
 
         return is_string($value) && $value !== '' ? $value : null;
     }
