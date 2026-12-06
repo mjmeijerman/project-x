@@ -31,7 +31,11 @@ that expire and can be revoked. Three bounded contexts, one Laravel application.
    Contexts talk through domain events — see "The write path is event-first".
 6. **No secrets in the repository.** `.env.example` carries placeholders only.
    Production values live on the server (Ansible vault); local values are
-   throwaway development passwords.
+   throwaway development passwords. A token a script needs comes from a
+   `KEY=value` file you `set -a; . file`, never a file of bare values: running it
+   (`bash tokens.sh`) executes the first token as a command, fails, and prints the
+   secret into the terminal and the transcript. Keep such files in `/tmp`, mode
+   `600`, never in the worktree.
 
 ## Layout
 
