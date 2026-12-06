@@ -34,17 +34,17 @@ function appearanceTokens(array $overrides = []): ThemeTokens
 }
 
 it('records one fact event when an instance is given its appearance', function (): void {
-    $appearance = Appearance::apply('demo', appearanceTokens(), new DateTimeImmutable('2026-12-02 12:00:00'));
+    $appearance = Appearance::apply('vakproef1', appearanceTokens(), new DateTimeImmutable('2026-12-02 12:00:00'));
 
     $events = $appearance->pullEvents();
 
     expect($events)->toHaveCount(1)
         ->and($events[0])->toBeInstanceOf(AppearanceChanged::class)
-        ->and($events[0]->payload()['instance'])->toBe('demo');
+        ->and($events[0]->payload()['instance'])->toBe('vakproef1');
 });
 
 it('records a change when the tokens differ', function (): void {
-    $appearance = Appearance::reconstitute('demo', appearanceTokens());
+    $appearance = Appearance::reconstitute('vakproef1', appearanceTokens());
     $appearance->changeTo(appearanceTokens(['primary' => '#123456']), new DateTimeImmutable);
 
     expect($appearance->pullEvents())->toHaveCount(1)
@@ -52,14 +52,14 @@ it('records a change when the tokens differ', function (): void {
 });
 
 it('records nothing when the same tokens are saved twice', function (): void {
-    $appearance = Appearance::reconstitute('demo', appearanceTokens());
+    $appearance = Appearance::reconstitute('vakproef1', appearanceTokens());
     $appearance->changeTo(appearanceTokens(), new DateTimeImmutable);
 
     expect($appearance->pullEvents())->toBe([]);
 });
 
 it('forgets the events it handed out', function (): void {
-    $appearance = Appearance::reconstitute('demo', appearanceTokens());
+    $appearance = Appearance::reconstitute('vakproef1', appearanceTokens());
     $appearance->changeTo(appearanceTokens(['accent' => '#111111']), new DateTimeImmutable);
 
     expect($appearance->pullEvents())->toHaveCount(1)

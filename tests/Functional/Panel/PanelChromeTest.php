@@ -88,9 +88,9 @@ it('puts the instance’s name under the logo, and only when there is a logo', f
 });
 
 it('states the brand under an uploaded logo, in the panel’s type scale', function (): void {
-    Storage::disk('public')->put('brand/demo/logo-128.png', 'png');
+    Storage::disk('public')->put('brand/vakproef1/logo-128.png', 'png');
 
-    withPanelTokens(panelTokens(['logo' => 'brand/demo/logo-128.png']));
+    withPanelTokens(panelTokens(['logo' => 'brand/vakproef1/logo-128.png']));
 
     $this->actingAs(anAdmin(), 'admin')->get('/admin')
         ->assertOk()
@@ -171,9 +171,9 @@ it('derives the smaller radius steps once, in the token block, and asks for them
 });
 
 it('takes the logo’s height from the token, so a save can move it', function (): void {
-    Storage::disk('public')->put('brand/demo/logo-128.png', 'png');
+    Storage::disk('public')->put('brand/vakproef1/logo-128.png', 'png');
 
-    withPanelTokens(panelTokens(['logo' => 'brand/demo/logo-128.png', 'logo_height' => 72]));
+    withPanelTokens(panelTokens(['logo' => 'brand/vakproef1/logo-128.png', 'logo_height' => 72]));
 
     $html = (string) $this->actingAs(anAdmin(), 'admin')->get('/admin')->assertOk()->getContent();
 

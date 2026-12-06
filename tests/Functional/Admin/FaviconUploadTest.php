@@ -76,22 +76,22 @@ it('uses the uploaded square favicon in the tab, the bookmark and the home scree
 
     // Three links, at the three sizes a browser actually asks for: the tab, the
     // bookmark tile at 2x, and the phone's home screen.
-    expect($html)->toContain('/brand/demo/favicon-32.png')
-        ->toContain('/brand/demo/favicon-96.png')
-        ->toContain('/brand/demo/favicon-180.png')
+    expect($html)->toContain('/brand/vakproef1/favicon-32.png')
+        ->toContain('/brand/vakproef1/favicon-96.png')
+        ->toContain('/brand/vakproef1/favicon-180.png')
         ->toContain('rel="apple-touch-icon"')
         ->toContain('sizes="180x180"')
         // The logo's own square rendition is no longer what the tab shows, and the
         // shipped icon is not asked for at all: one icon, not two candidates.
-        ->not->toContain('/brand/demo/icon-32.png')
+        ->not->toContain('/brand/vakproef1/icon-32.png')
         ->not->toContain('favicon.ico');
 
     // Served through the application, from the file the upload wrote: 32 pixels square.
-    $this->get('/brand/demo/favicon-32.png')
+    $this->get('/brand/vakproef1/favicon-32.png')
         ->assertOk()
         ->assertHeader('Content-Type', 'image/png');
 
-    [$width, $height] = renditionShape('brand/demo/favicon-32.png');
+    [$width, $height] = renditionShape('brand/vakproef1/favicon-32.png');
 
     expect($width)->toBe(32)->and($height)->toBe(32);
 });
@@ -109,14 +109,14 @@ it('contains a non-square favicon on the brand colour instead of stretching it',
     $padding = (0x12 << 16) | (0x34 << 8) | 0x56;
 
     foreach ([32, 96, 180] as $size) {
-        [$width, $height, $corner] = renditionShape('brand/demo/favicon-'.$size.'.png');
+        [$width, $height, $corner] = renditionShape('brand/vakproef1/favicon-'.$size.'.png');
 
         // Square, at the size the link declares.
         expect($width)->toBe($size)->and($height)->toBe($size)
             // The field behind the image is the instance's brand colour, not white.
             ->and($corner)->toBe($padding);
 
-        $image = imagecreatefrompng(Storage::disk('public')->path('brand/demo/favicon-'.$size.'.png'));
+        $image = imagecreatefrompng(Storage::disk('public')->path('brand/vakproef1/favicon-'.$size.'.png'));
 
         if ($image === false) {
             throw new RuntimeException('Cannot decode the '.$size.'px favicon.');
@@ -152,7 +152,7 @@ it('falls back from the favicon to the logo icon and then to the shipped icon', 
     // State 1: an uploaded favicon.
     uploadIcon($admin, 'icon', UploadedFile::fake()->image('favicon.png', 200, 200));
 
-    expect((string) $this->get('/')->assertOk()->getContent())->toContain('/brand/demo/favicon-32.png');
+    expect((string) $this->get('/')->assertOk()->getContent())->toContain('/brand/vakproef1/favicon-32.png');
 
     // State 2: the favicon is removed and a logo is what is left, so the tab falls back
     // to the logo's contained square rendition - the state PR 17 shipped.
@@ -162,9 +162,9 @@ it('falls back from the favicon to the logo icon and then to the shipped icon', 
 
     $html = (string) $this->get('/')->assertOk()->getContent();
 
-    expect($html)->toContain('/brand/demo/icon-32.png')
-        ->toContain('/brand/demo/icon-180.png')
-        ->not->toContain('/brand/demo/favicon-32.png');
+    expect($html)->toContain('/brand/vakproef1/icon-32.png')
+        ->toContain('/brand/vakproef1/icon-180.png')
+        ->not->toContain('/brand/vakproef1/favicon-32.png');
 
     // The page says which state is in force, in words, next to the previews.
     $page = (string) $this->actingAs($admin, 'admin')->get('/admin/appearance')->assertOk()->getContent();
@@ -174,7 +174,7 @@ it('falls back from the favicon to the logo icon and then to the shipped icon', 
     // State 3: no favicon and no logo - the icon the image ships with.
     Livewire::actingAs($admin, 'admin')->test(AppearanceSettings::class)->call('removeLogo');
 
-    $this->get('/')->assertOk()->assertSee('favicon.ico', false)->assertDontSee('/brand/demo/icon-32.png', false);
+    $this->get('/')->assertOk()->assertSee('favicon.ico', false)->assertDontSee('/brand/vakproef1/icon-32.png', false);
 
     $page = (string) $this->actingAs($admin, 'admin')->get('/admin/appearance')->assertOk()->getContent();
 
@@ -202,12 +202,12 @@ it('accepts an SVG favicon, serves it as an image, and keeps it out of the page 
 
     $html = (string) $this->get('/')->assertOk()->getContent();
 
-    expect($html)->toContain('/brand/demo/favicon.svg')
+    expect($html)->toContain('/brand/vakproef1/favicon.svg')
         ->toContain('type="image/svg+xml"')
         ->toContain('sizes="any"')
         ->not->toContain($svg);
 
-    $response = $this->get('/brand/demo/favicon.svg')
+    $response = $this->get('/brand/vakproef1/favicon.svg')
         ->assertOk()
         ->assertHeader('Content-Type', 'image/svg+xml')
         ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -222,7 +222,7 @@ it('refuses an SVG favicon that carries script, and stores nothing', function ()
 
     uploadIcon($admin, 'icon', UploadedFile::fake()->createWithContent('favicon.svg', $hostile));
 
-    expect(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+    expect(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 
     $page = (string) $this->actingAs($admin, 'admin')->get('/admin/appearance')->assertOk()->getContent();
 
@@ -244,7 +244,7 @@ it('refuses an SVG favicon that points at another site, through the panel, and s
         ->call('save')
         ->assertNotified(__('panel.appearance.invalid'));
 
-    expect(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+    expect(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 
     $page = (string) $this->actingAs($admin, 'admin')->get('/admin/appearance')->assertOk()->getContent();
 
@@ -258,7 +258,7 @@ it('refuses a favicon above the 12 MB input ceiling, in the field and in the sto
         ->call('save')
         ->assertHasErrors(['data.icon']);
 
-    expect(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+    expect(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('names the favicon in Dutch, and renders no raw translation key', function (): void {

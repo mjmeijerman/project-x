@@ -40,7 +40,7 @@ function stageSvg(string $name, string $contents): string
 function storeSvg(string $name, string $contents): ?InvalidFavicon
 {
     try {
-        app(FaviconRenditions::class)->store(stageSvg($name, $contents), 'demo');
+        app(FaviconRenditions::class)->store(stageSvg($name, $contents), 'vakproef1');
     } catch (InvalidFavicon $error) {
         return $error;
     }
@@ -69,7 +69,7 @@ it('refuses an SVG that points at another origin through href', function (): voi
         // The value is named, so a log line says which reference was refused and where.
         ->and($refused?->detail())->toContain('tracker.example')
         ->and($refused?->sentence())->toBe(__('panel.brand.favicon_svg_unsafe'))
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('refuses the same thing under the legacy xlink attribute', function (): void {
@@ -77,7 +77,7 @@ it('refuses the same thing under the legacy xlink attribute', function (): void 
 
     expect($refused?->reason())->toBe('external_reference')
         ->and($refused?->detail())->toContain('tracker.example')
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('refuses an external reference hidden in a url() inside a style', function (): void {
@@ -88,7 +88,7 @@ it('refuses an external reference hidden in a url() inside a style', function ()
 
     expect($refused?->reason())->toBe('external_reference')
         ->and($refused?->detail())->toContain('tracker.example')
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('refuses a @import in a style block, which fetches another file', function (): void {
@@ -98,7 +98,7 @@ it('refuses a @import in a style block, which fetches another file', function ()
     $refused = storeSvg('import.svg', $svg);
 
     expect($refused?->reason())->toBe('external_reference')
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('refuses a reference that only looks local after an entity is decoded', function (): void {
@@ -110,7 +110,7 @@ it('refuses a reference that only looks local after an entity is decoded', funct
     $refused = storeSvg('encoded.svg', $svg);
 
     expect($refused?->reason())->toBe('external_reference')
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('refuses an SVG that carries a script as well as a reference, naming the script', function (): void {
@@ -123,7 +123,7 @@ it('refuses an SVG that carries a script as well as a reference, naming the scri
     expect($refused)->not->toBeNull()
         ->and($refused?->reason())->toBe('script')
         ->and($refused?->sentence())->toBe(__('panel.brand.favicon_svg_unsafe'))
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('says it in both languages the panel ships', function (): void {
@@ -152,11 +152,11 @@ it('still passes a plain SVG untouched, including local and inline references', 
         .'<use xlink:href="#g"/>'
         .'<image href="data:image/png;base64,iVBORw0KGgo=" width="4" height="4"/></svg>';
 
-    $stored = app(FaviconRenditions::class)->store(stageSvg('mark.svg', $svg), 'demo');
+    $stored = app(FaviconRenditions::class)->store(stageSvg('mark.svg', $svg), 'vakproef1');
 
-    expect($stored)->toBe('brand/demo/favicon.svg')
+    expect($stored)->toBe('brand/vakproef1/favicon.svg')
         // Byte for byte: the admin's file is what the browser gets, and the checks above
         // are the only reason it was read at all.
         ->and(Storage::disk('public')->get($stored))->toBe($svg)
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe(['brand/demo/favicon.svg']);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe(['brand/vakproef1/favicon.svg']);
 });

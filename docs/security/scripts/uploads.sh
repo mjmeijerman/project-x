@@ -35,7 +35,7 @@ docker run --rm \
     -e APP_URL="${PENTEST_A:-http://127.0.0.1:3420}" \
     -e PENTEST_ADMIN_EMAIL="${PENTEST_ADMIN_EMAIL:-admin@markmeijerman.eu}" \
     -e PENTEST_ADMIN_TOTP="$totp_key" \
-    -e PENTEST_INSTANCE="${PENTEST_INSTANCE:-demo}" \
+    -e PENTEST_INSTANCE="${PENTEST_INSTANCE:-vakproef1}" \
     --entrypoint sh "$image" -c '
         set -e
         mkdir -p /e2e && cp -r /src/. /e2e/ && cd /e2e

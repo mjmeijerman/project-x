@@ -90,7 +90,7 @@ it('keeps the strict policy a served file sets for itself', function (): void {
     $middleware = new SecurityHeaders;
 
     $response = $middleware->handle(
-        Request::create('/brand/demo/logo-96.png'),
+        Request::create('/brand/vakproef1/logo-96.png'),
         static fn (): Response => new Response('', 200, [
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox",
         ]),

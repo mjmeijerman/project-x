@@ -35,7 +35,7 @@ function themeValues(array $overrides = []): array
 }
 
 it('renders the closed token set as custom properties', function (): void {
-    $tokens = ThemeTokens::fromArray(themeValues(['logo' => 'brand/huisarts.webp']));
+    $tokens = ThemeTokens::fromArray(themeValues(['logo' => 'brand/vakproef1.webp']));
 
     // Pinned exactly, and one mode at a time since PR 15: the shared properties come
     // first, then everything that differs between light and dark. A property that

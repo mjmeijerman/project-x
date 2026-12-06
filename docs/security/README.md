@@ -52,7 +52,7 @@ means the hole closed but the same finding still has a reachable half; `open` me
 | PW-08 open Redis | no longer applicable | `docker exec vakproef-pentest-redis-1 redis-cli ping`; `docker compose -f deploy/docker-compose.prod.yml config` | still `PONG` with an empty `requirepass` — and ADR-0010 accepts that: the shipped service publishes no port and joins no network but the instance's own |
 | PW-09 409 for a missing course | fixed | `python3 tokens.py` | an unknown course id answers `404` |
 | PW-10 revoked page names the learner | no longer applicable | `python3 certificates.py` | unchanged: `200`, the name, the reason, `X-Robots-Tag: noindex, nofollow`; ADR-0011 records it as the decision |
-| PW-11 banner, doubled header | fixed | `curl -skD - -o /dev/null https://127.0.0.1:3417/brand/demo/logo-96.png` | one `X-Content-Type-Options`, `Server: nginx` without a build number; ADR-0012 records both |
+| PW-11 banner, doubled header | fixed | `curl -skD - -o /dev/null https://127.0.0.1:3417/brand/vakproef1/logo-96.png` | one `X-Content-Type-Options`, `Server: nginx` without a build number; ADR-0012 records both |
 | PW-12 host is the client's | fixed | `python3 hostheader.py` | `Host: evil.attacker.test` → **400** before a controller runs; a forged `X-Forwarded-Host` mails a link built from `APP_URL` |
 | PW-13 no static files | fixed | `curl -sk -o /dev/null -w '%{http_code} %{content_type} %{size_download}\n' https://127.0.0.1:3417/css/filament/filament/app.css` | `200 text/css 700812`; `deploy/docker-compose.prod.yml` mounts `public-assets` read-only into nginx |
 | PW-15 SVG tracking pixel | fixed | `./uploads.sh` (journey 4) | the hostile SVG is refused: `favicon.svg replaced = false`, and the served digests are unchanged |
@@ -343,7 +343,7 @@ No longer applicable: unchanged, and ADR-0011 says why. The throttle still holds
 
 ### PW-11 — the banner and the doubled header
 
-Command: `curl -skD - -o /dev/null https://127.0.0.1:3417/brand/demo/logo-96.png | grep -icE '^x-content-type-options'; curl -skD - -o /dev/null https://127.0.0.1:3417/brand/demo/logo-96.png | grep -iE '^server|x-content-type'`
+Command: `curl -skD - -o /dev/null https://127.0.0.1:3417/brand/vakproef1/logo-96.png | grep -icE '^x-content-type-options'; curl -skD - -o /dev/null https://127.0.0.1:3417/brand/vakproef1/logo-96.png | grep -iE '^server|x-content-type'`
 
 ```
 1
@@ -380,7 +380,7 @@ Command: `curl -sk -o /dev/null -w '%{http_code} %{content_type} %{size_download
 ```
 /css/filament/filament/app.css 200 text/css 700812
 /js/filament/filament/app.js 200 application/javascript; charset=utf-8 19947
-/brand/demo/logo-96.png 200 image/png 587
+/brand/vakproef1/logo-96.png 200 image/png 587
       - public-assets:/var/www/html/public:ro
 ```
 
@@ -512,10 +512,10 @@ nothing changed; `no longer applicable` means the behaviour is unchanged and is 
 | PW-08 open Redis | no longer applicable | `docker exec vakproef-pentest-redis-1 redis-cli ping`; `grep -A4 '^  redis:' deploy/docker-compose.prod.yml` | still `PONG` with an empty `requirepass` — and ADR-0010 accepts that: the shipped service publishes no port and joins no network but the instance's own |
 | PW-09 409 for a missing course | fixed | `python3 tokens.py` | an unknown course id answers 404 |
 | PW-10 revoked page names the learner | no longer applicable | `python3 certificates.py` | unchanged (`200`, name, reason, `X-Robots-Tag: noindex`); ADR-0011 records it as the decision |
-| PW-11 banner, doubled header | partially fixed | `curl -skD - -o /dev/null https://127.0.0.1:3416/brand/demo/logo-96.png` | one `X-Content-Type-Options`, not two; the instance's nginx answers `Server: nginx`; the build number came from this harness's own TLS proxy, which now sets `server_tokens off` as well |
+| PW-11 banner, doubled header | partially fixed | `curl -skD - -o /dev/null https://127.0.0.1:3416/brand/vakproef1/logo-96.png` | one `X-Content-Type-Options`, not two; the instance's nginx answers `Server: nginx`; the build number came from this harness's own TLS proxy, which now sets `server_tokens off` as well |
 | PW-12 host is the client's | fixed | `python3 hostheader.py` | `Host: evil.attacker.test` → **400** before a controller runs; a forged `X-Forwarded-Host` still mails a link, and the link is built from `APP_URL` |
-| PW-13 no static files | fixed | `curl -sk -o /dev/null -w '%{http_code} %{content_type}\n' https://127.0.0.1:3416/css/filament/filament/app.css` | `200 text/css`, 700,812 bytes; `/js/filament/filament/app.js` `200`; `/brand/demo/logo-96.png` `200` |
-| PW-15 SVG tracking pixel | fixed | `./uploads.sh` (journey 4) | the hostile SVG is refused by the pipeline: `/brand/demo/favicon.svg` is still `404` and `logo-96.png` is unchanged after the attempt |
+| PW-13 no static files | fixed | `curl -sk -o /dev/null -w '%{http_code} %{content_type}\n' https://127.0.0.1:3416/css/filament/filament/app.css` | `200 text/css`, 700,812 bytes; `/js/filament/filament/app.js` `200`; `/brand/vakproef1/logo-96.png` `200` |
+| PW-15 SVG tracking pixel | fixed | `./uploads.sh` (journey 4) | the hostile SVG is refused by the pipeline: `/brand/vakproef1/favicon.svg` is still `404` and `logo-96.png` is unchanged after the attempt |
 | PW-16 the ceiling is the browser's | fixed | `./uploads.sh` (journey 5); `tests/Integration/Shared/FaviconSizeCeilingTest.php` | the ceiling moved into the pipeline as a 12 MB *input* limit, so a 696 kB file is shrunk rather than refused and a request that skips the field is still refused; the browser's 512 KB is advisory and always was |
 | PW-17 race answers 500 | fixed | `python3 race.py` | `[302, 409, 409, 409, 200, 200, 200, 409]` — one acceptance, no 500, one account |
 | PW-18 base image CVEs | partially fixed | `CVE_REPORT=/tmp/retest-trivy.json ./scripts/image-cve-gate.sh vakproef/app:retest` | 72 HIGH and 1 CRITICAL, 0 fixable (was 236 and 4); `composer audit` clean; the count cannot reach zero on a Debian base, so the gate fails on *fixable* findings and passes this image |

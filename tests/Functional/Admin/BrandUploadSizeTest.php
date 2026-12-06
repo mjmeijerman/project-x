@@ -90,9 +90,9 @@ it('lets a 5 MB phone photo reach the favicon store instead of dying in validati
 
     // The end of the chain is a stored rendition, not a stored photograph: 180 pixels
     // and a few tens of kilobytes, which is what the field's ceiling is *for*.
-    expect(Storage::disk('public')->allFiles('brand/demo'))
-        ->toContain('brand/demo/favicon-180.png')
-        ->and(Storage::disk('public')->size('brand/demo/favicon-180.png'))->toBeLessThan(200 * 1024);
+    expect(Storage::disk('public')->allFiles('brand/vakproef1'))
+        ->toContain('brand/vakproef1/favicon-180.png')
+        ->and(Storage::disk('public')->size('brand/vakproef1/favicon-180.png'))->toBeLessThan(200 * 1024);
 });
 
 it('lets the same 5 MB photo through the logo field', function (): void {
@@ -102,7 +102,7 @@ it('lets the same 5 MB photo through the logo field', function (): void {
         ->call('save')
         ->assertHasNoFormErrors();
 
-    $stored = Storage::disk('public')->allFiles('brand/demo');
+    $stored = Storage::disk('public')->allFiles('brand/vakproef1');
 
     expect($stored)->not->toBe([]);
 
@@ -127,7 +127,7 @@ it('names 12 MB in Dutch when the file is above the ceiling', function (): void 
         // Not the number in kilobytes, and not a request to shrink the file: the ceiling
         // is the server's, and above it the answer is "pick another file".
         ->and($messages[0])->not->toContain('12288')
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('names 12 MB in English when the panel is English', function (): void {

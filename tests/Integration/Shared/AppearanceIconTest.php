@@ -36,16 +36,16 @@ function stageUpload(string $name, string $contents): string
 }
 
 it('keeps a favicon path on the appearance row, next to the logo', function (): void {
-    $tokens = ThemeTokens::fromArray([...config('theme'), 'icon' => 'brand/demo/favicon.png']);
+    $tokens = ThemeTokens::fromArray([...config('theme'), 'icon' => 'brand/vakproef1/favicon.png']);
 
-    $appearance = Appearance::apply('demo', $tokens, at('2026-01-01 09:00:00'));
+    $appearance = Appearance::apply('vakproef1', $tokens, at('2026-01-01 09:00:00'));
 
     app(EloquentAppearanceRepository::class)->save($appearance);
 
-    $loaded = app(EloquentAppearanceRepository::class)->load('demo');
+    $loaded = app(EloquentAppearanceRepository::class)->load('vakproef1');
 
     expect($loaded)->not->toBeNull()
-        ->and($loaded?->tokens()->icon)->toBe('brand/demo/favicon.png')
+        ->and($loaded?->tokens()->icon)->toBe('brand/vakproef1/favicon.png')
         ->and($loaded?->tokens()->logo)->toBeNull();
 });
 
@@ -55,7 +55,7 @@ it('refuses an SVG logo with a Dutch sentence and an English log line', function
     $refused = null;
 
     try {
-        app(LogoRenditions::class)->store($path, 'demo');
+        app(LogoRenditions::class)->store($path, 'vakproef1');
     } catch (InvalidLogo $error) {
         $refused = $error;
     }
@@ -67,29 +67,29 @@ it('refuses an SVG logo with a Dutch sentence and an English log line', function
     expect($refused?->sentence())->toBe(__('panel.brand.svg_logo_refused'))
         ->and($refused?->getMessage())->toContain('logo:');
 
-    expect(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+    expect(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('refuses a favicon above its own limit, before it writes anything', function (): void {
     $path = stageUpload('favicon.png', str_repeat('x', Raster::MAX_UPLOAD_BYTES + 1));
 
-    expect(fn () => app(FaviconRenditions::class)->store($path, 'demo'))
+    expect(fn () => app(FaviconRenditions::class)->store($path, 'vakproef1'))
         ->toThrow(InvalidFavicon::class);
 
-    expect(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+    expect(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('serves no icon for a stored path that walks out of brand/', function (): void {
-    $tokens = ThemeTokens::fromArray([...config('theme'), 'icon' => 'brand/demo/../../secret.png']);
+    $tokens = ThemeTokens::fromArray([...config('theme'), 'icon' => 'brand/vakproef1/../../secret.png']);
 
-    $appearance = Appearance::apply('demo', $tokens, at('2026-01-01 09:00:00'));
+    $appearance = Appearance::apply('vakproef1', $tokens, at('2026-01-01 09:00:00'));
     app(EloquentAppearanceRepository::class)->save($appearance);
 
     $icon = app(PublicIcon::class);
 
-    expect($icon->state('brand/demo/../../secret.png', null))->toBe(PublicIcon::STATE_DEFAULT)
-        ->and($icon->url('brand/demo/../../secret.png', null))->toBe(asset('favicon.ico'))
+    expect($icon->state('brand/vakproef1/../../secret.png', null))->toBe(PublicIcon::STATE_DEFAULT)
+        ->and($icon->url('brand/vakproef1/../../secret.png', null))->toBe(asset('favicon.ico'))
         // Nothing from the stored path reaches the page: no traversal, no absolute path.
-        ->and(implode(' ', array_column($icon->links('brand/demo/../../secret.png', null), 'href')))
+        ->and(implode(' ', array_column($icon->links('brand/vakproef1/../../secret.png', null), 'href')))
         ->not->toContain('secret');
 });
