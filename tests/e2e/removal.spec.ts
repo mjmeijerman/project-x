@@ -15,6 +15,7 @@ import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
 
 import { expectMail } from './support/mail';
+import { pressAndRead } from './support/panel';
 import { satisfySecondFactor, signInAsAdmin } from './support/second-factor';
 
 const CHOICE = 'een-heel-lang-wachtwoord';
@@ -67,11 +68,25 @@ test('a revoked admin is signed out of the tab that was already open', async ({ 
   // new, the catcher is not - cannot stand in for this invitation.
   const invitation = await expectMail(address);
 
-  await modal.getByRole('button', { name: 'Verzenden' }).click();
+  // The panel answers before the mailbox does, and its answer is read here: a refusal in
+  // Dutch or a 500 used to arrive as the same symptom sixty seconds later - "Mailpit holds
+  // no message for ... at all" - while the panel had already said what happened. The row
+  // is the end of the chain, read back from the server rather than from the table the
+  // panel redraws by itself.
+  await pressAndRead(
+    page,
+    () => modal.getByRole('button', { name: 'Verzenden' }).click(),
+    'uitnodiging versturen',
+  );
 
-  // 2. The colleague accepts it and is signed in - in their own browser. The wait is a
-  // deadline (60 s), because the mail leaves through the outbox and Horizon: how long it
-  // takes is a property of the stack, not something this spec can guess.
+  await page.reload();
+
+  await expect(page.locator('table tbody tr', { hasText: address })).toHaveCount(1);
+
+  // 2. The colleague accepts it and is signed in - in their own browser. The wait for the
+  // mail is a deadline (60 s) because the catcher is another process, not because the
+  // send is deferred: the panel relays the invitation in the request that presses the
+  // button.
   await colleague.goto(await invitation.link(INVITATION));
   await colleague.getByLabel('Wachtwoord', { exact: true }).fill(CHOICE);
   await colleague.getByLabel('Nog een keer').fill(CHOICE);

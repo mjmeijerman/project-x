@@ -14,7 +14,8 @@ import time
 
 import requests
 
-from lib import A, ANNA, Client
+from lib import A, ANNA, TLS, Client
+
 
 CERT = "CERT-9999-PW99-BCD2"
 
@@ -102,6 +103,33 @@ def login_buckets() -> None:
     other = Client()
     response = other.post("/login", {"email": "bram@example.com", "password": "wrong"})
     print("bram, wrong password:", response.status_code, read_back(other))
+
+    print("== a stranger's five guesses: does the learner's own login survive? (PW-06)")
+    # The finding's second half was "a stranger can lock a named learner out of her own
+    # training". Both of the controller's budgets are keyed on the caller's ip (the
+    # account one on address *and* ip), so the answer depends on which ip the honest
+    # login arrives from - and a source address cannot be chosen on a loopback connect,
+    # because docker publishes the port: every request from this machine arrives as the
+    # bridge gateway. Two doors do reach instance A under two different ips: the
+    # published port (the gateway) and the TLS proxy in front of it (the proxy's own
+    # address). Same Redis, same account, two buckets.
+
+    def anna_via_proxy():
+        client = Client(TLS, verify=False)
+        response = client.post("/login", {"email": ANNA[0], "password": ANNA[1]})
+        return response.status_code, response.headers.get("Location", "")
+
+    print("anna through the proxy, before the spray:", anna_via_proxy())
+
+    stranger = Client()
+    for attempt in range(5):
+        stranger.post("/login", {"email": ANNA[0], "password": f"stranger-{attempt}"})
+    print("stranger on the published port, five wrong guesses: 302", read_back(stranger))
+
+    print("anna through the proxy, after the spray:", anna_via_proxy())
+
+    locked = stranger.post("/login", {"email": ANNA[0], "password": ANNA[1]})
+    print("anna on the published port, after the spray:", locked.status_code, read_back(stranger))
 
     print("== a second cookie jar on the same address and the same account")
     jar_one = Client()

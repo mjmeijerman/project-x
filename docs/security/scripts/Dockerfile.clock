@@ -9,7 +9,10 @@
 # application: this is the same image, one environment variable later.
 #
 # Built by docs/security/scripts/stack.sh up (tag vakproef/app:prod-clock).
-FROM vakproef/app:prod
+# The base is the image under test, so the clock twin is the same code with one
+# environment variable moved rather than whatever `vakproef/app:prod` happens to be.
+ARG BASE=vakproef/app:prod
+FROM ${BASE}
 
 USER root
 

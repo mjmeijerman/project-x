@@ -113,9 +113,26 @@ def impersonation(report: dict, storage_state: str) -> None:
     report["panel while impersonating"] = admin.get(BASE + "/admin", allow_redirects=False).status_code
     report["admin api while impersonating"] = admin.get(BASE + "/admin/outbox", allow_redirects=False).status_code
 
+    # PW-04: the safe method is refused, and the write is the POST the panel's own button
+    # makes - the same token, one method later, has to end the borrow.
     stopped = admin.get(BASE + "/beheerder/terug-naar-beheer", allow_redirects=False)
-    report["impersonation stop"] = (stopped.status_code, stopped.headers.get("Location"))
-    report["panel after stop"] = admin.get(BASE + "/admin", allow_redirects=False).status_code
+    report["impersonation stop (GET)"] = (
+        stopped.status_code, stopped.headers.get("Allow", ""), stopped.headers.get("Location", ""),
+    )
+    # A fresh token: ending the borrow is a write, and the page the borrow is answered on
+    # (the learner's own, while it lasts) is where the form's token comes from.
+    # The banner's form carries the token as a hidden field (@csrf), not as a meta tag:
+    # the learner shell has no Filament topbar to read one from.
+    borrowed = admin.get(BASE + "/mijn-cursussen", allow_redirects=False)
+    fresh = re.search(r'name="_token"\s+value="([^"]+)"', borrowed.text)
+    ended = admin.post(
+        BASE + "/beheerder/terug-naar-beheer",
+        {"_token": fresh.group(1)} if fresh else {},
+        allow_redirects=False,
+    )
+    report["impersonation stop (POST)"] = (ended.status_code, ended.headers.get("Location"))
+    after = admin.get(BASE + "/admin", allow_redirects=False)
+    report["panel after the POST"] = (after.status_code, after.headers.get("Location", ""))
 
 
 def main(storage_state: str) -> None:

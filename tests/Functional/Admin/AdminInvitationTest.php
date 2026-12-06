@@ -11,7 +11,11 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Vakproef\Shared\Application\EventDispatcher;
 use Vakproef\Shared\Domain\Account\AccountToken;
+use Vakproef\Shared\Domain\Account\AdminAccounts;
+use Vakproef\Shared\Domain\Event\AdminInvitationRequested;
+use Vakproef\Shared\Domain\Id;
 use Vakproef\Shared\Infrastructure\Mail\AdminInvitationMail;
 
 /*
@@ -75,6 +79,50 @@ it('mails a set-password link instead of a password', function (): void {
 
     expect($mail->hasTo('sanne@example.test'))->toBeTrue()
         ->and($mail->url)->toContain('/uitnodiging-beheerder/');
+});
+
+/*
+ * Two ids that look different to a person and the same to MariaDB.
+ *
+ * The panel reserves the invitation's id before the row exists, and for an admin that
+ * reserved id is a UUID v4 (Id::generate()) while this table's key is an auto-increment
+ * integer. Comparing an integer column with a string makes MariaDB turn the string into a
+ * number - '1a3f…' is 1 - so a reserved id whose first characters are a digit is the same
+ * key as that row. The handler reads a found row as "this intent was already dispatched",
+ * returns without a transaction, and invites nobody: no account, no link, no mail, while
+ * the panel says the invitation was sent. A red browser journey then waited its whole
+ * deadline for a mail that was never going to exist.
+ */
+it('does not answer with a row for an id that is not a row key', function (): void {
+    $existing = anAdmin('bestaat@example.test');
+
+    // The reserved id as the panel mints it, with this table's first key in front of it:
+    // the shape that used to be read as "row 1".
+    $reserved = $existing->getKey().'a3f0c1e2-0000-4000-8000-00000000dead';
+
+    expect(app(AdminAccounts::class)->byId($reserved))->toBeNull(
+        'a UUID that starts with a digit is not the admin whose key that digit is',
+    );
+});
+
+it('invites the colleague whose reserved id only starts like an existing row', function (): void {
+    $existing = anAdmin('bestaat@example.test');
+
+    app(EventDispatcher::class)->dispatch(new AdminInvitationRequested(
+        Id::generate(),
+        new DateTimeImmutable('now'),
+        $existing->getKey().'a3f0c1e2-0000-4000-8000-00000000dead',
+        'Sanne de Vries',
+        'sanne@example.test',
+    ));
+
+    expect(AdminUser::query()->where('email', 'sanne@example.test')->exists())->toBeTrue(
+        'the invitation wrote no account',
+    );
+
+    $mail = onlyInvitationMail();
+
+    expect($mail->hasTo('sanne@example.test'))->toBeTrue();
 });
 
 it('refuses an address that is already an admin, and mails nothing', function (): void {
