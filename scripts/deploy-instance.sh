@@ -19,11 +19,11 @@
 #   5. migrate                an explicit step, before the new containers exist, so a
 #                             failed migration leaves the previous tag serving
 #   6. up                     recreate what changed, leave the rest alone - and an edited
-#                             instance.env is *not* part of "what changed": compose does
+#                             .env is *not* part of "what changed": compose does
 #                             not look inside the file, and Laravel caches its config at
 #                             boot. Change the file by hand and run
 #                             `docker compose --project-name <instance> --env-file
-#                             instance.env up -d --force-recreate`, or the stack keeps
+#                             .env up -d --force-recreate`, or the stack keeps
 #                             serving the old values.
 #   7. wait for /up           with the instance's own Host header: a stack that answers
 #                             under another name is a stack with the wrong APP_URL
@@ -66,7 +66,17 @@ done
 
 cd "$DIR" || die "cannot enter $DIR"
 
-ENV_FILE="${ENV_FILE:-instance.env}"
+# The instance's own environment, at $DEPLOY_PATH/.env. It is called `.env` because that
+# is what compose reads without an argument, so the two halves cannot disagree - and it is
+# the name the hosts were provisioned with. The script used to say instance.env, the
+# compose file said .env, and the first real deploy stopped on a file that existed under
+# the other name (run 47655674356). An old host is told to rename it rather than guessed at.
+ENV_FILE="${ENV_FILE:-.env}"
+
+if [ ! -f "$ENV_FILE" ] && [ -f instance.env ]; then
+    die "$DIR has instance.env and no .env: rename it (mv instance.env .env), because this script and deploy/docker-compose.prod.yml both read .env"
+fi
+
 [ -f "$ENV_FILE" ] || die "$DIR/$ENV_FILE does not exist: that file is the instance"
 
 # One value out of the env file, without sourcing it: a password with a space in it, a
@@ -139,7 +149,34 @@ report_state() {
     printf 'deploy: url %s -> 127.0.0.1:%s\n' "$APP_URL" "$APP_PORT"
     printf 'deploy: deployed tag %s\n' "${previous:-<none>}"
     printf 'deploy: image %s\n' "$(image_for "${previous:-latest}")"
+    printf 'deploy: mail %s\n' "$(mail_state)"
     compose ps || true
+}
+
+# Mail is the one part of a deploy that has nothing to assert: /up answers 200 whether or
+# not a single message can leave, and the first person to notice is a customer waiting for
+# an invitation. So the deploy asks the container the same question the entrypoint asked at
+# boot (docker/entrypoint.sh) and prints the answer. A relay that is down is not a reason
+# to roll back a working site, which is why this is a line and not an exit code.
+mail_state() {
+    compose exec -T app php -r '
+        $mailer = getenv("MAIL_MAILER") ?: "smtp";
+        $host = getenv("MAIL_HOST") ?: "127.0.0.1";
+        $port = (int) (getenv("MAIL_PORT") ?: 25);
+        if ($mailer === "sendmail") {
+            echo "MAIL_MAILER=sendmail, and this image has no /usr/sbin/sendmail: no mail can leave";
+            exit(0);
+        }
+        if ($mailer !== "smtp" && $mailer !== "smtps") {
+            printf("%s: mail is written to the log and never sent", $mailer);
+            exit(0);
+        }
+        if (@fsockopen($host, $port, $errno, $errstr, 5)) {
+            printf("%s at %s:%d answers, mail can leave", $mailer, $host, $port);
+            exit(0);
+        }
+        printf("NOTHING ANSWERS on %s:%d (%s): invitations, password resets and 2FA codes will not arrive", $host, $port, $errstr ?: "no answer");
+    ' 2>/dev/null || printf 'not checked: the instance did not answer a shell command';
 }
 
 if [ "$STATUS" = yes ]; then
@@ -201,6 +238,7 @@ echo "deploy: starting $TAG"
 if compose up -d --remove-orphans --no-build && healthy; then
     printf '%s\n' "$TAG" > "$DEPLOYED_FILE"
     echo "deploy: $INSTANCE is on $TAG; $APP_URL answered /up 200 on 127.0.0.1:$APP_PORT"
+    echo "deploy: mail $(mail_state)"
     compose ps
     exit 0
 fi

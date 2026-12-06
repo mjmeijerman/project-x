@@ -12,7 +12,7 @@
 #   IMAGE_TAG   the commit sha it was built from            latest
 #   APP_PORT    the loopback port the host's nginx proxies to 127.0.0.1:APP_PORT   8095
 #   ENV_FILE    the instance's own environment, which is never in this repository
-#                                                           instance.env
+#                                                           .env
 #
 # scripts/deploy-instance.sh sets all five and is the only thing that should run this
 # file in production; deploy/instance.env.example lists the environment contract and
@@ -26,7 +26,7 @@ x-prod: &prod
   # MAIL_MAILER) cannot be softened by an environment file. Not required, so a smoke
   # test with no instance directory still boots.
   env_file:
-    - path: ${ENV_FILE:-instance.env}
+    - path: ${ENV_FILE:-.env}
       required: false
   environment:
     APP_ENV: production
@@ -59,18 +59,34 @@ x-prod: &prod
     CACHE_STORE: redis
     SESSION_DRIVER: redis
     QUEUE_CONNECTION: redis
-    # The one instance that sends mail for real: through the host's own sendmail, so
-    # there is no relay host and no login anywhere (ADR-0004: per customer, on
-    # their own server). The catcher in docker/compose.yml is a development tool and
-    # has no counterpart here.
-    MAIL_MAILER: sendmail
-    MAIL_FROM_ADDRESS: noreply@vakproef.markmeijerman.nl
+    # Mail leaves through the host's own Postfix, over the docker bridge: Postfix accepts
+    # unauthenticated mail on 172.17.0.1:25 (host.docker.internal from in here), signs it
+    # with OpenDKIM per domain and sends it out (ADR-0004: per customer, on their own
+    # server). It used to say `sendmail`, and the image has no sendmail binary at all -
+    # every invitation, password reset and 2FA code threw instead of being sent.
+    #
+    # Every value is `${VAR:-default}`: an instance that later wants a real ESP sets a
+    # host, a port and a login in its own .env, and no pull request is needed for it.
+    # `smtp` and no scheme: the relay is on this machine, it has nothing to encrypt, and a
+    # STARTTLS it does not offer would be a send that fails instead of a send.
+    #
+    # MAIL_FROM_ADDRESS is deliberately *not* here. It is the instance's own name
+    # (deploy/instance.env.example): DKIM signs for the domain of the From header, so an
+    # instance whose From is somebody else's domain sends mail that fails alignment.
+    MAIL_MAILER: ${MAIL_MAILER:-smtp}
+    MAIL_HOST: ${MAIL_HOST:-host.docker.internal}
+    MAIL_PORT: ${MAIL_PORT:-25}
+    MAIL_USERNAME: ${MAIL_USERNAME:-null}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-null}
+    MAIL_SCHEME: ${MAIL_SCHEME:-null}
     # Migrations are a step of the deploy, not a side effect of a container starting:
     # scripts/deploy-instance.sh runs them once, before the new containers exist, and
     # a rollback then only has to change the image.
     RUN_MIGRATIONS: "false"
   # host.docker.internal -> the same bridge gateway, for every service in the stack, so
-  # DB_HOST can be a name instead of an address on a host where that reads better.
+  # DB_HOST and MAIL_HOST can be names instead of addresses. Every service sends mail
+  # (the queue worker and the scheduler send most of it), which is why this is on the
+  # shared block and not on app alone.
   extra_hosts:
     - "host.docker.internal:host-gateway"
   restart: unless-stopped

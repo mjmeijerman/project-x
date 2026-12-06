@@ -21,6 +21,14 @@
 # each carrying its own host, deploy user and key. fail-fast is off on
 # purpose: a failing second instance must not cancel the first, and must not be hidden -
 # either failure makes the run red, and the summary names which instance is on what.
+#
+# Every job waits for the gate's own verdict, and that is not decoration: `workflow_run`
+# fires on every completed run of `ci`, and `completed` includes cancelled and failed ones.
+# Run 47654458070 deployed d542952, whose CI had been cancelled: the image was never pushed,
+# the GHCR check below failed, and the run went red for a reason no person caused. The
+# conclusion guard is the fix; the tag check stays, because a conclusion is a claim about a
+# run and the tag is a claim about bytes. A dispatch carries no conclusion of its own - it is
+# a person asking for a rollback, and docs/runbook.md, "Rollback", is the reason it exists.
 name: deploy
 
 on:
@@ -50,6 +58,8 @@ permissions:
 jobs:
   image:
     name: image
+    # The gate said yes. Without this line a cancelled or failed CI run deploys anyway.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -109,6 +119,9 @@ jobs:
   deploy:
     name: deploy
     needs: image
+    # The same verdict as `image`: a job that is only reachable through a skipped one is
+    # still a job whose condition has to say why it may run.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -169,8 +182,9 @@ jobs:
     name: summary
     needs: [image, deploy]
     # always(): this is the job that says a partial deploy happened, so it also runs when
-    # the deploy job was cancelled or skipped.
-    if: always()
+    # the deploy job was cancelled or skipped - and the conclusion guard, so a run of the
+    # gate that never reached a deploy is not reported as one.
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Both instances, or a red run
