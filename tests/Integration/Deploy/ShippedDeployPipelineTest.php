@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * The deploy pipeline, held to the rules the decision in ADR-0012 names - so a wrong
+ * wiring fails a test instead of a customer's night.
+ *
+ * Read as text on purpose, the same way tests/Integration/Security/
+ * ShippedSecurityConfigurationTest.php reads the shipped compose: what goes wrong here is
+ * a line. A compose file that stops taking INSTANCE makes two instances one stack; a
+ * deploy workflow that loses `fail-fast: false` cancels the healthy instance when the
+ * other one breaks; a tag that is `latest` instead of the commit sha deploys bytes the
+ * gate never judged; an APP_KEY in the example file is a secret in the repository.
+ *
+ * What no test here can prove is that ghcr.io, ssh and a server do their part. That is
+ * what the dry-run on a laptop and the first real deploy are for.
+ */
+
+function deployFile(string $path): string
+{
+    return (string) file_get_contents(dirname(__DIR__, 3).'/'.$path);
+}
+
+it('parameterises the one production compose file per instance', function (): void {
+    $compose = deployFile('deploy/docker-compose.prod.yml');
+
+    // Two instances on one host are two compose projects: this is what makes the
+    // container names, the network and the volumes differ. A literal name here is two
+    // customers in one stack.
+    expect($compose)->toContain('name: ${INSTANCE:-vakproef}')
+        // The image CI built, and the tag of the commit it built it from. No `latest`.
+        ->toContain('${IMAGE_REF:-ghcr.io/mjmeijerman/project-x/app}:${IMAGE_TAG:-latest}')
+        // The one published port, on the loopback: the host's nginx points a vhost here.
+        ->toContain('127.0.0.1:${APP_PORT:-8095}:80')
+        // Migrations are a step of the deploy, never a side effect of a container
+        // starting: that is what lets a rollback be an image change.
+        ->toContain('RUN_MIGRATIONS: "false"')
+        // The instance's own settings arrive as a file on the server, not in git.
+        ->toContain('path: ${ENV_FILE:-instance.env}');
+
+    // The database's address is the host's business: an address in the file that ships
+    // is an address nobody can change without a pull request.
+    expect($compose)->toContain('DB_HOST: ${DB_HOST:-');
+});
+
+it('names exactly the keys an instance environment file carries', function (): void {
+    $example = deployFile('deploy/instance.env.example');
+
+    foreach ([
+        'INSTANCE=',
+        'TENANT=',
+        'IMAGE_REF=',
+        'IMAGE_TAG=',
+        'APP_PORT=',
+        'APP_URL=',
+        // A key that is empty in the example: a filled-in one is a secret in git.
+        'APP_KEY=',
+        'DB_CONNECTION=',
+        'DB_HOST=',
+        'DB_PORT=',
+        'DB_DATABASE=',
+        'DB_USERNAME=',
+        'DB_PASSWORD=',
+        'MAIL_FROM_ADDRESS=',
+    ] as $line) {
+        expect($example)->toContain($line);
+    }
+
+    // The deployment's own secret, and nothing that looks like a real one: the example
+    // documents the key and carries no value for it.
+    expect($example)->toMatch('/^APP_KEY=$/m')
+        ->and($example)->toMatch('/^DB_PASSWORD=$/m')
+        // The instance's name is a name this repository does not decide once, so the
+        // example names both and the compose file defaults.
+        ->and($example)->toContain('vakproef1')
+        ->and($example)->toContain('vakproef2');
+});
+
+it('deploys after CI is green, to both environments, and lets one failure stay local', function (): void {
+    $workflow = deployFile('.github/workflows/deploy.yml');
+
+    // The trigger: a completed run of the gate on main. `needs:` inside ci.yml would make
+    // a deploy failure part of the check branch protection requires.
+    expect($workflow)->toContain('workflow_run:')
+        ->toContain('workflows: [ci]')
+        ->toContain('types: [completed]')
+        ->toContain('branches: [main]');
+
+    // Both customers, one job definition, each behind its own GitHub Environment - that
+    // is where the per-instance secrets and variables live.
+    expect($workflow)->toContain('instance: [vakproef1, vakproef2]')
+        ->toContain('name: ${{ matrix.instance }}')
+        // Without this a failure on one instance cancels the other.
+        ->toContain('fail-fast: false')
+        // The image has to exist before anything is touched: a deploy is a pull.
+        ->toContain('docker manifest inspect');
+
+    // The tag is the commit sha, and only a sha: a branch name or `latest` is a claim
+    // about a moving target.
+    expect($workflow)->toContain('head_sha')
+        ->toContain('not a commit sha');
+
+    // Names, never values: the repository carries the variable and secret names, and
+    // GitHub Environments carry what they point at.
+    foreach ([
+        'vars.DEPLOY_HOST',
+        'vars.DEPLOY_USER',
+        'vars.DEPLOY_PORT',
+        'vars.DEPLOY_PATH',
+        'secrets.DEPLOY_SSH_KEY',
+        'secrets.DEPLOY_KNOWN_HOSTS',
+        'vars.GHCR_USER',
+        'secrets.GHCR_TOKEN',
+    ] as $reference) {
+        expect($workflow)->toContain($reference);
+    }
+
+    // No address of a host in a workflow either: the host is DEPLOY_HOST, per environment.
+    expect($workflow)->not->toMatch('/\b\d{1,3}(\.\d{1,3}){3}\b/');
+});
+
+it('publishes the image CI built under the commit sha, and builds no second one', function (): void {
+    $ci = deployFile('.github/workflows/ci.yml');
+
+    // The one build: the same `docker/build-push-action` step that already built the prod
+    // target now also (on main) pushes it. A deploy workflow with a build step of its own
+    // would ship bytes the gate did not judge.
+    expect($ci)->toContain('push: ${{ env.PUSH_IMAGE == \'true\' }}')
+        ->toContain('load: ${{ env.PUSH_IMAGE != \'true\' }}')
+        ->toContain('tags: ${{ env.IMAGE_REF }}:${{ github.sha }}');
+
+    $deploy = deployFile('.github/workflows/deploy.yml');
+
+    expect($deploy)->not->toContain('build-push-action')
+        ->not->toContain('docker/build-push-action');
+});
+
+it('deploys with the same script a person runs, in the order the ADR names', function (): void {
+    $script = deployFile('scripts/deploy-instance.sh');
+
+    // A deploy that starts the new containers before migrating has no previous tag to
+    // fall back to when the migration is the thing that broke.
+    expect(strpos($script, 'artisan migrate --force'))
+        ->toBeLessThan(strpos($script, 'compose up -d'));
+
+    // The previous tag is what a rollback needs, and the only record of what is live.
+    expect($script)->toContain('.deployed-tag')
+        ->toContain('flock')
+        // The health check sends the instance's own Host header: a stack that answers
+        // under a name that is not its APP_URL is a stack with the wrong APP_URL (PW-12).
+        ->toContain('Host: $APP_HOST')
+        ->toContain('rolling $INSTANCE back');
+
+    // Nothing here may read a value out of the environment file by sourcing it: that file
+    // holds the customer's password and is not a script.
+    expect($script)->not->toContain('source ');
+});

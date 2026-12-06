@@ -13,7 +13,9 @@ concurrency:
 # depend on each other and a workflow that runs them one after the other is the reason
 # CI waited for the slowest check four times over.
 #
-#   image     the layer cache plan and both images; everything else waits for it
+#   image     the layer cache plan and both images; everything else waits for it, and
+#             on a push to main it is also what publishes ghcr.io/<repo>/app:<sha>, the
+#             tag the deploy pulls
 #   quality   make ci-quality   Pint, Larastan and the asset build, in parallel
 #   tests     make ci-tests     the Pest suites, in parallel (one database per worker)
 #   browser   make ci-browser   the journey, the production image and the smoke test
@@ -202,6 +204,28 @@ jobs:
             fi
           done
 
+      # -- what the image is called, and whether this run publishes it ----------
+
+      # One producer of one name. The deploy pulls ghcr.io/<repo>/app:<commit sha>, so
+      # this is where that tag is created; a deploy that built its own image could ship
+      # bytes the gate never saw (ADR-0012). Runs after the login step above, because a
+      # degraded login must not turn publishing into a red gate.
+      - name: What the image is called, and whether this run publishes it
+        run: |
+          set -euo pipefail
+
+          # GHCR rejects uppercase repository names; GitHub allows them in the owner.
+          echo "IMAGE_REF=ghcr.io/${GITHUB_REPOSITORY,,}/app" >> "$GITHUB_ENV"
+
+          # Only a push to main with a token that may write packages publishes. A pull
+          # request, a fork, or a degraded GHCR login publishes nothing: the tag would
+          # either fail the run for no reason or name bytes nobody deploys.
+          if [ "${{ github.event_name }}" = push ] && [ "${CAN_WRITE_CACHE:-false}" = true ]; then
+            echo "PUSH_IMAGE=true" >> "$GITHUB_ENV"
+          else
+            echo "PUSH_IMAGE=false" >> "$GITHUB_ENV"
+          fi
+
       # -- the two images, cached per target -----------------------------------
 
       - name: Dev image (docker/Dockerfile, target dev)
@@ -224,8 +248,14 @@ jobs:
           context: .
           file: docker/Dockerfile
           target: prod
-          tags: vakproef/app:prod
-          load: true
+          # The image the deploy pulls, under the commit it was built from. `push` and
+          # `load` cannot both be set, so they are exclusive: on main the tag goes to
+          # GHCR, everywhere else the same build is loaded onto the runner. Note that the
+          # browser job rebuilds the prod target from the layer cache above; it does not
+          # read this one, so nothing here depends on the image being loaded first.
+          push: ${{ env.PUSH_IMAGE == 'true' }}
+          load: ${{ env.PUSH_IMAGE != 'true' }}
+          tags: ${{ env.IMAGE_REF }}:${{ github.sha }}
           cache-from: ${{ env.CACHE_FROM_PROD }}
           cache-to: ${{ env.CACHE_TO_PROD }}
 

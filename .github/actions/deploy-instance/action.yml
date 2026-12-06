@@ -1,0 +1,166 @@
+name: Deploy one instance
+description: >
+  Copies the shipped compose file, its nginx config and the deploy script into one
+  instance's directory on the server, logs the host in to GHCR, and runs the deploy
+  there. Everything that decides what a deploy *does* lives in scripts/deploy-instance.sh,
+  so a person running it by hand and CI running it here are the same command with the
+  same order of steps (ADR-0012).
+
+# Why a composite action and not a dozen steps in each of two jobs: two instances run
+# the same deploy, and the second copy of a deploy script is the one that is wrong.
+inputs:
+  instance:
+    description: The instance name, also the compose project name (vakproef1). Used in messages only.
+    required: true
+  tag:
+    description: The image tag to deploy - the commit sha CI built and pushed.
+    required: true
+  host:
+    description: The server (environment variable DEPLOY_HOST).
+    required: true
+  user:
+    description: The non-root deploy user (environment variable DEPLOY_USER).
+    required: true
+  port:
+    description: The ssh port (environment variable DEPLOY_PORT, default 22).
+    required: false
+    default: "22"
+  path:
+    description: The instance directory on the server (environment variable DEPLOY_PATH, /opt/vakproef1).
+    required: true
+  ssh-key:
+    description: The deploy user's private key (environment secret DEPLOY_SSH_KEY).
+    required: true
+  known-hosts:
+    description: >
+      The server's host key as ssh-keyscan produced it (environment secret
+      DEPLOY_KNOWN_HOSTS). Required: a deploy that trusts whatever answers is a deploy
+      that hands the key to whoever is on the network.
+    required: true
+  ghcr-user:
+    description: The GHCR read login's user (environment variable GHCR_USER).
+    required: true
+  ghcr-token:
+    description: The GHCR read token (environment secret GHCR_TOKEN).
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Write the deploy key and pin the host key
+      shell: bash
+      env:
+        KEY: ${{ inputs.ssh-key }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        set -euo pipefail
+
+        if [ -z "${KEY}" ]; then
+          echo "::error::DEPLOY_SSH_KEY is empty for ${{ inputs.instance }}: the deploy user's key belongs in that GitHub Environment's secrets"
+          exit 1
+        fi
+
+        # A deploy that accepts whatever host key answers is a deploy that hands the key
+        # to whoever is in the middle. The pin is the environment secret; empty is a
+        # misconfiguration, not a reason to skip the check.
+        if [ -z "${KNOWN_HOSTS}" ]; then
+          echo "::error::DEPLOY_KNOWN_HOSTS is empty for ${{ inputs.instance }}: run ssh-keyscan against the host and store the line in that GitHub Environment"
+          exit 1
+        fi
+
+        install -m 700 -d "$HOME/.ssh"
+        printf '%s\n' "${KEY}" > "$HOME/.ssh/deploy_key"
+        chmod 600 "$HOME/.ssh/deploy_key"
+        printf '%s\n' "${KNOWN_HOSTS}" > "$HOME/.ssh/deploy_known_hosts"
+        chmod 600 "$HOME/.ssh/deploy_known_hosts"
+
+    - name: The host answers, and has docker and compose
+      shell: bash
+      env:
+        DEPLOY_HOST: ${{ inputs.host }}
+        DEPLOY_USER: ${{ inputs.user }}
+        SSH_PORT: ${{ inputs.port }}
+        DEPLOY_PATH: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+
+        ssh_opts=(-p "$SSH_PORT" -i "$HOME/.ssh/deploy_key" -o BatchMode=yes
+                  -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/deploy_known_hosts")
+
+        ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" \
+          "docker compose version --short && test -w '$DEPLOY_PATH'" \
+          || { echo "::error::cannot reach $DEPLOY_HOST as $DEPLOY_USER, or $DEPLOY_PATH is not writable there"; exit 1; }
+
+    - name: Copy the shipped compose file, its nginx config and the deploy script
+      shell: bash
+      env:
+        DEPLOY_HOST: ${{ inputs.host }}
+        DEPLOY_USER: ${{ inputs.user }}
+        SSH_PORT: ${{ inputs.port }}
+        DEPLOY_PATH: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+
+        ssh_opts=(-p "$SSH_PORT" -i "$HOME/.ssh/deploy_key" -o BatchMode=yes
+                  -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/deploy_known_hosts")
+
+        # Only these three files, and no --delete: the instance's own environment file
+        # lives in the same directory and is not ours to remove.
+        rsync -az \
+          -e "ssh ${ssh_opts[*]}" \
+          deploy/docker-compose.prod.yml deploy/nginx.conf scripts/deploy-instance.sh \
+          "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+
+        ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "chmod 755 '$DEPLOY_PATH/deploy-instance.sh'"
+
+    - name: Log the host in to GHCR
+      shell: bash
+      env:
+        DEPLOY_HOST: ${{ inputs.host }}
+        DEPLOY_USER: ${{ inputs.user }}
+        SSH_PORT: ${{ inputs.port }}
+        GHCR_USER: ${{ inputs.ghcr-user }}
+        GHCR_TOKEN: ${{ inputs.ghcr-token }}
+      run: |
+        set -euo pipefail
+
+        ssh_opts=(-p "$SSH_PORT" -i "$HOME/.ssh/deploy_key" -o BatchMode=yes
+                  -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/deploy_known_hosts")
+
+        # The token goes over stdin, never as an argument: an argument is in the process
+        # list and in the ssh log line.
+        printf '%s' "${GHCR_TOKEN}" | ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" \
+          "docker login ghcr.io --username '$GHCR_USER' --password-stdin"
+
+    - name: Deploy ${{ inputs.instance }} to ${{ inputs.tag }}
+      shell: bash
+      env:
+        DEPLOY_HOST: ${{ inputs.host }}
+        DEPLOY_USER: ${{ inputs.user }}
+        SSH_PORT: ${{ inputs.port }}
+        DEPLOY_PATH: ${{ inputs.path }}
+        TAG: ${{ inputs.tag }}
+      run: |
+        set -euo pipefail
+
+        ssh_opts=(-p "$SSH_PORT" -i "$HOME/.ssh/deploy_key" -o BatchMode=yes
+                  -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/deploy_known_hosts")
+
+        echo "::group::deploy ${{ inputs.instance }} $TAG"
+
+        # No --no-pull here: the server pulls the tag CI pushed, which is the proof that
+        # the image it runs is the image that passed the gate.
+        if ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && ./deploy-instance.sh '$TAG'"; then
+          echo "::endgroup::"
+          echo "deploy: ${{ inputs.instance }} is on $TAG"
+          exit 0
+        fi
+
+        echo "::endgroup::"
+        # The script has already rolled back and printed the logs; this says where the
+        # instance stands now, in a line a person can act on.
+        ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" \
+          "cd '$DEPLOY_PATH' && ./deploy-instance.sh --status" || true
+
+        echo "::error::${{ inputs.instance }} failed to deploy $TAG and is on the tag named above; this run is red on purpose"
+        exit 1

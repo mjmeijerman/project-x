@@ -1,18 +1,31 @@
 # Runbook
 
-Operationele procedures voor Vakproef. Deze pagina wordt gevuld zodra de
-productie-omgeving bestaat (PR 7); de koppen staan er nu al zodat niets vergeten
-wordt.
+Operationele procedures voor Vakproef. De omgeving staat: twee instances op vps1,
+gevoed door één image en één deploy-workflow. Wat de server moet leveren staat in
+`docs/adr/0012-two-instances-one-image.md` en in de inrichtingslijst van de space die
+vps1 provisioneert.
 
 ## Omgeving
 
-- Host: `vps1.markmeijerman.nl`
-- Container publiceert op `127.0.0.1:8095`, nginx op de host proxyt met TLS
-- MariaDB draait op de host, bereikbaar vanaf de container via `172.17.0.1`
-- Redis in de stack, Horizon voor queue-beheer
-- nginx serveert in productie nog geen statische assets (`public/build`): die
-  container heeft de broncode niet in huis. In PR 7 komt daar een volume dat app
-  en nginx delen.
+Twee instances op één host (vps1), dezelfde image, eigen database, eigen naam
+(ADR-0004, ADR-0012):
+
+| Instance | URL | map op de server | poort (loopback) | database |
+|---|---|---|---|---|
+| vakproef1 | https://vakproef1.markmeijerman.nl | `/opt/vakproef1` | `127.0.0.1:8091` | `vakproef1` |
+| vakproef2 | https://vakproef2.markmeijerman.nl | `/opt/vakproef2` | `127.0.0.1:8092` | `vakproef2` |
+
+- nginx op de host termineert TLS en proxyt naar de loopback-poort van de instance. De
+  instance publiceert niets anders; Redis in de stack publiceert niets (ADR-0010).
+- MariaDB draait op de host, bereikbaar vanaf de container op `172.17.0.1:3306` (te
+  overriden met `DB_HOST` in de instance-file).
+- Redis en Horizon zitten in de stack van de instance zelf.
+- Elke instance-map bevat `docker-compose.prod.yml`, `nginx.conf` en
+  `deploy-instance.sh` (die drie zet de deploy neer) plus `instance.env` en
+  `.deployed-tag` (die twee zijn van de server en worden nooit overschreven).
+- De poorten 8091 en 8092 zijn een voorstel van de deploy-kant; de provisioning-space
+  zet de echte waarden in `APP_PORT` en in de vhost. Zolang die twee dezelfde waarde
+  noemen, maakt het getal niet uit.
 
 ## Opruimen
 
@@ -67,15 +80,17 @@ three are configuration, never code:
 
 ### Instances
 
-Three deployments exist, one per customer, all running the same image:
+Two deployments are live on one host, one per customer, all running the same image:
 
 | Instance | `TENANT` | Hostname |
 |---|---|---|
-| demo | `demo` | `vakproef.markmeijerman.nl` |
-| Huisartsen | `huisarts` | `vakproef-huisarts.markmeijerman.nl` |
-| Slingeland | `slingeland` | `vakproef-slingeland.markmeijerman.nl` |
+| vakproef1 | `demo` | `vakproef1.markmeijerman.nl` |
+| vakproef2 | `huisarts` | `vakproef2.markmeijerman.nl` |
 
-The `.env` of an instance is the whole difference. Slingeland, in full:
+The `TENANT` values are the shipped brands the provisioning space picked; the
+procedures below hold whichever two customers those are.
+
+De `.env` van een instance is het hele verschil. Slingeland, in full:
 
 ```sh
 TENANT=slingeland
@@ -122,19 +137,116 @@ which prints a generated password when none is given.
 
 ## Deploy
 
-_TODO (PR 7): commando, volgorde, healthcheck, wat te doen bij een falende stap._
+Een merge naar `main` deployed vanzelf, als de gate groen is. De keten:
+
+1. CI bouwt de productie-image één keer en pusht hem op `main` als
+   `ghcr.io/mjmeijerman/project-x/app:<commit-sha>` (job `image` in `ci.yml`).
+2. `.github/workflows/deploy.yml` start op `workflow_run` van `ci` en controleert eerst
+   dat die tag echt in GHCR staat. Ontbreekt hij, dan is de run rood en is er niets
+   aangeraakt.
+3. Per instance (GitHub Environments `vakproef1` en `vakproef2`) kopieert de workflow
+   `deploy/docker-compose.prod.yml`, `deploy/nginx.conf` en `scripts/deploy-instance.sh`
+   naar de instance-map en draait daar `./deploy-instance.sh <sha>`.
+4. Dat script doet, in deze volgorde: lock, env lezen, tag vergelijken, image pullen,
+   migreren, `up -d`, wachten tot `/up` 200 antwoordt met de eigen Host-header. Mislukt
+   er iets na de pull, dan gaat de instance terug naar de tag van de vorige geslaagde
+   deploy en is de run rood.
+
+Met de hand, op de server (of `gh workflow run deploy -f tag=<sha>`):
+
+```sh
+cd /opt/vakproef1
+./deploy-instance.sh --status         # wat draait hier nu
+./deploy-instance.sh <sha>            # deployen
+./deploy-instance.sh --no-pull <sha>  # image staat er al
+```
+
+Twee deploys tegelijk kan niet: het script neemt een `flock` op de instance-map en
+weigert de tweede. Dezelfde tag twee keer deployen is een no-op: staat de instance er al
+op en antwoordt hij, dan start het script niets opnieuw.
 
 ## Rollback
 
-_TODO (PR 7): vorige image-tag, database-migraties die niet terug kunnen._
+De image terugzetten is één commando, en het is hetzelfde commando als deployen:
+
+```sh
+cd /opt/vakproef2
+./deploy-instance.sh <vorige-sha>   # of: gh workflow run deploy -f tag=<vorige-sha>
+cat .deployed-tag                   # wat er nu staat
+```
+
+Wat een rollback **niet** terugdraait: migraties. Die zijn al gedraaid en het oude image
+verwacht een ouder schema. Twee gevallen:
+
+- **Alleen de code is fout** (een verkeerde view, een kapotte listener): rollback, klaar.
+  Een additieve migratie hindert het oude image niet.
+- **De migratie is de fout** (een kolom weg, een type veranderd): het oude image start
+  niet meer tegen het nieuwe schema. Zet de instance in onderhoud
+  (`php artisan down` in de container) en herstel de database uit de dump van vannacht
+  (zie *Restore*) in plaats van te rommelen. Meld het als incident: een rollback van een
+  destructieve migratie is een restore, geen deploy.
+
+De vorige tag staat in de deploy-run van daarvoor, en in `/opt/<instance>/.deployed-tag`
+voordat je iets verandert.
 
 ## Backup
 
-_TODO (PR 7): dagelijkse dump, locatie, retentie._
+Per instance één dump per nacht, op de host en buiten de container:
+
+```sh
+# /etc/cron.d/vakproef-backup, als de deploy-gebruiker
+0 3 * * * /opt/vakproef1/backup.sh
+```
+
+`backup.sh` doet niets slim: `mariadb-dump --single-transaction --routines` van de
+instance-database naar `/var/backups/vakproef/<instance>-$(date +%F).sql.gz`, en houdt de
+laatste 14 staan. `--single-transaction` is wat een lopende instance heel laat blijven;
+`--routines` is wat een restore van het paneel niet stukmaakt.
+
+Meer dan een dump: de instance-map zelf (`instance.env` met `APP_KEY`, en
+`.deployed-tag`) hoort in dezelfde backup. Zonder `APP_KEY` is een restore een nieuwe
+installatie: versleutelde kolommen en lopende sessies zijn dan weg.
+
+```sh
+cd /opt/vakproef1 && tar czf /var/backups/vakproef/vakproef1-env-$(date +%F).tar.gz instance.env .deployed-tag
+```
 
 ## Restore
 
-_TODO (PR 7): de geteste restore-procedure, met tijdmeting._
+Database eerst, dan pas de stack: de applicatie migreert bij een deploy vanzelf verder.
+
+1. Stoppen: `cd /opt/vakproef1 && docker compose --project-name vakproef1 --env-file instance.env stop app horizon scheduler nginx`
+2. Terugzetten (naam uit `instance.env`, `DB_DATABASE`):
+   `gunzip -c <dump>.sql.gz | mariadb vakproef1`
+3. Starten: `./deploy-instance.sh --no-pull $(cat .deployed-tag)`
+4. Controleren: `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: vakproef1.markmeijerman.nl' http://127.0.0.1:8091/up`
+   geeft `200`, en `/admin/login` heeft styling.
+
+Een restore van een uur oude dump is data van een uur kwijt: mail uit die periode staat
+niet in de outbox en wordt niet opnieuw verstuurd. Zeg dat tegen de klant in plaats van
+het te repareren.
+
+## Logs
+
+- Applicatie en stack (vanuit de instance-map):
+  `docker compose --project-name vakproef1 --env-file instance.env logs -f app nginx`.
+- nginx op de host: `journalctl -u nginx -f`.
+- Laravel zelf: `storage/logs/laravel.log` in de container (`LOG_STACK=single`).
+- Queues: `/admin/outbox` en het Horizon-dashboard van de instance. Een relay die
+  stilstaat betekent afgeronde inschrijvingen zonder certificaat (zie *Certificaten*).
+
+## Als één instance stuk is
+
+De twee instances delen niets: eigen containers, eigen database, eigen Redis, eigen
+poort. Dus:
+
+1. De andere instance niet aanraken. Een deploy van instance 2 die faalt laat instance 1
+   op zijn eigen tag staan; de run wordt rood op de instance die faalde.
+2. `cd /opt/vakproef2 && ./deploy-instance.sh --status` zegt welke tag er staat.
+3. Terug naar de vorige tag (zie *Rollback*). Duurt een halve minuut. Blijft het stuk,
+   dan is het de database of de host, niet de image.
+4. Alleen die ene instance in onderhoud: `docker compose ... stop` in die map. De
+   host-nginx geeft dan 502 voor dat ene domein.
 
 ## Certificaten
 
@@ -181,9 +293,19 @@ maken.
 
 ## Horizon en queues
 
-_TODO (PR 7): dashboard, `horizon:terminate` na deploy, wat te doen bij een
-vastgelopen worker._
+Horizon draait als service in de stack en start mee met de deploy. Na een deploy zijn de
+containers opnieuw gemaakt, dus Horizon draait al op de nieuwe code;
+`horizon:terminate` is alleen nodig als je code bijwerkt zonder de container te
+vervangen.
+
+Vastgelopen worker: `docker compose --project-name vakproef1 --env-file instance.env restart horizon`.
+Dashboard: `/horizon` op het domein van de instance (achter de admin-login).
 
 ## Incidenten
 
-_TODO: waar je kijkt (logs, Horizon, healthcheck) en wie je waarschuwt._
+- `/up` geeft geen 200: eerst `./deploy-instance.sh --status`, dan de logs van `app` en
+  `nginx` in de stack, dan `journalctl -u nginx` op de host.
+- Eén domein 502 en het andere niet: die ene instance, niet de host.
+- Beide domeinen 502: nginx op de host, of de schijf vol (`df -h`).
+- Wie waarschuwt: de eigenaar van de instance, via de rode deploy-run of de uptime-check
+  op `/up`._
