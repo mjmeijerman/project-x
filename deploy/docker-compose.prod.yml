@@ -3,14 +3,17 @@
 # knows which customer it is serving - the instance's environment file says that.
 #
 # This file is the *whole* difference between two instances on one host, and every
-# value that differs is a variable with a default, so a checkout with no environment at
-# all still validates and still boots the smoke test:
+# value that differs is a variable, so a checkout with no environment at all still
+# validates and still boots the smoke test:
 #
 #   INSTANCE    compose project name: containers, network and volumes
 #               (vakproef1, vakproef2). Two instances on one host differ here first.
 #   IMAGE_REF   the image CI built and pushed               ghcr.io/<owner>/<repo>/app
 #   IMAGE_TAG   the commit sha it was built from            latest
-#   APP_PORT    the loopback port the host's nginx proxies to 127.0.0.1:APP_PORT   8095
+#   APP_PORT    the loopback port the host's nginx proxies to 127.0.0.1:APP_PORT
+#               required: a port has no default here. It did (8095), and the second
+#               instance on the host was deployed on the first one's port, so one
+#               instance's /up answered for the other.
 #   ENV_FILE    the instance's own environment, which is never in this repository
 #                                                           .env
 #
@@ -117,9 +120,10 @@ services:
     image: nginx:alpine
     # The instance's only published port, on the loopback interface: the host's nginx
     # terminates TLS and forwards here (ADR-0012). Two instances on one host are two
-    # APP_PORTs, and there is no route to the container from anywhere else.
+    # APP_PORTs, and there is no route to the container from anywhere else. Required,
+    # and not defaulted: a default is how two instances ended up on 8095.
     ports:
-      - "127.0.0.1:${APP_PORT:-8095}:80"
+      - "127.0.0.1:${APP_PORT:?APP_PORT must be set in the instance's env file: the loopback port this instance's nginx is published on, which has no default}:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       # PW-13: the same volume the app mounts, read-only. Without it nginx has an empty

@@ -22,6 +22,11 @@ set -eu
 IMAGE="${1:-vakproef/app:prod}"
 COMPOSE_FILE="${COMPOSE_FILE:-deploy/docker-compose.prod.yml}"
 
+# The shipped file requires APP_PORT, because a port with a default is how two instances
+# ended up on one port. This test publishes no port at all (the override below resets
+# it), so a throwaway value is all it needs to satisfy the interpolation.
+export APP_PORT="${APP_PORT:-8095}"
+
 if [ ! -f "${COMPOSE_FILE}" ]; then
     echo "static: ${COMPOSE_FILE} does not exist" >&2
     exit 1
@@ -48,6 +53,11 @@ services:
       APP_KEY: "base64:$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
       APP_ENV: production
       APP_DEBUG: "false"
+      # The shipped file takes the instance's name from its own environment file, which a
+      # smoke test has none of, so it names one here: a deployment without a name stops
+      # at boot on purpose (config/instance.php), and the pages below are read, not
+      # served, so the name only has to exist.
+      TENANT: "vakproef1"
       WAIT_FOR_SERVICES: "false"
       RUN_MIGRATIONS: "false"
       SESSION_DRIVER: array

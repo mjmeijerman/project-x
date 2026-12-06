@@ -168,9 +168,12 @@ RUN --mount=type=cache,target=/root/.composer,sharing=locked \
 COPY --chown=app:app . .
 COPY --from=assets --chown=app:app /build/public/build ./public/build
 
-# Now that artisan exists, the post-autoload scripts can run.
+# Now that artisan exists, the post-autoload scripts can run. `package:discover` boots the
+# configuration, and config/instance.php needs an instance name; this build-time name is not
+# a customer - the image is every instance's, and identity arrives from the environment at
+# boot (the filament step below says the same thing for the same reason).
 RUN --mount=type=cache,target=/root/.composer,sharing=locked \
-    composer dump-autoload --no-dev --optimize --no-interaction
+    TENANT=build composer dump-autoload --no-dev --optimize --no-interaction
 
 COPY docker/php-prod.ini /usr/local/etc/php/conf.d/zz-prod.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
@@ -188,7 +191,11 @@ RUN chmod +x /usr/local/bin/entrypoint \
 # baked in, like public/build.
 USER app
 
-RUN php artisan filament:upgrade
+# The panel's assets are published at build time, and that boots the configuration, which
+# needs an instance name (config/instance.php). The name here is a build-time one on
+# purpose: the image is every instance's, so identity arrives from the environment at
+# boot and never from a layer.
+RUN TENANT=build php artisan filament:upgrade
 
 ENTRYPOINT ["entrypoint"]
 CMD ["php-fpm"]

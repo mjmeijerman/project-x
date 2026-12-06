@@ -140,7 +140,7 @@ YAML
 
     cat > "$dir/.env" <<ENV
 INSTANCE=${name}
-TENANT=demo
+TENANT=${name}
 IMAGE_REF=${IMAGE%:*}
 IMAGE_TAG=${TAG}
 APP_PORT=${PORTS[$index]}
@@ -219,10 +219,13 @@ step "both instances answer /up 200 under their own name and 400 under the other
 # -- a deploy that cannot boot, and what it leaves behind ---------------------
 
 # A tag that cannot boot must fail loudly, must not take the running instance down, and
-# must leave the recorded tag alone so the next deploy still knows what is live.
+# must leave the recorded tag alone so the next deploy still knows what is live. The way
+# it cannot boot is the configured name: a space in it is not an instance name, so the
+# application refuses at boot with a sentence that says which value is wrong - a
+# customer's name that is merely unknown is no longer a failure, which is the point.
 step "deploying a tag that cannot boot to vakproef1 (must fail and change nothing)"
 docker tag "$IMAGE" "${IMAGE%:*}:broken"
-sed -i 's/^TENANT=.*/TENANT=not-a-tenant/' "$WORK/${NAMES[0]}/.env"
+sed -i 's/^TENANT=.*/TENANT=not a tenant/' "$WORK/${NAMES[0]}/.env"
 if ( cd "$WORK/${NAMES[0]}" \
         && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
            ./deploy-instance.sh --no-pull --wait 60 broken ) 2>&1 | tail -6; then
@@ -234,7 +237,7 @@ printf 'dryrun: failed deploy left the recorded tag on %s, as it should\n' "$rec
 
 # Put the instance's own env back and let the deploy repair whatever the failed attempt
 # left running: this is the "instance 2 broke, instance 1 never noticed" case, in one box.
-sed -i 's/^TENANT=.*/TENANT=demo/' "$WORK/${NAMES[0]}/.env"
+sed -i "s/^TENANT=.*/TENANT=${NAMES[0]}/" "$WORK/${NAMES[0]}/.env"
 ( cd "$WORK/${NAMES[0]}" \
     && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
        ./deploy-instance.sh --no-pull --wait 180 "$TAG" ) >/dev/null \
@@ -243,4 +246,81 @@ final="$(status_for "${HOSTS[0]}" "${PORTS[0]}")"
 [ "$final" = "200" ] || fail "${NAMES[0]} is not back on /up 200 after the failed deploy (${final})"
 printf 'dryrun: %s answers /up 200 again after the failed deploy\n' "${NAMES[0]}"
 
+# -- an instance that was not given a port, refused ---------------------------
+#
+# A port used to be invented (`APP_PORT` defaulted to 8095), which is how the second
+# instance on the server was deployed on the first one's port: the deploy printed
+# `url https://vakproef2... -> 127.0.0.1:8095` for both, and one instance's /up answered
+# for the other. The port is required now, and an absent one stops the run.
+step "deploying vakproef2 without APP_PORT (must be refused, naming the value)"
+cp "$WORK/${NAMES[1]}/.env" "$WORK/${NAMES[1]}/.env.keep"
+sed -i '/^APP_PORT=/d' "$WORK/${NAMES[1]}/.env"
+
+if ( cd "$WORK/${NAMES[1]}" \
+        && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
+           ./deploy-instance.sh --no-pull --wait 30 "$TAG" ) 2>&1 | tail -3 | tee "$WORK/no-port.log"; then
+    fail "a deploy with no APP_PORT was accepted instead of refused"
+fi
+grep -q 'must set APP_PORT' "$WORK/no-port.log" || fail "the refusal does not name APP_PORT"
+printf 'dryrun: refused: %s\n' "$(grep 'must set APP_PORT' "$WORK/no-port.log" | tail -1)"
+
+# The file the next step edits, back to what the provisioning wrote: the missing line has
+# to be put back before the line can be given a wrong value.
+cp "$WORK/${NAMES[1]}/.env.keep" "$WORK/${NAMES[1]}/.env"
+
+# -- two instances on one loopback port, refused ------------------------------
+#
+# The same mistake with the port written down and wrong. Docker would refuse the binding
+# eventually, in the middle of `compose up`, as a message about a socket; the deploy says
+# which instance holds the port before it pulls anything.
+step "deploying vakproef2 on vakproef1's port ${PORTS[0]} (must be refused, naming the holder)"
+sed -i "s/^APP_PORT=.*/APP_PORT=${PORTS[0]}/" "$WORK/${NAMES[1]}/.env"
+
+if ( cd "$WORK/${NAMES[1]}" \
+        && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
+           ./deploy-instance.sh --no-pull --wait 30 "$TAG" ) 2>&1 | tail -3 | tee "$WORK/overlap.log"; then
+    fail "a second instance on the first instance's port was accepted"
+fi
+grep -q 'is already published by' "$WORK/overlap.log" || fail "the refusal does not name the instance that holds the port"
+grep -q "${NAMES[0]}" "$WORK/overlap.log" || fail "the refusal does not name ${NAMES[0]} as the holder"
+printf 'dryrun: refused: %s\n' "$(grep 'is already published by' "$WORK/overlap.log" | tail -1)"
+
+# Neither refusal may have touched the instance that was already running: a deploy that
+# fails on a wrong line is a deploy that leaves the healthy instance alone.
+for index in 0 1; do
+    still="$(status_for "${HOSTS[$index]}" "${PORTS[$index]}")"
+    [ "$still" = "200" ] || fail "${NAMES[$index]} stopped answering after the refused deploys (${still})"
+done
+printf 'dryrun: both refusals left %s and %s answering /up 200\n' "${NAMES[0]}" "${NAMES[1]}"
+
+cp "$WORK/${NAMES[1]}/.env.keep" "$WORK/${NAMES[1]}/.env"
+rm -f "$WORK/${NAMES[1]}/.env.keep"
+
 step "two instances, one image, a no-op re-deploy, a failed deploy that changed nothing"
+
+# -- the identity is data, not a list ----------------------------------------
+#
+# The first real deploy stopped at the app's own boot: TENANT="vakproef1" is not a known
+# instance. A name this repository has never seen has to boot too, or the third customer
+# is a pull request. Renaming one instance to a name nobody wrote anywhere proves it.
+step "renaming vakproef2 to a customer name this repository has never seen"
+# A tag of its own, because the deploy is idempotent: an edited .env is not part of "what
+# changed" (compose does not look inside the file), so a re-deploy of the same tag would
+# answer "nothing to do" and prove nothing about the new name.
+docker tag "$IMAGE" "${IMAGE%:*}:identity"
+sed -i 's/^TENANT=.*/TENANT=zorg-groep-noord/' "$WORK/${NAMES[1]}/.env"
+( cd "$WORK/${NAMES[1]}" \
+    && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
+       ./deploy-instance.sh --no-pull --wait 180 identity ) >/dev/null \
+    || fail "an instance named zorg-groep-noord did not deploy; the identity is still a list"
+renamed="$( cd "$WORK/${NAMES[1]}" \
+    && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
+       docker compose --project-name "${NAMES[1]}" --env-file .env exec -T app php -r '
+            require "vendor/autoload.php";
+            $app = require "bootstrap/app.php";
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            echo config("instance.name");
+        ' 2>/dev/null | tr -d '\r ' )"
+[ "$renamed" = "zorg-groep-noord" ] || fail "the deployed instance calls itself ${renamed:-nothing}, not zorg-groep-noord"
+printf 'dryrun: %s boots as TENANT=zorg-groep-noord, a name that is not in the repository\n' "${NAMES[1]}"
+
