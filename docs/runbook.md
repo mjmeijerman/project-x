@@ -70,8 +70,13 @@ three are configuration, never code:
 - **Own domain.** One vhost per instance, one `APP_URL`; the admin panel lives on
   `/<panel path>` (`/admin`) of that same domain. Nothing in the code knows the
   hostname.
-- **Own `.env`.** `TENANT` picks the instance (`demo`, `huisarts`, `slingeland`; an
-  unknown value stops the boot and names the valid ones), `THEME_*` sets the house
+- **Own `.env`.** `TENANT` is the instance's name and nothing else: any slug (lowercase
+  letters, digits and single dashes) is an instance, so a third customer is an
+  environment file, not a pull request. A missing or malformed name stops the boot with
+  a sentence that names the value; there is no list of acceptable customers anywhere in
+  the code. What the name does not say comes from the same file: `INSTANCE_BRAND`,
+  `INSTANCE_LOCALE` and `INSTANCE_TRANSLATION_OVERRIDES` (a JSON object of shipped key
+  to text). `THEME_*` sets the house
   style (colours as `#rrggbb`, logo png/svg/webp on the public disk under `brand/`,
   font stack one of `instrument-sans|system|serif`, radius 0-32, density
   `compact|normal|roomy`, mode `light|dark|system`, logo height `THEME_LOGO_HEIGHT`
@@ -93,11 +98,14 @@ Two deployments are live on one host, one per customer, all running the same ima
 
 | Instance | `TENANT` | Hostname |
 |---|---|---|
-| vakproef1 | `demo` | `vakproef1.markmeijerman.nl` |
-| vakproef2 | `huisarts` | `vakproef2.markmeijerman.nl` |
+| vakproef1 | `vakproef1` | `vakproef1.markmeijerman.nl` |
+| vakproef2 | `vakproef2` | `vakproef2.markmeijerman.nl` |
 
-The `TENANT` values are the shipped brands the provisioning space picked; the
-procedures below hold whichever two customers those are.
+The `TENANT` value is the instance's own name, and it is data: the third customer is
+an environment file with a third name in it. Nothing in the code enumerates customers,
+and `docs/security`'s harness and the local stack boot as `vakproef1` because a
+fixture should use a name that exists. A name that is empty or not slug-shaped stops
+the boot.
 
 **De instance-env heet `.env`, staat in `/opt/<instance>/.env` en is van de server.**
 Eigenaar is de deploy-gebruiker (`vakproef`), groep `docker`, mode 0640 — het bestand
@@ -109,19 +117,22 @@ niet altijd — het script vroeg om `instance.env` terwijl de hosts `.env` hadde
 eerste echte deploy stopte op `instance.env does not exist` (run 47655674356). Een host
 met de oude naam wordt niet geraden: het script zegt dat je hem omnoemt.
 
-De `.env` van een instance is het hele verschil. Slingeland, in full:
+De `.env` van een instance is het hele verschil. Instance 1, in full:
 
 ```sh
-TENANT=slingeland
-APP_URL=https://vakproef-slingeland.markmeijerman.nl
-MAIL_FROM_ADDRESS=noreply@vakproef.markmeijerman.nl
+TENANT=vakproef1
+APP_URL=https://vakproef1.markmeijerman.nl
+APP_PORT=8095
+MAIL_FROM_ADDRESS=noreply@vakproef1.markmeijerman.nl
 ```
 
-Huisartsen is the same file with two lines changed:
+Instance 2 is the same file with those four lines changed:
 
 ```sh
-TENANT=huisarts
-APP_URL=https://vakproef-huisarts.markmeijerman.nl
+TENANT=vakproef2
+APP_URL=https://vakproef2.markmeijerman.nl
+APP_PORT=8096
+MAIL_FROM_ADDRESS=noreply@vakproef2.markmeijerman.nl
 ```
 
 A new customer is a new instance: its own database, its own `.env`, its own admin
@@ -139,7 +150,7 @@ create the database it is told to connect to — the server only creates
 `MARIADB_DATABASE`. Run this once on the database server before the first migration:
 
 ```sh
-mariadb -e "CREATE DATABASE IF NOT EXISTS \`vakproef_slingeland\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mariadb -e "CREATE DATABASE IF NOT EXISTS \`vakproef2\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 ```
 
 (The development stack does this from `docker/mariadb-init.sql`, which creates the

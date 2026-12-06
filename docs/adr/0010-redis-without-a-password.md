@@ -40,7 +40,7 @@ password in the vault, in one pull request:
 3. Sessions move out of Redis into the database, in which case the Redis that remains holds
    only cache and queue, and the finding drops to Info rather than being fixed.
 
-Measured by: `docker compose -f deploy/docker-compose.prod.yml config` shows no `ports`
+Measured by: `APP_PORT=8095 docker compose -f deploy/docker-compose.prod.yml config` shows no `ports`
 for `redis`, and `docker inspect` on the running container lists one network. A reviewer
 runs both; there is no test, because the property is a compose file and the gate already
 parses it.

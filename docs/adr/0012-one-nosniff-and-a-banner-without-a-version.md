@@ -41,7 +41,7 @@ itself (`/brand/*`, the favicon, the built assets) and the application sends it 
 response it builds, and neither knows about the other's paths. Removing either leaves a
 class of responses without the header.
 
-Measured by: `curl -skD - -o /dev/null https://<instance>/brand/demo/logo-96.png` prints
+Measured by: `curl -skD - -o /dev/null https://<instance>/brand/vakproef1/logo-96.png` prints
 one `X-Content-Type-Options: nosniff` and one `Server` line with no version in it, and
 `tests/Functional/Security/SecurityHeadersTest.php` holds the application's side in the
 suite.
