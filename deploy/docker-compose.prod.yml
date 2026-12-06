@@ -44,12 +44,12 @@ x-prod: &prod
     # address would. Empty on a laptop, where trust nothing is the right answer.
     TRUSTED_PROXIES: "*"
     DB_CONNECTION: mysql
-    # The bridge gateway, which is where the host's MariaDB listens (vps1: 172.17.0.1).
-    # It is the default because it is what the host is provisioned with, and it is a
-    # variable because that address is the host's business, not this file's:
-    # host.docker.internal (mapped below) and a database container's own name both work
-    # with no other change.
-    DB_HOST: ${DB_HOST:-172.17.0.1}
+    # The host's own MariaDB, by the name compose maps below (extra_hosts), so the value
+    # here is not an address: the bridge gateway differs between a default bridge and a
+    # user-defined one, and vps1's database listens on host.docker.internal:3306. It is
+    # still a variable, because a database in a container of its own is its service name
+    # instead and nothing else in this file has to change.
+    DB_HOST: ${DB_HOST:-host.docker.internal}
     DB_PORT: ${DB_PORT:-3306}
     DB_DATABASE: ${DB_DATABASE:-vakproef}
     DB_USERNAME: ${DB_USERNAME:-vakproef_app}

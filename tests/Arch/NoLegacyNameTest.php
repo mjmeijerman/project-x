@@ -31,7 +31,29 @@ use Symfony\Component\Finder\Finder;
  * inside vakproef/app:prod. This test only ever sees the checkout.
  */
 
-$legacyNeedle = 'creden'.'tia';
+/*
+ * The previous name, matched as a whole word and not as a prefix.
+ *
+ * Eight of its nine letters begin "credential" and "credentials", which are ordinary
+ * English words in an ordinary comment about a key, a token or an ssh login. A guard
+ * that greps for the substring matches those, and the third time it did, the honest fix
+ * was here: a letter on either side makes it a different word, so "credential" and
+ * "credentials" are not the name - while the name itself is still caught everywhere it
+ * hides, because an underscore, a dot, a backslash, a slash and a line end are not
+ * letters.
+ *
+ * Assembled from two halves, like the spelling needles below, so this file cannot trip
+ * its own guard.
+ */
+$legacyName = 'creden'.'tia';
+$legacyPattern = '/(?<![A-Za-z])'.$legacyName.'(?![A-Za-z])/i';
+
+/**
+ * Whether one line carries the previous name, by the rule above.
+ */
+$carriesLegacyName = static function (string $line) use ($legacyPattern): bool {
+    return preg_match($legacyPattern, $line) === 1;
+};
 
 /** @var array<int, string> $wrongSpellings */
 $wrongSpellings = ['Vak'.'Proef', strtoupper('vak'.'proef'), 'Vakproef'.'_'];
@@ -78,20 +100,43 @@ $files = static function (): array {
     return $paths;
 };
 
-it('carries no other name than Vakproef', function () use ($files, $legacyNeedle): void {
+it('carries no other name than Vakproef', function () use ($files, $carriesLegacyName): void {
     $offenders = [];
 
     foreach ($files() as $path) {
         $contents = (string) file_get_contents(base_path($path));
 
         foreach (preg_split('/\R/', $contents) ?: [] as $index => $line) {
-            if (str_contains(strtolower($line), $legacyNeedle)) {
+            if ($carriesLegacyName($line)) {
                 $offenders[] = $path.':'.($index + 1).': '.trim($line);
             }
         }
     }
 
     expect($offenders)->toBe([], "The product's previous name is back:\n".implode("\n", $offenders));
+});
+
+/*
+ * The guard's own test, in both directions: a rule that only ever says no is a rule that
+ * gets rewritten around. "credential" is the case that failed three times, and the name
+ * in a namespace, a schema prefix, a hostname and in capitals is what must still fail.
+ */
+it('tells the previous name from the English word that starts with it', function () use ($carriesLegacyName, $legacyName): void {
+    // The name itself, never spelled out here: this file is scanned by the guard it
+    // defines, and a word that is the needle cannot be the example either.
+    $name = $legacyName;
+
+    // Not the name: the letters continue, and this is a sentence about a key.
+    expect($carriesLegacyName('a credential cannot deploy the other instance'))->toBeFalse()
+        ->and($carriesLegacyName('both credentials live in their own environment'))->toBeFalse()
+        ->and($carriesLegacyName('CREDENTIALS are rotated per customer'))->toBeFalse()
+        ->and($carriesLegacyName('the credentialled service account'))->toBeFalse()
+        // The name: every shape a half-finished rename leaves behind.
+        ->and($carriesLegacyName('namespace '.ucfirst($name).'\Domain;'))->toBeTrue()
+        ->and($carriesLegacyName($name.'_domain.identity'))->toBeTrue()
+        ->and($carriesLegacyName('https://'.$name.'.example.test/up'))->toBeTrue()
+        ->and($carriesLegacyName(strtoupper($name)))->toBeTrue()
+        ->and($carriesLegacyName('the '.$name.' database'))->toBeTrue();
 });
 
 it('never spells Vakproef in a form nobody chose', function () use ($files, $wrongSpellings): void {

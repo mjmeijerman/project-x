@@ -12,20 +12,29 @@ Twee instances op één host (vps1), dezelfde image, eigen database, eigen naam
 
 | Instance | URL | map op de server | poort (loopback) | database |
 |---|---|---|---|---|
-| vakproef1 | https://vakproef1.markmeijerman.nl | `/opt/vakproef1` | `127.0.0.1:8091` | `vakproef1` |
-| vakproef2 | https://vakproef2.markmeijerman.nl | `/opt/vakproef2` | `127.0.0.1:8092` | `vakproef2` |
+| vakproef1 | https://vakproef1.markmeijerman.nl | `/opt/vakproef1` | `127.0.0.1:8095` | `vakproef1` |
+| vakproef2 | https://vakproef2.markmeijerman.nl | `/opt/vakproef2` | `127.0.0.1:8096` | `vakproef2` |
+
+De deploy-gebruiker is `vakproef` (geen root, wel in de `docker`-groep) en de
+SSH-sleutel, de host-key en de rest van de per-instance waarden staan in de GitHub
+Environments `vakproef1` en `vakproef2`: `APP_URL`, `DEPLOY_HOST`, `DEPLOY_USER`,
+`DEPLOY_PATH`, `DEPLOY_PORT`, `INSTANCE_PORT`, `DB_DATABASE`, `DB_USERNAME`,
+`DB_HOST`, `REDIS_HOST`, `INSTANCE_NAME`, en de secrets `DEPLOY_SSH_KEY` en
+`DEPLOY_KNOWN_HOSTS`. Er is geen `GHCR_TOKEN` in een environment: de workflow logt de
+server in met het token van de run zelf (`packages: read`), dat na ongeveer een uur
+verloopt - de login gebeurt daarom bij elke deploy opnieuw.
 
 - nginx op de host termineert TLS en proxyt naar de loopback-poort van de instance. De
   instance publiceert niets anders; Redis in de stack publiceert niets (ADR-0010).
-- MariaDB draait op de host, bereikbaar vanaf de container op `172.17.0.1:3306` (te
-  overriden met `DB_HOST` in de instance-file).
+- MariaDB draait op de host, bereikbaar vanaf de container als
+  `host.docker.internal:3306` (te overriden met `DB_HOST` in de instance-file; de
+  compose-file mapt die naam op de host-gateway).
 - Redis en Horizon zitten in de stack van de instance zelf.
 - Elke instance-map bevat `docker-compose.prod.yml`, `nginx.conf` en
   `deploy-instance.sh` (die drie zet de deploy neer) plus `instance.env` en
   `.deployed-tag` (die twee zijn van de server en worden nooit overschreven).
-- De poorten 8091 en 8092 zijn een voorstel van de deploy-kant; de provisioning-space
-  zet de echte waarden in `APP_PORT` en in de vhost. Zolang die twee dezelfde waarde
-  noemen, maakt het getal niet uit.
+- De loopback-poorten 8095 en 8096 zijn wat de host-kant heeft ingericht; `APP_PORT` in
+  de instance-file en de vhost van de host-nginx moeten dezelfde waarde noemen.
 
 ## Opruimen
 
@@ -147,10 +156,28 @@ Een merge naar `main` deployed vanzelf, als de gate groen is. De keten:
 3. Per instance (GitHub Environments `vakproef1` en `vakproef2`) kopieert de workflow
    `deploy/docker-compose.prod.yml`, `deploy/nginx.conf` en `scripts/deploy-instance.sh`
    naar de instance-map en draait daar `./deploy-instance.sh <sha>`.
-4. Dat script doet, in deze volgorde: lock, env lezen, tag vergelijken, image pullen,
-   migreren, `up -d`, wachten tot `/up` 200 antwoordt met de eigen Host-header. Mislukt
-   er iets na de pull, dan gaat de instance terug naar de tag van de vorige geslaagde
-   deploy en is de run rood.
+4. Dat script doet, in deze volgorde: lock, env lezen, `APP_KEY` en `DB_PASSWORD`
+   controleren, tag vergelijken, image pullen, migreren, `up -d`, wachten tot `/up` 200
+   antwoordt met de eigen Host-header. Mislukt er iets na de pull, dan gaat de instance
+   terug naar de tag van de vorige geslaagde deploy en is de run rood.
+
+Twee dingen weigert het script, met de reden erbij, in plaats van ze 90 seconden later
+als een container die niet opkomt te melden:
+
+- **`APP_KEY` leeg.** De eerste boot van een image zonder key draait `key:generate` en
+  schrijft een nieuwe: elke sessie, elke versleutelde kolom en elke gesigneerde link is
+  dan weg. Zet hem er vóór de eerste deploy in.
+- **`DB_PASSWORD` leeg.** Dat komt in de app aan als "access denied" en leest als een
+  kapotte image.
+
+**Een gewijzigde `instance.env` vraagt om een herstart van de stack.** Laravel cachet
+zijn configuratie bij de boot en compose kijkt niet in de env-file: `up -d` laat een
+container die al draait staan. Na het bewerken van de file dus:
+
+```sh
+cd /opt/vakproef1
+docker compose --project-name vakproef1 --env-file instance.env up -d --force-recreate
+```
 
 Met de hand, op de server (of `gh workflow run deploy -f tag=<sha>`):
 
@@ -219,8 +246,9 @@ Database eerst, dan pas de stack: de applicatie migreert bij een deploy vanzelf 
 2. Terugzetten (naam uit `instance.env`, `DB_DATABASE`):
    `gunzip -c <dump>.sql.gz | mariadb vakproef1`
 3. Starten: `./deploy-instance.sh --no-pull $(cat .deployed-tag)`
-4. Controleren: `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: vakproef1.markmeijerman.nl' http://127.0.0.1:8091/up`
-   geeft `200`, en `/admin/login` heeft styling.
+4. Controleren: `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: vakproef1.markmeijerman.nl' http://127.0.0.1:8095/up`
+   geeft `200`, en `/admin/login` heeft styling. (Poort 8095 voor instance 1, 8096
+   voor instance 2.)
 
 Een restore van een uur oude dump is data van een uur kwijt: mail uit die periode staat
 niet in de outbox en wordt niet opnieuw verstuurd. Zeg dat tegen de klant in plaats van

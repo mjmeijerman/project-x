@@ -38,10 +38,16 @@ inputs:
       that hands the key to whoever is on the network.
     required: true
   ghcr-user:
-    description: The GHCR read login's user (environment variable GHCR_USER).
+    description: >
+      The GHCR login's user on the server - the account the token belongs to (the
+      workflow passes github.actor).
     required: true
   ghcr-token:
-    description: The GHCR read token (environment secret GHCR_TOKEN).
+    description: >
+      The GHCR read token, passed in by the workflow: this run's own GITHUB_TOKEN, scoped
+      to pulling this repository's package by permissions: packages: read. There is no
+      long-lived PAT in the environments. It expires about an hour after it is minted,
+      so the login happens per deploy, right before the pull it is needed for.
     required: true
 
 runs:
@@ -128,7 +134,9 @@ runs:
                   -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/deploy_known_hosts")
 
         # The token goes over stdin, never as an argument: an argument is in the process
-        # list and in the ssh log line.
+        # list and in the ssh log line. It is the run's own token, so the login is
+        # repeated on every deploy; the credentials file on the server holds a value that
+        # is dead by the next morning, which is the point of not storing a PAT there.
         printf '%s' "${GHCR_TOKEN}" | ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" \
           "docker login ghcr.io --username '$GHCR_USER' --password-stdin"
 

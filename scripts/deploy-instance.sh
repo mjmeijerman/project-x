@@ -18,7 +18,13 @@
 #   4. pull the image         fail here and nothing has changed
 #   5. migrate                an explicit step, before the new containers exist, so a
 #                             failed migration leaves the previous tag serving
-#   6. up                     recreate what changed, leave the rest alone
+#   6. up                     recreate what changed, leave the rest alone - and an edited
+#                             instance.env is *not* part of "what changed": compose does
+#                             not look inside the file, and Laravel caches its config at
+#                             boot. Change the file by hand and run
+#                             `docker compose --project-name <instance> --env-file
+#                             instance.env up -d --force-recreate`, or the stack keeps
+#                             serving the old values.
 #   7. wait for /up           with the instance's own Host header: a stack that answers
 #                             under another name is a stack with the wrong APP_URL
 #   8. roll back on failure   to the tag that was deployed before, and exit non-zero, so
@@ -80,7 +86,7 @@ env_get() {
 INSTANCE="$(env_get INSTANCE)"
 [ -n "$INSTANCE" ] || die "$ENV_FILE must set INSTANCE (the compose project name)"
 
-APP_PORT="$(env_get APP_PORT)"; APP_PORT="${APP_PORT:-8091}"
+APP_PORT="$(env_get APP_PORT)"; APP_PORT="${APP_PORT:-8095}"
 APP_URL="$(env_get APP_URL)"
 IMAGE_REF="$(env_get IMAGE_REF)"; IMAGE_REF="${IMAGE_REF:-ghcr.io/mjmeijerman/project-x/app}"
 
@@ -142,6 +148,19 @@ if [ "$STATUS" = yes ]; then
 fi
 
 [ -n "$TAG" ] || die "usage: $0 [--dir <path>] [--wait <s>] [--no-pull] [--status] <tag>"
+
+# The two values a stack cannot boot without, said here rather than 90 seconds later in a
+# container's log: an empty APP_KEY is replaced by key:generate on the first boot, and
+# every session, every encrypted column and every signed link dies with it; an empty
+# DB_PASSWORD surfaces as "access denied" from inside the app, which a deploy reports as
+# "did not come up". Both belong in the instance's file, and neither is a default.
+if [ -z "$(env_get APP_KEY)" ]; then
+    die "$DIR/$ENV_FILE must set APP_KEY (docker run --rm <image> php artisan key:generate --show); an empty one is rotated by the first boot and takes every session and encrypted value with it"
+fi
+
+if [ -z "$(env_get DB_PASSWORD)" ]; then
+    die "$DIR/$ENV_FILE must set DB_PASSWORD (the password of the instance's database login, from provisioning)"
+fi
 
 # Two deploys at once is two migrations at once. flock is on the instance directory, so
 # a deploy that arrives during another waits its turn instead of interleaving.

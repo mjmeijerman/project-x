@@ -22,6 +22,26 @@ function deployFile(string $path): string
     return (string) file_get_contents(dirname(__DIR__, 3).'/'.$path);
 }
 
+/**
+ * Where a step is in the deploy script, or a failed test naming the step.
+ *
+ * `strpos` answers false for a needle that is not there, and `false < 12` is true: an
+ * ordering assertion over two bare `strpos` calls therefore passes when the step it
+ * meant to find has been deleted, and it hands static analysis an int|false. A step that
+ * is gone is a failed test here, so the comparison can only ever be about two steps that
+ * both exist.
+ */
+function scriptPosition(string $script, string $needle): int
+{
+    $position = strpos($script, $needle);
+
+    if ($position === false) {
+        throw new RuntimeException('scripts/deploy-instance.sh no longer contains `'.$needle.'`: the step this test is about is gone');
+    }
+
+    return $position;
+}
+
 it('parameterises the one production compose file per instance', function (): void {
     $compose = deployFile('deploy/docker-compose.prod.yml');
 
@@ -108,16 +128,60 @@ it('deploys after CI is green, to both environments, and lets one failure stay l
         'vars.DEPLOY_USER',
         'vars.DEPLOY_PORT',
         'vars.DEPLOY_PATH',
+        'vars.APP_URL',
         'secrets.DEPLOY_SSH_KEY',
         'secrets.DEPLOY_KNOWN_HOSTS',
-        'vars.GHCR_USER',
-        'secrets.GHCR_TOKEN',
     ] as $reference) {
         expect($workflow)->toContain($reference);
     }
 
+    // The GHCR login on the server uses this run's own token, scoped by
+    // `packages: read`: the environments were provisioned without a long-lived PAT, so a
+    // workflow that read one would deploy an empty string on the first real run.
+    expect($workflow)->toContain('packages: read')
+        ->toContain('ghcr-token: ${{ secrets.GITHUB_TOKEN }}')
+        ->not->toContain('GHCR_TOKEN')
+        ->not->toContain('GHCR_USER');
+
     // No address of a host in a workflow either: the host is DEPLOY_HOST, per environment.
     expect($workflow)->not->toMatch('/\b\d{1,3}(\.\d{1,3}){3}\b/');
+});
+
+it('reads no variable or secret the environments were not given', function (): void {
+    // The contract: these and only these exist on vakproef1 and vakproef2. A workflow that
+    // reads a name nobody created passes every YAML check and fails on the first real
+    // deploy, as an empty string, in the middle of a deploy - so the names are enumerated
+    // here and the files are scanned for the ones they read. GITHUB_TOKEN is the run's
+    // own, minted by GitHub, never created by a person.
+    $provisioned = [
+        'vars.APP_URL',
+        'vars.DEPLOY_HOST',
+        'vars.DEPLOY_USER',
+        'vars.DEPLOY_PATH',
+        'vars.DEPLOY_PORT',
+        'vars.INSTANCE_PORT',
+        'vars.DB_DATABASE',
+        'vars.DB_USERNAME',
+        'vars.DB_HOST',
+        'vars.REDIS_HOST',
+        'vars.INSTANCE_NAME',
+        'secrets.DEPLOY_SSH_KEY',
+        'secrets.DEPLOY_KNOWN_HOSTS',
+        'secrets.GITHUB_TOKEN',
+    ];
+
+    $read = [];
+
+    foreach (['.github/workflows/deploy.yml', '.github/actions/deploy-instance/action.yml'] as $path) {
+        preg_match_all('/\b(vars|secrets)\.([A-Z][A-Z0-9_]*)/', deployFile($path), $matches);
+
+        foreach ($matches[2] as $index => $name) {
+            $read[] = $matches[1][$index].'.'.$name;
+        }
+    }
+
+    expect(array_values(array_unique($read)))->not->toBeEmpty()
+        ->each->toBeIn($provisioned);
 });
 
 it('publishes the image CI built under the commit sha, and builds no second one', function (): void {
@@ -139,10 +203,19 @@ it('publishes the image CI built under the commit sha, and builds no second one'
 it('deploys with the same script a person runs, in the order the ADR names', function (): void {
     $script = deployFile('scripts/deploy-instance.sh');
 
+    // Redis is the one thing that goes before the migration, and it has to: the app's
+    // entrypoint waits for it before it runs a single artisan command, so `migrate`
+    // cannot run until it is healthy. This is the step an assertion on `compose up -d`
+    // used to match by accident - the redis start comes first, so the old comparison
+    // measured the wrong pair of lines.
+    expect(scriptPosition($script, 'compose up -d --wait redis'))
+        ->toBeLessThan(scriptPosition($script, 'artisan migrate --force'));
+
     // A deploy that starts the new containers before migrating has no previous tag to
-    // fall back to when the migration is the thing that broke.
-    expect(strpos($script, 'artisan migrate --force'))
-        ->toBeLessThan(strpos($script, 'compose up -d'));
+    // fall back to when the migration is the thing that broke: `up -d --remove-orphans`
+    // is the start of the new stack, and it comes after the migration.
+    expect(scriptPosition($script, 'artisan migrate --force'))
+        ->toBeLessThan(scriptPosition($script, 'compose up -d --remove-orphans'));
 
     // The previous tag is what a rollback needs, and the only record of what is live.
     expect($script)->toContain('.deployed-tag')

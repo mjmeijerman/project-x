@@ -45,8 +45,11 @@ CI is the only producer. Its `image` job pushes `ghcr.io/mjmeijerman/project-x/a
 sha>` on a push to `main`. A second workflow, `.github/workflows/deploy.yml`, triggers on
 `workflow_run` of `ci` for `main`, checks that the sha's manifest exists in GHCR, and then
 deploys to two GitHub Environments (`vakproef1`, `vakproef2`) as a matrix with
-`fail-fast: false`. Each environment carries its own host, deploy user, ssh key, GHCR read
-token and instance URL; nothing about a customer is in the repository.
+`fail-fast: false`. Each environment carries its own host, deploy user, ssh key and
+instance URL; nothing about a customer is in the repository. The container registry login
+on the server uses the run's own `GITHUB_TOKEN`, scoped by `packages: read`, and not a
+long-lived personal access token: one secret fewer to create, rotate and leak, and the
+login is repeated on every deploy, right before the pull that needs it.
 
 One compose file, `deploy/docker-compose.prod.yml`, parameterised by an environment file
 that lives only on the server: `INSTANCE` (the compose project, so containers, network and
@@ -72,7 +75,7 @@ Harder: N deployments means N migrations that can fail (accepted in ADR-0004); a
 destructive migration still needs a restore, not a rollback; the host has to be
 provisioned - host nginx with TLS per name, MariaDB reachable on the bridge, one database
 and login per instance, one environment file per instance, a non-root deploy user with
-docker and an ssh key, a GHCR read token. None of that is in this repository, on purpose.
+docker and an ssh key. None of that is in this repository, on purpose.
 
 Notice it is wrong when: a deploy run goes green while an instance answers a different
 `APP_URL` than its own name (the health check sends the Host header for exactly this);

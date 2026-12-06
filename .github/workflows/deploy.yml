@@ -18,7 +18,7 @@
 # failed because the image was missing would be a red run with no instance to blame.
 #
 # Two environments, one job definition: vakproef1 and vakproef2 are GitHub Environments,
-# each carrying its own host, deploy user, key and GHCR read token. fail-fast is off on
+# each carrying its own host, deploy user and key. fail-fast is off on
 # purpose: a failing second instance must not cancel the first, and must not be hidden -
 # either failure makes the run red, and the summary names which instance is on what.
 name: deploy
@@ -138,8 +138,12 @@ jobs:
           path: ${{ vars.DEPLOY_PATH }}
           ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
           known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          ghcr-user: ${{ vars.GHCR_USER }}
-          ghcr-token: ${{ secrets.GHCR_TOKEN }}
+          # The server's GHCR login: this run's own token, scoped to pulling this
+          # repository's package by `packages: read`. The environments carry no
+          # long-lived PAT - one more secret to rotate and to leak - and a name that is
+          # not there fails as an empty string halfway through a deploy.
+          ghcr-user: ${{ github.actor }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Where ${{ matrix.instance }} stands
         if: always()
