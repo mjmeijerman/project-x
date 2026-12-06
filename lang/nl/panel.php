@@ -173,8 +173,8 @@ return [
 
     // The specimen sheet on the appearance page: the words next to the swatches.
     'specimen.title' => 'Voorbeeld (:mode)',
-    'specimen.frame_width' => 'Venster van :width pixels',
-    'specimen.frame_title' => 'Het voorbeeld op :width pixels',
+    'specimen.frame_caption' => 'De breedte van dit venster, tot 1280 pixels',
+    'specimen.frame_title' => 'Het voorbeeld van de site, op de breedte van dit venster',
     'specimen.lede' => 'Alles hieronder gebruikt de echte stijl van de site, met de waarden die nu in het formulier staan. Niets wordt bewaard voordat je op Opslaan drukt.',
     'specimen.shows' => 'Toont: :tokens',
     'specimen.swatches' => 'Alle kleuren, met hun naam',
@@ -288,6 +288,12 @@ return [
     'action.open_enrollment' => 'Inschrijving bekijken',
     'action.resend_invitation' => 'Uitnodiging opnieuw versturen',
     'trainees.help' => 'Wie toegang heeft, of de uitnodiging al is aangenomen, en de knoppen die bij een account horen. Voortgang en resultaat staan bij Inschrijvingen.',
+    /* De knop die een beheerder in de schoenen van een deelnemer zet. Eén woord voor de knop,
+       de tooltip en de knop in het venster: wie hier klikt ziet de site zoals die deelnemer
+       hem ziet, en de laatste zin zegt waar hij weer uitkomt. */
+    'trainees.impersonate' => 'Inloggen als',
+    'trainees.impersonate_heading' => 'Inloggen als deze deelnemer',
+    'trainees.impersonate_explain' => 'Je bekijkt de site zoals deze deelnemer hem ziet. Je eigen beheerderssessie blijft staan; met Terug naar beheer geef je hem weer terug.',
 
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Groep',

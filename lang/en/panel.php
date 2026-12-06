@@ -168,8 +168,8 @@ return [
 
     // The specimen sheet on the appearance page: the words next to the swatches.
     'specimen.title' => 'Specimen (:mode)',
-    'specimen.frame_width' => 'Frame at :width pixels',
-    'specimen.frame_title' => 'The specimen at :width pixels',
+    'specimen.frame_caption' => 'The width of this pane, up to 1280 pixels',
+    'specimen.frame_title' => 'The preview of the site, at the width of this pane',
     'specimen.lede' => 'Everything below uses the real style of the site, with the values that are in the form right now. Nothing is saved until you press Save.',
     'specimen.shows' => 'Shows: :tokens',
     'specimen.swatches' => 'Every colour, with its name',
@@ -276,6 +276,12 @@ return [
     'action.open_enrollment' => 'View enrollment',
     'action.resend_invitation' => 'Resend invitation',
     'trainees.help' => 'Who has access, whether the invitation was accepted, and the actions that belong to an account. Progress and results are on Enrollments.',
+    /* The button that puts an admin in a trainee's shoes: one word for the button, the
+       tooltip and the window's submit. Who clicks here sees the site as that trainee sees
+       it, and the last sentence says where they come back. */
+    'trainees.impersonate' => 'Log in as',
+    'trainees.impersonate_heading' => 'Log in as this trainee',
+    'trainees.impersonate_explain' => 'You see the site as this trainee sees it. Your own admin session stays; Back to admin hands it back.',
 
     // The translations page: one filter per group of keys, and the group names.
     'translations.group' => 'Group',

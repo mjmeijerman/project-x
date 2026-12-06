@@ -50,19 +50,8 @@
         padding: .9rem 1.5rem;
     }
 
-    .vp .logo { display: block; max-height: var(--vakproef-logo-height); width: auto; margin: 0 0 1rem; }
-    .vp .bar .logo { margin: 0; }
-
-    .vp .brand {
-        margin: 0;
-        padding-left: .55rem;
-        border-left: 3px solid var(--vakproef-accent);
-        font-size: .8rem;
-        font-weight: 600;
-        letter-spacing: .15em;
-        text-transform: uppercase;
-        color: var(--vakproef-primary);
-    }
+    /* The brand mark and the brand name: one rule set, shared with the panel's top bar. */
+    @include('components.shell.brand-styles')
 
     .vp nav { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; font-size: .9rem; }
     .vp nav a[aria-current='page'] { font-weight: 600; text-decoration: none; }
@@ -699,7 +688,6 @@
        and the actions have to fold instead of scrolling sideways. */
     @media (max-width: 40rem) {
         .vp .bar { padding: .75rem 1rem; gap: .6rem; }
-        .vp .bar .brand { font-size: .7rem; letter-spacing: .1em; }
         .vp main { padding: 1.5rem 1rem 3rem; }
         .vp h1, .vp .page-head :is(h1, h2) { font-size: 1.65rem; }
         .vp .lede { font-size: 1rem; }
