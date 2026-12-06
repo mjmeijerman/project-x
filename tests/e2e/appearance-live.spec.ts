@@ -301,10 +301,10 @@ test('a new logo is a new URL, so the browser cannot keep the old one', async ({
  * their own window. An admin approved a colour on a page no learner ever opens.
  *
  * What is asserted here cannot be asserted in the markup: that the frame is the shell's own
- * document (the panel's furniture is not inside it), that its media query answers the width
- * the frame was given rather than the window's, and that a colour typed in the form arrives
- * in the frame without a save and without a reload - both widths at once, and never in the
- * panel around them.
+ * document (the panel's furniture is not inside it), that it is the width of the column it
+ * is drawn in so nothing in the panel scrolls sideways, that its media query answers the
+ * width the frame was given rather than the window's, and that a colour typed in the form
+ * arrives in the frame without a save and without a reload - never in the panel around it.
  */
 
 /** The frame's own paint: the token the draft sets, and the pixel it produces. */
@@ -328,26 +328,61 @@ const specimenPaint = async (
 test('the specimen lives in a frame of its own, and a typed colour paints it without a save', async ({ page }) => {
   await page.goto('/admin/appearance')
 
-  // The tab that is on screen: both modes are rendered, each with its own pair of frames.
+  // The tab that is on screen: both modes are rendered, each with its own frame.
   const specimen = page.locator('[data-specimen-frames]:visible')
-  const phone = specimen.frameLocator('iframe[data-specimen-width="375"]')
-  const desktop = specimen.frameLocator('iframe[data-specimen-width="1280"]')
+  const frame = specimen.frameLocator('iframe[data-specimen-width]')
+
+  // One frame, not a pair. Two fixed frames bought their honesty at the price of a page
+  // that scrolled sideways: a 1280 px document beside a ~900 px column.
+  await expect(specimen.locator('iframe[data-specimen-width]')).toHaveCount(1)
 
   // A frame, not a page: the shell's own stylesheet is what makes the swatches visible, and
   // the panel's furniture is not in the document at all.
-  await expect(phone.locator('#appearance-preview .specimen-swatches')).toBeVisible()
-  await expect(phone.locator('.fi-sidebar')).toHaveCount(0)
-  await expect(desktop.locator('#appearance-preview .specimen-swatches')).toBeVisible()
+  await expect(frame.locator('#appearance-preview .specimen-swatches')).toBeVisible()
+  await expect(frame.locator('.fi-sidebar')).toHaveCount(0)
 
   // And the sheet is not in the admin's own document: what the panel holds is the draft as
   // data, so the shell's rules cannot reach the page that is previewing it.
   await expect(page.locator('#appearance-preview')).toHaveCount(0)
 
-  // Two widths, two real layouts: the frame answers its own viewport, not the admin's.
-  expect((await specimenPaint(phone)).narrow).toBe(true)
-  expect((await specimenPaint(desktop)).narrow).toBe(false)
+  // The frame is its column: never wider than the box that holds it, and nothing in the
+  // panel scrolls sideways to show it. Measured, because "fits" is a number here.
+  const box = await page.evaluate(() => {
+    const hosts = Array.from(document.querySelectorAll('[data-specimen-frames]'))
+    // The tab that is on screen: the other mode's frame is rendered and display:none.
+    const host = hosts.find((element) => element.getBoundingClientRect().width > 0) ?? hosts[0]
 
-  const before = await specimenPaint(phone)
+    if (host === undefined) {
+      return null
+    }
+
+    const pane = host.closest('.fi-main')
+    const frameElement = host.querySelector('iframe[data-specimen-width]')
+
+    if (frameElement === null || pane === null) {
+      return null
+    }
+
+    return {
+      frameWidth: Math.round(frameElement.getBoundingClientRect().width),
+      paneWidth: Math.round(pane.getBoundingClientRect().width),
+      paneClient: pane.clientWidth,
+      paneScroll: pane.scrollWidth,
+      hostClient: host.clientWidth,
+      hostScroll: host.scrollWidth,
+    }
+  }).catch(() => null)
+
+  expect(box).not.toBeNull()
+  expect(box!.frameWidth).toBeLessThanOrEqual(box!.paneWidth)
+  expect(box!.hostScroll).toBeLessThanOrEqual(box!.hostClient)
+  expect(box!.paneScroll).toBeLessThanOrEqual(box!.paneClient)
+
+  // The shell's own narrow breakpoint, answered by the frame's viewport and not the admin's:
+  // 40rem folds the header and the cards, and the frame is the width it was really given.
+  expect((await specimenPaint(frame)).narrow).toBe(box!.frameWidth < 640)
+
+  const before = await specimenPaint(frame)
   const panelBefore = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vakproef-bg').trim())
 
   // A colour far from the shipped one, typed the way an admin types it: the field is live
@@ -357,13 +392,12 @@ test('the specimen lives in a frame of its own, and a typed colour paints it wit
   await background.fill('#c81e1e')
   await background.blur()
 
-  await expect.poll(async () => (await specimenPaint(phone)).token).toBe('#c81e1e')
-  await expect.poll(async () => (await specimenPaint(phone)).pixel).not.toBe(before.pixel)
-  await expect.poll(async () => (await specimenPaint(desktop)).token).toBe('#c81e1e')
+  await expect.poll(async () => (await specimenPaint(frame)).token).toBe('#c81e1e')
+  await expect.poll(async () => (await specimenPaint(frame)).pixel).not.toBe(before.pixel)
 
   // The sheet itself moved with it, not only the custom property: a swatch that still shows
   // the old value while the colour next to it is new is a different lie.
-  await expect.poll(async () => (await specimenPaint(phone)).value).toBe('#c81e1e')
+  await expect.poll(async () => (await specimenPaint(frame)).value).toBe('#c81e1e')
 
   // Scoped, still: the draft repaints the preview and nothing around it, and the page the
   // admin is on was never reloaded to see it.
