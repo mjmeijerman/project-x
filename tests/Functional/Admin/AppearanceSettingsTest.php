@@ -92,7 +92,7 @@ it('crops an upload to the bar ratio, stores every rendition, and serves the dis
         ->call('save')
         ->assertHasNoFormErrors();
 
-    $files = Storage::disk('public')->allFiles('brand/demo');
+    $files = Storage::disk('public')->allFiles('brand/vakproef1');
 
     // Five bar renditions at 4:1 and three square ones for the tab and the home screen:
     // a 4:1 logo squeezed into a square was the other defect this change fixes.
@@ -137,7 +137,7 @@ it('stores square icon renditions that keep the logo unstretched', function (): 
     $padding = (0x12 << 16) | (0x34 << 8) | 0x56;
 
     $icons = array_values(array_filter(
-        Storage::disk('public')->allFiles('brand/demo'),
+        Storage::disk('public')->allFiles('brand/vakproef1'),
         static fn (string $file): bool => str_starts_with((string) basename($file), 'icon-'),
     ));
 
@@ -215,7 +215,7 @@ it('deletes the logo and brings the shipped one back', function (): void {
         ->test(AppearanceSettings::class)
         ->call('removeLogo');
 
-    expect(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+    expect(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 
     $this->get('/')->assertOk()->assertDontSee('logo-128.png', false);
 });
@@ -227,7 +227,7 @@ it('refuses an SVG logo', function (): void {
         ->call('save')
         ->assertHasErrors();
 
-    expect(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+    expect(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('keeps the panel and the shell on the same palettes', function (): void {

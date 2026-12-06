@@ -42,6 +42,10 @@ x-test-app: &test-app
   environment:
     APP_ENV: testing
     APP_DEBUG: "true"
+    # The stack boots as an instance like any other, and the boot refuses a nameless
+    # one. phpunit.xml forces the same value for the suite itself, so a spec asserts the
+    # paths of one instance instead of whichever one the shell had.
+    TENANT: ${TENANT:-vakproef1}
     # The link in an invitation points at the web server of this stack, which is also
     # the address the browser journey types: clicking the link in Mailpit and typing it
     # lead to the same place.

@@ -44,9 +44,9 @@ function writeRendition(string $path): void
 }
 
 it('serves a rendition from the application, briefly cacheable and never as html', function (): void {
-    writeRendition('brand/demo/logo-128.png');
+    writeRendition('brand/vakproef1/logo-128.png');
 
-    $response = $this->get('/brand/demo/logo-128.png');
+    $response = $this->get('/brand/vakproef1/logo-128.png');
 
     $response->assertOk()
         ->assertHeader('Content-Type', 'image/png')
@@ -59,17 +59,17 @@ it('serves a rendition from the application, briefly cacheable and never as html
 
     expect($cache)->toContain('max-age=300')
         ->and($cache)->not->toContain('immutable')
-        ->and($response->getContent())->toBe(Storage::disk('public')->get('brand/demo/logo-128.png'));
+        ->and($response->getContent())->toBe(Storage::disk('public')->get('brand/vakproef1/logo-128.png'));
 });
 
 it('answers 404 for a file that is not a rendition, and for one that does not exist', function (): void {
-    writeRendition('brand/demo/logo-128.png');
-    Storage::disk('public')->put('brand/demo/notes.txt', 'x');
+    writeRendition('brand/vakproef1/logo-128.png');
+    Storage::disk('public')->put('brand/vakproef1/notes.txt', 'x');
 
     // The route names the shapes it serves: an arbitrary file under brand/ is not one.
-    $this->get('/brand/demo/notes.txt')->assertNotFound();
-    $this->get('/brand/demo/logo-512.png')->assertNotFound();
-    $this->get('/brand/demo/logo-64.png')->assertNotFound();
+    $this->get('/brand/vakproef1/notes.txt')->assertNotFound();
+    $this->get('/brand/vakproef1/logo-512.png')->assertNotFound();
+    $this->get('/brand/vakproef1/logo-64.png')->assertNotFound();
 });
 
 it('puts the square icon in the tab at three sizes, and the shipped icon when there is no logo', function (): void {
@@ -86,10 +86,10 @@ it('puts the square icon in the tab at three sizes, and the shipped icon when th
     // The tab and the home screen get the *square* renditions: a 4:1 wordmark squeezed
     // into a 4:1 slot next to the address bar is the defect this pins. The wide
     // rendition still serves the header, where the logo keeps its own shape.
-    expect($html)->toContain('/brand/demo/icon-32.png')
-        ->and($html)->toContain('/brand/demo/icon-96.png')
-        ->and($html)->toContain('/brand/demo/icon-180.png')
-        ->and($html)->toContain('/brand/demo/logo-128.png')
+    expect($html)->toContain('/brand/vakproef1/icon-32.png')
+        ->and($html)->toContain('/brand/vakproef1/icon-96.png')
+        ->and($html)->toContain('/brand/vakproef1/icon-180.png')
+        ->and($html)->toContain('/brand/vakproef1/logo-128.png')
         ->and($html)->toContain('rel="apple-touch-icon"')
         ->and($html)->not->toContain('favicon.ico');
 });

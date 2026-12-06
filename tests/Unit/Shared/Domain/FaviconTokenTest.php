@@ -45,20 +45,20 @@ it('accepts the extensions a favicon may have, SVG included', function (string $
     expect($tokens->icon)->toBe($path)
         ->and($tokens->toArray()['icon'])->toBe($path);
 })->with([
-    'brand/demo/favicon.png',
-    'brand/demo/favicon.webp',
-    'brand/demo/favicon.jpg',
-    'brand/demo/favicon.jpeg',
-    'brand/demo/favicon.svg',
+    'brand/vakproef1/favicon.png',
+    'brand/vakproef1/favicon.webp',
+    'brand/vakproef1/favicon.jpg',
+    'brand/vakproef1/favicon.jpeg',
+    'brand/vakproef1/favicon.svg',
 ]);
 
 it('refuses a favicon that is not an image a browser draws', function (string $path): void {
     ThemeTokens::fromArray(faviconValues(['icon' => $path]));
 })->with([
-    'brand/demo/favicon.ico',
-    'brand/demo/favicon.gif',
-    'brand/demo/favicon.html',
-    'brand/demo/favicon.svg.php',
+    'brand/vakproef1/favicon.ico',
+    'brand/vakproef1/favicon.gif',
+    'brand/vakproef1/favicon.html',
+    'brand/vakproef1/favicon.svg.php',
 ])->throws(InvalidTheme::class);
 
 it('leaves the icon out of an appearance that never had one', function (): void {
@@ -70,8 +70,8 @@ it('leaves the icon out of an appearance that never had one', function (): void 
 
 it('treats a different favicon as a different appearance', function (): void {
     $without = ThemeTokens::fromArray(faviconValues());
-    $with = ThemeTokens::fromArray(faviconValues(['icon' => 'brand/demo/favicon.png']));
+    $with = ThemeTokens::fromArray(faviconValues(['icon' => 'brand/vakproef1/favicon.png']));
 
     expect($without->equals($with))->toBeFalse()
-        ->and($with->equals(ThemeTokens::fromArray(faviconValues(['icon' => 'brand/demo/favicon.png']))))->toBeTrue();
+        ->and($with->equals(ThemeTokens::fromArray(faviconValues(['icon' => 'brand/vakproef1/favicon.png']))))->toBeTrue();
 });

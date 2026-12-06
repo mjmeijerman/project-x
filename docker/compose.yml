@@ -23,6 +23,11 @@ x-app: &app
   # container user (see the volumes below).
   environment:
     APP_ENV: local
+    # Which instance this stack is. A name, not an entry in a list (config/instance.php):
+    # any slug boots, and the local stack uses the first live instance's name so a
+    # developer sees the brand and the paths a customer sees. TENANT in a checkout's
+    # .env wins; the boot refuses an empty one, so a stack never starts nameless.
+    TENANT: ${TENANT:-vakproef1}
     # The url the application puts in a mail must be the one a browser on this machine
     # can open: the development stack's own published port, not the compose service name.
     APP_URL: http://localhost:${APP_PORT:-8080}

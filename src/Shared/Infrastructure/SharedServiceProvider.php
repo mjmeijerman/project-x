@@ -145,11 +145,13 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->singleton(PublicLogo::class);
         $this->app->singleton(LogoRenditions::class);
 
-        // config/instance.php already resolved and validated the instance at boot, so
-        // this object is the same answer the pages were configured with.
-        $this->app->singleton(Instance::class, fn (): Instance => Instance::fromName(
+        // config/instance.php already resolved and validated the name at boot, so this
+        // object is the same answer the pages were configured with: one instance, read
+        // from the environment, with no list of acceptable names anywhere.
+        $this->app->singleton(Instance::class, fn (): Instance => Instance::fromSlug(
             (string) config('instance.name'),
-            [(string) config('instance.name') => ['brand' => (string) config('instance.brand'), 'locale' => (string) config('instance.locale')]],
+            (string) config('instance.brand'),
+            (string) config('instance.locale'),
         ));
 
         $this->app->bind(AppearanceRepository::class, EloquentAppearanceRepository::class);

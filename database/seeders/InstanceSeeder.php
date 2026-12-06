@@ -10,12 +10,13 @@ use Vakproef\Shared\Domain\Translation\TranslationKey;
 use Vakproef\Shared\Infrastructure\Translation\TranslationOverrideWriter;
 
 /**
- * Seeds the demo data for the instance this deployment serves.
+ * Seeds the translation overrides for the instance this deployment serves.
  *
- * The overrides come from config/instance.php, so a customer's wording is data: the
- * huisarts instance is seeded with its own labels, slingeland with its own, and the
- * demo with none. Nothing here creates a key; the writer refuses one that the lang
- * files do not ship.
+ * The overrides come from the deployment's environment (INSTANCE_TRANSLATION_OVERRIDES,
+ * read by config/instance.php), so a customer's wording is data: a new customer seeds its
+ * own labels without a line of code changing, and an instance that asks for none seeds
+ * nothing. Nothing here creates a key; the writer refuses one that the lang files do not
+ * ship (ADR-0005).
  */
 final class InstanceSeeder extends Seeder
 {

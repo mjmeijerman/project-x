@@ -84,9 +84,9 @@ function sendInvitation(string $locale = 'nl', string $email = 'anna@example.com
 }
 
 it('renders the invitation in both languages, with the logo, the primary colour and a text part', function (string $locale): void {
-    Storage::disk('public')->put('brand/demo/logo-128.png', 'png');
+    Storage::disk('public')->put('brand/vakproef1/logo-128.png', 'png');
 
-    saveAppearance(['logo' => 'brand/demo/logo-128.png']);
+    saveAppearance(['logo' => 'brand/vakproef1/logo-128.png']);
 
     $mail = sendInvitation($locale);
 

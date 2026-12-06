@@ -119,6 +119,7 @@ docker run -d --name "${APP}" \
     -e APP_ENV=production \
     -e APP_DEBUG=false \
     -e APP_KEY="${APP_KEY}" \
+    -e TENANT=vakproef1 \
     -e WAIT_FOR_SERVICES=false \
     -e RUN_MIGRATIONS=false \
     -e SESSION_DRIVER=array \
@@ -170,6 +171,7 @@ docker run -d --name "${APP2}" \
     -e APP_ENV=production \
     -e APP_DEBUG=false \
     -e APP_KEY="${APP_KEY}" \
+    -e TENANT=vakproef1 \
     -e WAIT_FOR_SERVICES=false \
     -e RUN_MIGRATIONS=false \
     -e SESSION_DRIVER=array \

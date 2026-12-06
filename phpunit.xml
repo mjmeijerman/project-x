@@ -35,6 +35,13 @@
         -->
         <ini name="memory_limit" value="1G"/>
         <env name="APP_ENV" value="testing" force="true"/>
+        <!--
+            The instance the suite boots as. A name, not an entry in a list: any slug is
+            an instance, so this line pins one to make the brand paths a spec asserts
+            (`brand/<instance>/logo-128.png`) a constant. Forced, so a developer's own
+            .env cannot change what a spec expects.
+        -->
+        <env name="TENANT" value="vakproef1" force="true"/>
         <env name="APP_KEY" value="base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

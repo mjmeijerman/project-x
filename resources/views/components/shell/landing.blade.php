@@ -24,7 +24,8 @@
         {{-- No logo and no second brand line: the header above already carries the
              instance's mark and name, and a visitor who sees it twice reads two pages. --}}
         {{-- The instance's own line, in the place a customer's override reaches
-             (config/instance.php: the huisarts instance replaces it). --}}
+             (INSTANCE_TRANSLATION_OVERRIDES in the deployment's environment, seeded by
+             InstanceSeeder; the panel edits the same key afterwards). --}}
         <p class="tagline">{{ __('app.tagline') }}</p>
         <h1>{{ __('catalog.landing.promise') }}</h1>
         <p class="lede">{{ __('catalog.landing.lede') }}</p>

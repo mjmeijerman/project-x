@@ -61,9 +61,9 @@ def main() -> None:
                                             allow_redirects=False).status_code if certificate else "no certificate in A")
     # The bytes, not the status: both instances seed the same demo logo under the same
     # name, so a 200 on B says only that B has a file - a digest says whose it is.
-    brand_a = hashlib.sha256(requests.get(f"{A}/brand/demo/logo-96.png", timeout=20).content).hexdigest()[:16]
-    brand_b = hashlib.sha256(requests.get(f"{B}/brand/demo/logo-96.png", timeout=20).content).hexdigest()[:16]
-    print("brand file:", requests.get(f"{A}/brand/demo/logo-96.png", timeout=20).status_code,
+    brand_a = hashlib.sha256(requests.get(f"{A}/brand/vakproef1/logo-96.png", timeout=20).content).hexdigest()[:16]
+    brand_b = hashlib.sha256(requests.get(f"{B}/brand/vakproef1/logo-96.png", timeout=20).content).hexdigest()[:16]
+    print("brand file:", requests.get(f"{A}/brand/vakproef1/logo-96.png", timeout=20).status_code,
           f"digest {brand_a} on A, {brand_b} on B, same file = {brand_a == brand_b}")
 
     print("== the same artefacts, offered to B")
@@ -80,7 +80,7 @@ def main() -> None:
                                                      allow_redirects=False).status_code if invite else "no link")
     print("A's certificate number on B:", requests.get(f"{B}/certificates/{certificate}", timeout=20,
                                                         allow_redirects=False).status_code if certificate else "-")
-    print("A's brand file on B:", requests.get(f"{B}/brand/demo/logo-96.png", timeout=20).status_code,
+    print("A's brand file on B:", requests.get(f"{B}/brand/vakproef1/logo-96.png", timeout=20).status_code,
           "- B serves its own seeded file, which is the point: the URL is not an artefact, the bytes are")
     print("A's reset token on B:", requests.get(f"{B}/wachtwoord-herstellen/{reset}", timeout=20,
                                                  allow_redirects=False).status_code if reset else "no reset token")

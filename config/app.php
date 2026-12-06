@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 /**
  * The instance this deployment serves (config/instance.php): its brand name and its
- * default locale, so that `TENANT=huisarts` is all an operator sets. Either can
+ * default locale, so that `TENANT=vakproef2` is all an operator sets. Either can
  * still be overridden explicitly with APP_NAME / APP_LOCALE.
  *
- * @var array{name: string, brand: string, locale: string, tenants: list<string>, theme: array{primary: string, accent: string}, seeded_overrides: array<string, string>} $instance
+ * @var array{name: string, brand: string, locale: string, seeded_overrides: array<string, string>} $instance
  */
 $instance = require __DIR__.'/instance.php';
 

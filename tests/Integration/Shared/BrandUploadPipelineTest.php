@@ -106,17 +106,17 @@ it('turns a 5 MB, 4032 x 3024 phone photo into a 180 px favicon under 200 kB wit
 
     $stored = app(FaviconRenditions::class)->store(
         stageBrandUpload('photo.jpg', $photo),
-        'demo',
+        'vakproef1',
         '#123456',
     );
 
-    expect($stored)->toBe('brand/demo/favicon-180.png');
+    expect($stored)->toBe('brand/vakproef1/favicon-180.png');
 
     // Every rendition is the square the page links, and the largest one is 180 x 180 -
     // from a 4:3 source, so a pipeline that merely passed the file through would fail
     // here rather than in the browser.
     foreach ([32 => 32, 96 => 96, 180 => 180] as $size => $expected) {
-        [$width, $height] = brandImageSize('brand/demo/favicon-'.$size.'.png');
+        [$width, $height] = brandImageSize('brand/vakproef1/favicon-'.$size.'.png');
 
         expect($width)->toBe($expected)->and($height)->toBe($expected);
     }
@@ -150,16 +150,16 @@ it('downscales the same photo through the logo pipeline to at most 1200 px wide,
 
     $stored = app(LogoRenditions::class)->store(
         stageBrandUpload('photo-logo.jpg', $photo),
-        'demo',
+        'vakproef1',
         '#123456',
     );
 
-    expect($stored)->toBe('brand/demo/logo-128.jpg');
+    expect($stored)->toBe('brand/vakproef1/logo-128.jpg');
 
     $widest = 0;
     $largest = 0;
 
-    foreach (Storage::disk('public')->allFiles('brand/demo') as $path) {
+    foreach (Storage::disk('public')->allFiles('brand/vakproef1') as $path) {
         [$width] = brandImageSize($path);
 
         $widest = max($widest, $width);
@@ -180,7 +180,7 @@ it('refuses a ZIP that is named .png with the format sentence, and stores nothin
     $refused = null;
 
     try {
-        app(FaviconRenditions::class)->store(stageBrandUpload('not-an-image.png', $zip), 'demo');
+        app(FaviconRenditions::class)->store(stageBrandUpload('not-an-image.png', $zip), 'vakproef1');
     } catch (InvalidFavicon $error) {
         $refused = $error;
     }
@@ -189,19 +189,19 @@ it('refuses a ZIP that is named .png with the format sentence, and stores nothin
         // A sentence about the format, not about the size: telling someone their 2 kB
         // file is too large would send them shrinking a file that is already tiny.
         ->and($refused?->sentence())->toBe(__('panel.brand.favicon_type'))
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('passes an SVG through untouched, byte for byte', function (): void {
     $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#0a7c4a"/></svg>';
 
-    $stored = app(FaviconRenditions::class)->store(stageBrandUpload('mark.svg', $svg), 'demo');
+    $stored = app(FaviconRenditions::class)->store(stageBrandUpload('mark.svg', $svg), 'vakproef1');
 
-    expect($stored)->toBe('brand/demo/favicon.svg')
+    expect($stored)->toBe('brand/vakproef1/favicon.svg')
         ->and(Storage::disk('public')->get($stored))->toBe($svg)
         // Rasterising it would need a renderer this image does not carry, and would bake
         // one size into a document the browser draws at every size.
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe(['brand/demo/favicon.svg']);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe(['brand/vakproef1/favicon.svg']);
 });
 
 it('refuses an SVG above its own 1 MB ceiling, and a raster above the 12 MB one', function (): void {
@@ -210,7 +210,7 @@ it('refuses an SVG above its own 1 MB ceiling, and a raster above the 12 MB one'
     $svgRefused = null;
 
     try {
-        app(FaviconRenditions::class)->store(stageBrandUpload('huge.svg', $hugeSvg), 'demo');
+        app(FaviconRenditions::class)->store(stageBrandUpload('huge.svg', $hugeSvg), 'vakproef1');
     } catch (InvalidFavicon $error) {
         $svgRefused = $error;
     }
@@ -223,7 +223,7 @@ it('refuses an SVG above its own 1 MB ceiling, and a raster above the 12 MB one'
     try {
         app(LogoRenditions::class)->store(
             stageBrandUpload('huge.jpg', str_repeat('x', Raster::MAX_UPLOAD_BYTES + 1)),
-            'demo',
+            'vakproef1',
         );
     } catch (InvalidLogo $error) {
         $logoRefused = $error;
@@ -233,7 +233,7 @@ it('refuses an SVG above its own 1 MB ceiling, and a raster above the 12 MB one'
     // the person who has to pick another file.
     expect($logoRefused?->sentence())->toBe(__('panel.brand.logo_too_large'))
         ->and($logoRefused?->sentence())->toContain('12 MB')
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('keeps one place where a raster is scaled and encoded', function (): void {
@@ -275,9 +275,9 @@ it('stores a png logo the serving route will still hand out', function (): void 
     imagepng($smaller);
     $png = (string) ob_get_clean();
 
-    app(LogoRenditions::class)->store(stageBrandUpload('photo.png', $png), 'demo', '#123456');
+    app(LogoRenditions::class)->store(stageBrandUpload('photo.png', $png), 'vakproef1', '#123456');
 
-    $files = Storage::disk('public')->allFiles('brand/demo');
+    $files = Storage::disk('public')->allFiles('brand/vakproef1');
 
     expect($files)->not->toBe([]);
 

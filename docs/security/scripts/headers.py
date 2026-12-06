@@ -47,8 +47,8 @@ def plain() -> None:
 
     print("== the brand files this instance serves (uploads.py puts them there)")
     for name in ("favicon.svg", "logo-96.png", "favicon-32.png"):
-        response = requests.get(f"{A}/brand/demo/{name}", timeout=20)
-        print(f"{response.status_code} /brand/demo/{name} {response.headers.get('Content-Type')}",
+        response = requests.get(f"{A}/brand/vakproef1/{name}", timeout=20)
+        print(f"{response.status_code} /brand/vakproef1/{name} {response.headers.get('Content-Type')}",
               "csp:", response.headers.get("Content-Security-Policy"),
               "nosniff:", response.headers.get("X-Content-Type-Options"))
 

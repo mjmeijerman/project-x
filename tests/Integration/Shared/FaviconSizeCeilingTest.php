@@ -79,7 +79,7 @@ it('refuses a raster above the ceiling straight into the pipeline, in both langu
         $refused = null;
 
         try {
-            app(FaviconRenditions::class)->store($upload, 'demo');
+            app(FaviconRenditions::class)->store($upload, 'vakproef1');
         } catch (InvalidFavicon $error) {
             $refused = $error;
         }
@@ -96,7 +96,7 @@ it('refuses a raster above the ceiling straight into the pipeline, in both langu
     expect($sentences['nl'])->not->toBe($sentences['en'])
         ->and($sentences['nl'])->toContain('12 MB')
         ->and($sentences['en'])->toContain('12 MB')
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('refuses an SVG above its own ceiling, and keeps the two sentences apart', function (): void {
@@ -105,7 +105,7 @@ it('refuses an SVG above its own ceiling, and keeps the two sentences apart', fu
     try {
         app(FaviconRenditions::class)->store(
             stageCeilingUpload('huge.svg', str_pad('<svg xmlns="http://www.w3.org/2000/svg"></svg>', Raster::MAX_SVG_BYTES + 1, ' ')),
-            'demo',
+            'vakproef1',
         );
     } catch (InvalidFavicon $error) {
         $refused = $error;
@@ -115,7 +115,7 @@ it('refuses an SVG above its own ceiling, and keeps the two sentences apart', fu
         // "Shrink the photo" and "the SVG is not a photo" are two different answers; one
         // sentence for both would send a person to the wrong fix.
         ->and($refused?->sentence())->not->toBe(__('panel.brand.favicon_too_large'))
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([]);
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([]);
 });
 
 it('accepts a photograph of the size the report measured, because it is under the ceiling', function (): void {
@@ -126,13 +126,13 @@ it('accepts a photograph of the size the report measured, because it is under th
 
     expect(strlen($png))->toBeGreaterThan(512 * 1024);
 
-    $stored = app(FaviconRenditions::class)->store(stageCeilingUpload('phone.png', $png), 'demo');
+    $stored = app(FaviconRenditions::class)->store(stageCeilingUpload('phone.png', $png), 'vakproef1');
 
-    expect($stored)->toBe('brand/demo/favicon-180.png')
-        ->and(Storage::disk('public')->allFiles('brand/demo'))->toBe([
-            'brand/demo/favicon-180.png',
-            'brand/demo/favicon-32.png',
-            'brand/demo/favicon-96.png',
+    expect($stored)->toBe('brand/vakproef1/favicon-180.png')
+        ->and(Storage::disk('public')->allFiles('brand/vakproef1'))->toBe([
+            'brand/vakproef1/favicon-180.png',
+            'brand/vakproef1/favicon-32.png',
+            'brand/vakproef1/favicon-96.png',
         ])
         ->and(Storage::disk('public')->size($stored))->toBeLessThan(512 * 1024);
 });

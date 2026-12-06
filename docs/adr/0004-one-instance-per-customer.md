@@ -32,6 +32,15 @@ customer: its own database, subdomain, admin account and backups. No tenancy pac
 no tenant column, no `if (TENANT === ...)` outside configuration. Per-customer
 differences come from configuration, theme data and translation files only.
 
+The instance's name is part of that difference and part of that data: `TENANT` is any
+slug the deployment chooses, and nothing in the code enumerates customers. It used to be
+a closed list of three names, and the first real deploy of a fourth stopped at the
+application's own boot saying the name it had been given was not one of the three - a
+list that has to be edited before a customer can exist is the tenancy layer this
+rejects, wearing a smaller coat. A name that is missing or not slug-shaped still stops
+the boot, because that is a deployment nobody configured rather than a customer nobody
+knew.
+
 ## Consequences
 
 Easier: a customer's data is separated by the database, so a forgotten `where`

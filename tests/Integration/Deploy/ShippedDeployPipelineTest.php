@@ -52,7 +52,10 @@ it('parameterises the one production compose file per instance', function (): vo
         // The image CI built, and the tag of the commit it built it from. No `latest`.
         ->toContain('${IMAGE_REF:-ghcr.io/mjmeijerman/project-x/app}:${IMAGE_TAG:-latest}')
         // The one published port, on the loopback: the host's nginx points a vhost here.
-        ->toContain('127.0.0.1:${APP_PORT:-8095}:80')
+        // Required, never defaulted: an invented 8095 per instance is how the second
+        // instance on the host was deployed on the first one's port.
+        ->toContain('127.0.0.1:${APP_PORT:?')
+        ->not->toContain('${APP_PORT:-')
         // Migrations are a step of the deploy, never a side effect of a container
         // starting: that is what lets a rollback be an image change.
         ->toContain('RUN_MIGRATIONS: "false"')
@@ -254,6 +257,28 @@ it('publishes the image CI built under the commit sha, and builds no second one'
 
     expect($deploy)->not->toContain('build-push-action')
         ->not->toContain('docker/build-push-action');
+});
+
+it('refuses a port it was not given, and one another instance already publishes', function (): void {
+    $script = deployFile('scripts/deploy-instance.sh');
+
+    // A port is per instance, so it is read and required: this read `:-8095`, and the
+    // second instance on the host was deployed on the first instance's port - the run
+    // printed 'url https://vakproef2... -> 127.0.0.1:8095' for both, and one instance's
+    // health check answered for the other.
+    expect($script)->toContain('APP_PORT="$(env_get APP_PORT)"')
+        ->not->toContain('APP_PORT:-8095')
+        ->toContain('must set APP_PORT')
+        // And the mistake with the port written down and wrong: the deploy asks Docker
+        // who publishes it and stops, naming the instance, before anything is pulled.
+        ->toContain('--filter "publish=$APP_PORT"')
+        ->toContain('com.docker.compose.project')
+        ->toContain('is already published by');
+
+    // The identity is required as loudly: the application refuses an empty TENANT at
+    // boot, and a deploy that says "did not come up" hides the one line that says why.
+    expect($script)->toContain('TENANT="$(env_get TENANT)"')
+        ->toContain('must set TENANT');
 });
 
 it('deploys with the same script a person runs, in the order the ADR names', function (): void {

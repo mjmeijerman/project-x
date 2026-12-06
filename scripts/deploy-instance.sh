@@ -10,8 +10,9 @@
 # What it does, in order, and why in this order:
 #
 #   1. take the lock          two deploys at once is two migrations at once
-#   2. read the instance env  INSTANCE, APP_PORT, APP_URL, IMAGE_REF, and the entries the
-#                             compose file interpolates; nothing is guessed
+#   2. read the instance env  INSTANCE, TENANT, APP_PORT, APP_URL, IMAGE_REF, and the entries
+#                             the compose file interpolates; nothing is guessed. A port has no
+#                             default: one is per instance, and a wrong one is invisible.
 #   3. compare with the tag it deployed last time, and stop if it is the same one
 #                             a re-run of the same sha is not a deploy, and must not
 #                             restart a healthy stack (the deploy is idempotent)
@@ -96,7 +97,21 @@ env_get() {
 INSTANCE="$(env_get INSTANCE)"
 [ -n "$INSTANCE" ] || die "$ENV_FILE must set INSTANCE (the compose project name)"
 
-APP_PORT="$(env_get APP_PORT)"; APP_PORT="${APP_PORT:-8095}"
+# The identity the application boots as. Refused here and not 90 seconds later in a
+# container's log, for the same reason APP_KEY is: the app stops the boot on an empty
+# TENANT too, and a deploy that reports "did not come up" hides the one line that says why.
+TENANT="$(env_get TENANT)"
+[ -n "$TENANT" ] || die "$ENV_FILE must set TENANT (this instance's own name: lowercase letters, digits and dashes, for example vakproef1)"
+
+# No default, on purpose. This read `:-8095`, so the second instance on a host was
+# deployed on the first instance's port and the run printed
+# 'url https://vakproef2... -> 127.0.0.1:8095' for both: one instance's health check
+# answering for the other. A port is per instance, so it is required, not invented.
+APP_PORT="$(env_get APP_PORT)"
+[ -n "$APP_PORT" ] || die "$ENV_FILE must set APP_PORT (the loopback port the host's nginx forwards to this instance; it has no default, because two instances on one port is one instance answering for the other)"
+case "$APP_PORT" in
+    *[!0-9]*) die "APP_PORT must be a port number, and \"$APP_PORT\" is not" ;;
+esac
 APP_URL="$(env_get APP_URL)"
 IMAGE_REF="$(env_get IMAGE_REF)"; IMAGE_REF="${IMAGE_REF:-ghcr.io/mjmeijerman/project-x/app}"
 
@@ -197,6 +212,18 @@ fi
 
 if [ -z "$(env_get DB_PASSWORD)" ]; then
     die "$DIR/$ENV_FILE must set DB_PASSWORD (the password of the instance's database login, from provisioning)"
+fi
+
+# Two instances on one loopback port is one instance answering for the other, and the
+# deploy that made the mistake looks like the deploy that worked. Docker would refuse
+# the binding eventually, in the middle of `compose up`, with a message about a socket;
+# this says which instance holds the port before anything is pulled.
+holders="$(docker ps --filter "publish=$APP_PORT" --format '{{.Label "com.docker.compose.project"}}\t{{.Names}}' 2>/dev/null \
+    | awk -F'\t' -v own="$INSTANCE" '$1 != own { print ($1 == "" ? $2 : $1) }' \
+    | sort -u | tr '\n' ' ' || true)"
+
+if [ -n "$holders" ]; then
+    die "APP_PORT=$APP_PORT is already published by ${holders% }: $APP_PORT belongs to that instance, and a second instance on it makes one instance's /up answer for the other (give this instance its own loopback port)"
 fi
 
 # Two deploys at once is two migrations at once. flock is on the instance directory, so

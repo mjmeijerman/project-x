@@ -163,10 +163,14 @@ alleen daar aan.
 
 Het paneel schrijft nooit zelf in de database: elke knop is een intent-event, precies
 zoals de API dat doet (zie [ADR-0003](docs/adr/0003-event-first-write-path.md)). Per
-instance stel je in `.env` de huisstijl in (`TENANT`, `THEME_*`, een gesloten set: een
-ongeldige waarde stopt de boot met de toegestane waarden in de melding) en, in het
-paneel onder _Vertalingen_, de tekst van een bestaande sleutel. Sleutels zelf komen
-uit `lang/nl` en `lang/en`; een override toevoegen kan niet (zie
+instance stel je in `.env` de naam van de instance in (`TENANT`) en de huisstijl
+(`THEME_*`). Elke slug is een instance: een derde klant is een ingevuld env-bestand en
+geen pull request, want nergens in de code staat een lijst met klanten (zie
+[ADR-0004](docs/adr/0004-one-instance-per-customer.md)). Een lege of niet-slugvormige
+naam stopt de boot met een melding die zegt wat er mis is; `THEME_*` is wél een gesloten
+set, en een ongeldige waarde noemt de toegestane waarden. In het
+paneel onder _Vertalingen_ pas je de tekst van een bestaande sleutel aan. Sleutels zelf
+komen uit `lang/nl` en `lang/en`; een override toevoegen kan niet (zie
 [ADR-0005](docs/adr/0005-translation-overrides.md)).
 
 ## Certificaten

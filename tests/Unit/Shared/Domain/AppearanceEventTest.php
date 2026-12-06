@@ -34,15 +34,15 @@ beforeEach(function (): void {
 
 it('names the intent event and carries what was asked for', function (): void {
     $id = Id::generate();
-    $event = new AppearanceChangeRequested($id, $this->at, 'demo', $this->tokens);
+    $event = new AppearanceChangeRequested($id, $this->at, 'vakproef1', $this->tokens);
 
     expect($event->eventName())->toBe('appearance.change_requested')
         ->and($event->eventId()->toString())->toBe($id->toString())
         ->and($event->occurredAt())->toBe($this->at)
-        ->and($event->instance())->toBe('demo')
+        ->and($event->instance())->toBe('vakproef1')
         ->and($event->tokens())->toBe($this->tokens)
         ->and($event->payload())->toBe([
-            'instance' => 'demo',
+            'instance' => 'vakproef1',
             'tokens' => $this->tokens->toArray(),
             'occurred_at' => '2026-02-01T10:00:00+00:00',
         ]);
@@ -50,13 +50,13 @@ it('names the intent event and carries what was asked for', function (): void {
 
 it('names the fact event and carries what happened', function (): void {
     $id = Id::generate();
-    $event = new AppearanceChanged($id, $this->at, 'demo', $this->tokens);
+    $event = new AppearanceChanged($id, $this->at, 'vakproef1', $this->tokens);
 
     expect($event->eventName())->toBe('appearance.changed')
         ->and($event->eventId()->toString())->toBe($id->toString())
         ->and($event->occurredAt())->toBe($this->at)
-        ->and($event->instance())->toBe('demo')
+        ->and($event->instance())->toBe('vakproef1')
         ->and($event->tokens())->toBe($this->tokens)
-        ->and($event->payload()['instance'])->toBe('demo')
+        ->and($event->payload()['instance'])->toBe('vakproef1')
         ->and($event->payload()['occurred_at'])->toBe('2026-02-01T10:00:00+00:00');
 });
