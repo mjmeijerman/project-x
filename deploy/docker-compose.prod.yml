@@ -92,6 +92,24 @@ x-prod: &prod
   # shared block and not on app alone.
   extra_hosts:
     - "host.docker.internal:host-gateway"
+  # The instance's own files: every upload (logo, favicon, mail logo) and everything the
+  # framework writes while it runs - compiled views, its own log, the private disk an
+  # upload is staged on. A container's writable layer is not storage: every deploy
+  # recreates the container, and the layer goes with it, which is how an instance lost
+  # the logo its admin had uploaded and the deploy reported success.
+  #
+  # A named volume rather than a bind mount under /opt/<instance>: Docker seeds an empty
+  # volume from the image on first create, ownership included, so a fresh instance stores
+  # its first upload with no provisioning step on the host and no uid to get right. What
+  # that costs is in docs/runbook.md, "Backup": uploads are backed up by volume name.
+  #
+  # It is here, on the shared block, because app, horizon and scheduler all write into it
+  # (logs, cache, the queue's own files) and a second copy of the instance's files in a
+  # second container is a second answer to "what is the logo". nginx does not mount it:
+  # it serves the built public/ and never a storage file, because the public disk is not
+  # linked into the web root (an uploaded logo is served by BrandLogoController).
+  volumes:
+    - storage:/var/www/html/storage
   restart: unless-stopped
 
 services:
@@ -104,8 +122,13 @@ services:
     # came back 404. A named volume, not a bind mount: these files are built into the
     # image and nothing writes them at runtime, so the volume is seeded from the image
     # once and both containers read the same copy. nginx mounts it read-only.
+    #
+    # storage is repeated here rather than only inherited from x-prod: YAML merge keys
+    # replace a sequence instead of merging it, so this list is the whole list. Drop a
+    # line here and that container writes into its own writable layer again.
     volumes:
       - public-assets:/var/www/html/public
+      - storage:/var/www/html/storage
     depends_on:
       redis:
         condition: service_healthy
@@ -171,3 +194,9 @@ volumes:
   redis-data:
   # PW-13: the sprite of public/ the image built, shared by app and nginx.
   public-assets:
+  # The instance's uploads and runtime files, called <INSTANCE>_storage by compose, which
+  # is the name docs/runbook.md backs up and restores. It survives --force-recreate, a
+  # rollback to an older tag and `docker compose down`. Only `down -v` takes it, and
+  # nothing in the deploy path passes that: the test stack, the dry run and reap.sh use
+  # it on their own throwaway projects.
+  storage:

@@ -267,6 +267,25 @@ installatie: versleutelde kolommen en lopende sessies zijn dan weg.
 cd /opt/vakproef1 && tar czf /var/backups/vakproef/vakproef1-env-$(date +%F).tar.gz .env .deployed-tag
 ```
 
+En de uploads. Een geüpload logo, favicon of mail-logo staat niet in de instance-map en
+niet in de database: het staat in de Docker-volume `<instance>_storage` (in de container
+`/var/www/html/storage`, met de rendities onder `storage/app/public`). Die volume bestaat
+juist omdat een deploy de container weggooit: hij overleeft `--force-recreate`, een
+rollback en `docker compose down`, maar hij staat niet in `/opt/<instance>` en dus niet in
+de tar hierboven. Zonder deze regel is een restore een instance zonder eigen logo.
+
+```sh
+# in backup.sh, na de dump en de env-tar
+docker run --rm \
+  -v vakproef1_storage:/data:ro \
+  -v /var/backups/vakproef:/backup \
+  alpine:3 tar czf /backup/vakproef1-uploads-$(date +%F).tar.gz -C /data app/public app/private
+```
+
+`app/public` is wat de site serveert, `app/private` is waar het paneel een upload staged.
+`framework/` en `logs/` blijven erbuiten: die komen uit de image of zijn leeg, en een
+backup met logs erin is een backup die je niet meer terugzet.
+
 ## Restore
 
 Database eerst, dan pas de stack: de applicatie migreert bij een deploy vanzelf verder.
@@ -274,10 +293,22 @@ Database eerst, dan pas de stack: de applicatie migreert bij een deploy vanzelf 
 1. Stoppen: `cd /opt/vakproef1 && docker compose --project-name vakproef1 --env-file .env stop app horizon scheduler nginx`
 2. Terugzetten (naam uit `.env`, `DB_DATABASE`):
    `gunzip -c <dump>.sql.gz | mariadb vakproef1`
-3. Starten: `./deploy-instance.sh --no-pull $(cat .deployed-tag)`
-4. Controleren: `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: vakproef1.markmeijerman.nl' http://127.0.0.1:8095/up`
+3. Uploads terug, uit dezelfde nacht als de dump - anders wijst de database naar een logo
+   dat er niet meer is:
+
+   ```sh
+   docker run --rm -v vakproef1_storage:/data -v /var/backups/vakproef:/backup:ro \
+     alpine:3 tar xzf /backup/vakproef1-uploads-<datum>.tar.gz -C /data
+   ```
+
+   De volume bestaat pas als de instance één keer is uitgerold. Bestaat hij niet, dan
+   maakt `docker volume create vakproef1_storage` een lege aan, en vult Docker hem bij de
+   eerste container met de mappen uit de image.
+4. Starten: `./deploy-instance.sh --no-pull $(cat .deployed-tag)`
+5. Controleren: `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: vakproef1.markmeijerman.nl' http://127.0.0.1:8095/up`
    geeft `200`, en `/admin/login` heeft styling. (Poort 8095 voor instance 1, 8096
-   voor instance 2.)
+   voor instance 2.) Sta daarna op `/admin/appearance`: het logo van de instance staat
+   er, niet het meegeleverde.
 
 Een restore van een uur oude dump is data van een uur kwijt: mail uit die periode staat
 niet in de outbox en wordt niet opnieuw verstuurd. Zeg dat tegen de klant in plaats van
@@ -288,7 +319,9 @@ het te repareren.
 - Applicatie en stack (vanuit de instance-map):
   `docker compose --project-name vakproef1 --env-file .env logs -f app nginx`.
 - nginx op de host: `journalctl -u nginx -f`.
-- Laravel zelf: `storage/logs/laravel.log` in de container (`LOG_STACK=single`).
+- Laravel zelf: `storage/logs/laravel.log` in de container (`LOG_STACK=single`). Sinds de
+  storage-volume overleeft dat bestand een deploy, dus het is ook het log van de vorige
+  container - dat is te lezen met `docker compose exec app tail -n 200 storage/logs/laravel.log`.
 - Queues: `/admin/outbox` en het Horizon-dashboard van de instance. Een relay die
   stilstaat betekent afgeronde inschrijvingen zonder certificaat (zie *Certificaten*).
 
