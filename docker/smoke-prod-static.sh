@@ -189,6 +189,52 @@ printf '%s\n' "${links}" | while read -r link; do
 done
 
 echo "static: every stylesheet and script on /admin/login answered 200 with the right type"
+
+# The header this stack exists to get right, read off the responses a browser gets.
+#
+# A file never reaches PHP, so the edge's map is the only thing that can put a policy on
+# it - and the proxy in front adds none any more, so a missing entry here is a file
+# response with no policy at all. A page is the other half: the application's policy must
+# arrive alone (a browser enforces the intersection of two, and the panel's Alpine
+# components need 'unsafe-eval'), which is what the FastCGI location's silence buys.
+# tests/Arch/EdgeHeaderConfigTest.php reads this file's config; this reads the wire.
+csp()   { headers "${base}$1" | grep -i '^[[:space:]]*content-security-policy:' || true; }
+cspno() { headers "${base}$1" | grep -ci '^[[:space:]]*content-security-policy:' || true; }
+
+file_policy() {
+    path=$1
+    count=$(cspno "${path}")
+    header=$(csp "${path}")
+
+    [ "${count}" = "1" ] || fail "GET ${path} carries ${count} Content-Security-Policy headers, not one (${header})"
+    printf '%s' "${header}" | grep -q "default-src 'none'" ||
+        fail "GET ${path} does not carry the file policy: ${header}"
+    printf '%s' "${header}" | grep -q 'sandbox' ||
+        fail "GET ${path} carries no sandbox: ${header}"
+
+    echo "static: GET ${path} one CSP, the file policy"
+}
+
+page_policy() {
+    path=$1
+    count=$(cspno "${path}")
+    header=$(csp "${path}")
+
+    [ "${count}" = "1" ] || fail "GET ${path} carries ${count} Content-Security-Policy headers, not one (${header})"
+    printf '%s' "${header}" | grep -q "script-src [^;]*'unsafe-eval'" ||
+        fail "GET ${path} carries no 'unsafe-eval' in script-src: ${header}"
+
+    echo "static: GET ${path} one CSP, the application policy"
+}
+
+file_policy /favicon.ico
+file_policy /robots.txt
+file_policy "${BUILD_CSS#/var/www/html/public}"
+file_policy "${FILAMENT_JS#/var/www/html/public}"
+page_policy /login
+page_policy /admin/login
+
+echo "static: every file response carried one policy and every page carried the application's"
 CHECK
 
 echo "static: ${IMAGE} serves the panel's assets from ${COMPOSE_FILE}"

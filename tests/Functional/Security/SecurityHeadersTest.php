@@ -83,6 +83,29 @@ it('ignores X-Forwarded-Proto when no proxy is configured, and sends no HSTS', f
         ->and($response->headers->has('Strict-Transport-Security'))->toBeFalse();
 });
 
+it('carries one content security policy, with unsafe-eval in script-src, on every page', function (string $path): void {
+    // The first real login on a deployment: the host's proxy added a policy of its own
+    // without 'unsafe-eval', a browser enforces the intersection of the two, and every
+    // Alpine component on the panel threw "unsafe-eval is not an allowed source". One
+    // policy is the application's, it says 'unsafe-eval', and nothing may add a second.
+    $response = $this->get($path);
+
+    expect($response->getStatusCode())->toBeLessThan(400);
+
+    $policies = $response->headers->all('content-security-policy');
+
+    expect($policies)->toHaveCount(1, sprintf('%s carries %d policies; a browser enforces their intersection', $path, count($policies)));
+
+    $policy = (string) $response->headers->get('Content-Security-Policy');
+
+    // The panel: Filament renders Alpine expressions and Livewire writes inline bootstrap
+    // scripts, so the directive cannot be dropped for a nonce-based policy that looks
+    // better in a report. A test that fails here is asking for a browser journey, not for
+    // a smaller assertion.
+    expect($policy)->toMatch("/script-src [^;]*'unsafe-eval'/")
+        ->and($policy)->toMatch("/script-src [^;]*'unsafe-inline'/");
+})->with(['/', '/login', '/admin/login', '/wachtwoord-vergeten']);
+
 it('keeps the strict policy a served file sets for itself', function (): void {
     // /brand/*: an uploaded icon is served under "nothing but its own bytes", which is
     // stricter than the instance policy. The middleware adds a policy only where there is
