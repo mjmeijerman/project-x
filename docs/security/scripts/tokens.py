@@ -39,6 +39,16 @@ def main() -> None:
 
     out["no token, json"] = call("GET", f"/courses/{ANNA_COURSE}").status_code
     out["no token, no accept header"] = call("GET", f"/courses/{ANNA_COURSE}", accept=False).status_code
+    # PW-05, on the route that was the finding: the answer has to be 401 and not the
+    # web's 302 to /login, and it has to be that from a boot with a cached route table
+    # (the image runs `route:cache`, so bootstrap/cache/routes-v7.php is what boots -
+    # a middleware added at the bottom of routes/api.php never runs there).
+    bare = call("POST", "/enrollments", None, {"learner_id": ANNA, "learner_name": "Anna", "course_id": ANNA_COURSE}, accept=False)
+    out["no token, POST /enrollments, no accept header"] = (
+        bare.status_code,
+        bare.headers.get("Location", ""),
+        bare.headers.get("Content-Type", ""),
+    )
     out["invented token"] = call("GET", f"/courses/{ANNA_COURSE}", token="1|" + "a" * 40).status_code
     out["expired token"] = call("GET", f"/courses/{ANNA_COURSE}", token=os.environ.get("EXPIRED_TOKEN", "")).status_code
     out["revoked token"] = call("GET", f"/courses/{ANNA_COURSE}", token=os.environ.get("REVOKED_TOKEN", "")).status_code
