@@ -48,9 +48,9 @@ step() { printf '\ndryrun: == %s\n' "$*"; }
 cleanup() {
     local name
     for name in "${NAMES[@]}"; do
-        [ -f "$WORK/$name/instance.env" ] || continue
+        [ -f "$WORK/$name/.env" ] || continue
         ( cd "$WORK/$name" && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
-            docker compose --project-name "$name" --env-file instance.env down -v --remove-orphans ) >/dev/null 2>&1 || true
+            docker compose --project-name "$name" --env-file .env down -v --remove-orphans ) >/dev/null 2>&1 || true
     done
     docker rm -f "$DATABASE_CONTAINER" >/dev/null 2>&1 || true
     docker network rm "$NETWORK" >/dev/null 2>&1 || true
@@ -138,7 +138,7 @@ networks:
     name: ${NETWORK}
 YAML
 
-    cat > "$dir/instance.env" <<ENV
+    cat > "$dir/.env" <<ENV
 INSTANCE=${name}
 TENANT=demo
 IMAGE_REF=${IMAGE%:*}
@@ -155,7 +155,7 @@ DB_PASSWORD=${DB_PW}
 MAIL_FROM_ADDRESS=noreply@${HOSTS[$index]}
 ENV
 
-    chmod 600 "$dir/instance.env"
+    chmod 600 "$dir/.env"
     echo "dryrun: prepared $dir (port ${PORTS[$index]}, $IMAGE)"
 done
 
@@ -199,10 +199,10 @@ for index in 0 1; do
     other="$(status_for "${HOSTS[1 - index]}" "$port")"
     app_url="$( cd "$WORK/$name" \
         && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
-           docker compose --project-name "$name" --env-file instance.env exec -T app sh -lc 'echo "$APP_URL"' | tr -d '\r' )"
+           docker compose --project-name "$name" --env-file .env exec -T app sh -lc 'echo "$APP_URL"' | tr -d '\r' )"
     image="$( cd "$WORK/$name" \
         && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
-           docker compose --project-name "$name" --env-file instance.env ps --format '{{.Image}}' app | head -1 )"
+           docker compose --project-name "$name" --env-file .env ps --format '{{.Image}}' app | head -1 )"
 
     printf 'dryrun: %-10s port %s  /up as %s -> %s  |  as %s -> %s  |  APP_URL %s  |  %s\n' \
         "$name" "$port" "${HOSTS[$index]}" "$own" "${HOSTS[1 - index]}" "$other" "$app_url" "$image"
@@ -222,7 +222,7 @@ step "both instances answer /up 200 under their own name and 400 under the other
 # must leave the recorded tag alone so the next deploy still knows what is live.
 step "deploying a tag that cannot boot to vakproef1 (must fail and change nothing)"
 docker tag "$IMAGE" "${IMAGE%:*}:broken"
-sed -i 's/^TENANT=.*/TENANT=not-a-tenant/' "$WORK/${NAMES[0]}/instance.env"
+sed -i 's/^TENANT=.*/TENANT=not-a-tenant/' "$WORK/${NAMES[0]}/.env"
 if ( cd "$WORK/${NAMES[0]}" \
         && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
            ./deploy-instance.sh --no-pull --wait 60 broken ) 2>&1 | tail -6; then
@@ -234,7 +234,7 @@ printf 'dryrun: failed deploy left the recorded tag on %s, as it should\n' "$rec
 
 # Put the instance's own env back and let the deploy repair whatever the failed attempt
 # left running: this is the "instance 2 broke, instance 1 never noticed" case, in one box.
-sed -i 's/^TENANT=.*/TENANT=demo/' "$WORK/${NAMES[0]}/instance.env"
+sed -i 's/^TENANT=.*/TENANT=demo/' "$WORK/${NAMES[0]}/.env"
 ( cd "$WORK/${NAMES[0]}" \
     && COMPOSE_FILE="docker-compose.prod.yml:docker-compose.dryrun.yml" \
        ./deploy-instance.sh --no-pull --wait 180 "$TAG" ) >/dev/null \

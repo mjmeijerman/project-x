@@ -97,14 +97,27 @@ it('gives two checkouts, and the two stacks, their own catcher port', function (
         ->and($developmentPort)->not->toBe($testingPort, 'the development stack and the test stack would fight over one host port');
 });
 
-it('never puts a remote mailbox or a login in the production stack', function (): void {
+it('hands production mail to the host relay, with no remote mailbox and no login', function (): void {
     $environment = composeEnvironment('deploy/docker-compose.prod.yml');
 
-    expect($environment['MAIL_MAILER'] ?? null)->toBe('sendmail')
-        ->and($environment)->not->toHaveKey('MAIL_HOST')
-        ->and($environment)->not->toHaveKey('MAIL_PORT')
-        ->and($environment)->not->toHaveKey('MAIL_USERNAME')
-        ->and($environment)->not->toHaveKey('MAIL_PASSWORD');
+    // This test used to read `sendmail`, and the production image carries no sendmail
+    // binary: every invitation, password reset and 2FA code threw, and the first symptom
+    // was a customer saying the mail never came. What it is for has not changed - no
+    // third-party mailbox, no credentials in the stack - so it now reads the relay the
+    // application actually hands mail to: the host's own Postfix, reachable from the
+    // container as host.docker.internal.
+    expect($environment['MAIL_MAILER'] ?? null)->toBe('${MAIL_MAILER:-smtp}')
+        ->and($environment['MAIL_HOST'] ?? null)->toBe('${MAIL_HOST:-host.docker.internal}')
+        ->and($environment['MAIL_PORT'] ?? null)->toBe('${MAIL_PORT:-25}')
+        // `null` is what Laravel reads as "no login", and the default has to stay one: an
+        // empty string is an authentication attempt against a relay that accepts none.
+        ->and($environment['MAIL_USERNAME'] ?? null)->toBe('${MAIL_USERNAME:-null}')
+        ->and($environment['MAIL_PASSWORD'] ?? null)->toBe('${MAIL_PASSWORD:-null}')
+        ->and($environment['MAIL_FROM_ADDRESS'] ?? null)->toBeNull()
+        // Nothing in the block may name a mailbox someone else runs: the relay is the
+        // instance's own host, and a hostname that is not reachable from the bridge is a
+        // value nobody can explain later.
+        ->and(implode('\n', array_filter($environment, 'is_string')))->not->toContain('smtp.');
 });
 
 it('documents every mail key in .env.example, and no login anywhere', function (): void {

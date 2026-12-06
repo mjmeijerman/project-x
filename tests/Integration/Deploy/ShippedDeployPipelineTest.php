@@ -57,7 +57,7 @@ it('parameterises the one production compose file per instance', function (): vo
         // starting: that is what lets a rollback be an image change.
         ->toContain('RUN_MIGRATIONS: "false"')
         // The instance's own settings arrive as a file on the server, not in git.
-        ->toContain('path: ${ENV_FILE:-instance.env}');
+        ->toContain('path: ${ENV_FILE:-.env}');
 
     // The database's address is the host's business: an address in the file that ships
     // is an address nobody can change without a pull request.
@@ -182,6 +182,62 @@ it('reads no variable or secret the environments were not given', function (): v
 
     expect(array_values(array_unique($read)))->not->toBeEmpty()
         ->each->toBeIn($provisioned);
+});
+
+it('deploys only after a green gate, and never after a cancelled or failed one', function (): void {
+    $workflow = deployFile('.github/workflows/deploy.yml');
+
+    // `workflow_run` fires on every completed run of the gate, and `completed` includes
+    // cancelled and failed ones. Run 47654458070 is the cost: it deployed d542952 while
+    // that commit's CI had been cancelled, the image had never been pushed, and the GHCR
+    // check below turned the deploy red for a reason no person caused. So every job states
+    // the gate's verdict as its own condition - and a dispatch, which is a person asking
+    // for a rollback and carries no conclusion of its own.
+    $jobsBlock = substr($workflow, (int) strpos($workflow, "\njobs:\n"));
+
+    preg_match_all('/^ {2}([a-z][a-z0-9_-]*):$/m', $jobsBlock, $matches);
+    $jobs = $matches[1];
+
+    expect($jobs)->toBe(['image', 'deploy', 'summary'], 'a job was added or renamed without this test being read: every job that can deploy waits for the gate');
+
+    $verdict = "github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'";
+
+    // Counted, not searched for once: one guarded job and two unguarded ones is exactly the
+    // partial fix this test exists to stop.
+    expect(substr_count($jobsBlock, $verdict))->toBe(count($jobs));
+    expect(substr_count($jobsBlock, 'if: '.$verdict))->toBe(count($jobs) - 1);
+
+    // `summary` still runs when the deploy job was cancelled or failed, which is why it
+    // carries always() in front of the same verdict: the run that says "one instance is on
+    // what" has to be the run that says "the other one is not".
+    expect($jobsBlock)->toContain('if: always() && ('.$verdict.')');
+
+    // And the second line of defence stays: a conclusion is a claim about a run, the tag is
+    // a claim about the bytes that are actually in GHCR.
+    expect($workflow)->toContain('docker manifest inspect');
+});
+
+it('reads one instance env, called .env, from every half of the deploy', function (): void {
+    $compose = deployFile('deploy/docker-compose.prod.yml');
+    $script = deployFile('scripts/deploy-instance.sh');
+    $dryrun = deployFile('scripts/deploy-dryrun.sh');
+
+    // One name, two readers. They disagreed once: the compose file read `.env`, the script
+    // asked for `instance.env`, and the first real deploy stopped on a file that existed
+    // under the other name (run 47655674356, both instances, `instance.env does not
+    // exist`). A name is not a detail when it is the difference between a deploy and a
+    // night of ssh.
+    expect($compose)->toContain('path: ${ENV_FILE:-.env}')
+        ->and($script)->toContain('ENV_FILE="${ENV_FILE:-.env}"')
+        // The old default is gone, not shadowed by a fallback: two accepted names is the
+        // same disagreement with a slower failure.
+        ->and($script)->not->toContain('ENV_FILE:-instance.env')
+        // A host provisioned before the rename is told what to do, not guessed at.
+        ->and($script)->toContain('mv instance.env .env')
+        // And the dry run writes the name the script reads, or the proof on a laptop is a
+        // proof about a different file.
+        ->and($dryrun)->not->toContain('instance.env')
+        ->and($dryrun)->toContain('cat > "$dir/.env"');
 });
 
 it('publishes the image CI built under the commit sha, and builds no second one', function (): void {

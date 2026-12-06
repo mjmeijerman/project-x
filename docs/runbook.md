@@ -31,7 +31,7 @@ verloopt - de login gebeurt daarom bij elke deploy opnieuw.
   compose-file mapt die naam op de host-gateway).
 - Redis en Horizon zitten in de stack van de instance zelf.
 - Elke instance-map bevat `docker-compose.prod.yml`, `nginx.conf` en
-  `deploy-instance.sh` (die drie zet de deploy neer) plus `instance.env` en
+  `deploy-instance.sh` (die drie zet de deploy neer) plus `.env` en
   `.deployed-tag` (die twee zijn van de server en worden nooit overschreven).
 - De loopback-poorten 8095 en 8096 zijn wat de host-kant heeft ingericht; `APP_PORT` in
   de instance-file en de vhost van de host-nginx moeten dezelfde waarde noemen.
@@ -98,6 +98,16 @@ Two deployments are live on one host, one per customer, all running the same ima
 
 The `TENANT` values are the shipped brands the provisioning space picked; the
 procedures below hold whichever two customers those are.
+
+**De instance-env heet `.env`, staat in `/opt/<instance>/.env` en is van de server.**
+Eigenaar is de deploy-gebruiker (`vakproef`), groep `docker`, mode 0640 — het bestand
+bevat `APP_KEY` en het databasewachtwoord, dus het staat nooit in de repository en er
+komt geen pull request aan te pas. De provisioning maakt het aan; de deploy leest het en
+schrijft het nooit. `deploy-instance.sh` gebruikt `.env` tenzij `ENV_FILE` iets anders
+zegt, en `deploy/docker-compose.prod.yml` leest dezelfde naam: één naam, twee lezers. Zo
+niet altijd — het script vroeg om `instance.env` terwijl de hosts `.env` hadden, en de
+eerste echte deploy stopte op `instance.env does not exist` (run 47655674356). Een host
+met de oude naam wordt niet geraden: het script zegt dat je hem omnoemt.
 
 De `.env` van een instance is het hele verschil. Slingeland, in full:
 
@@ -170,13 +180,21 @@ als een container die niet opkomt te melden:
 - **`DB_PASSWORD` leeg.** Dat komt in de app aan als "access denied" en leest als een
   kapotte image.
 
-**Een gewijzigde `instance.env` vraagt om een herstart van de stack.** Laravel cachet
+**Een geannuleerde of rode CI-run deployt niet.** De workflow start op elke afgeronde
+`ci`-run - `completed` telt ook een geannuleerde en een mislukte run mee - maar elke job
+eist `conclusion == success` (of een handmatige dispatch), dus zo'n run levert geen deploy
+op en ook geen rode deploy-run. Dat was één keer mis: een geannuleerde gate deployde een
+commit waarvan de image nooit gepusht was, en de deploy werd rood op de GHCR-controle in
+plaats van groen te blijven. De tag-controle blijft staan als tweede slot: een conclusie
+zegt iets over een run, een tag over de bytes.
+
+**Een gewijzigde `.env` vraagt om een herstart van de stack.** Laravel cachet
 zijn configuratie bij de boot en compose kijkt niet in de env-file: `up -d` laat een
 container die al draait staan. Na het bewerken van de file dus:
 
 ```sh
 cd /opt/vakproef1
-docker compose --project-name vakproef1 --env-file instance.env up -d --force-recreate
+docker compose --project-name vakproef1 --env-file .env up -d --force-recreate
 ```
 
 Met de hand, op de server (of `gh workflow run deploy -f tag=<sha>`):
@@ -230,20 +248,20 @@ instance-database naar `/var/backups/vakproef/<instance>-$(date +%F).sql.gz`, en
 laatste 14 staan. `--single-transaction` is wat een lopende instance heel laat blijven;
 `--routines` is wat een restore van het paneel niet stukmaakt.
 
-Meer dan een dump: de instance-map zelf (`instance.env` met `APP_KEY`, en
+Meer dan een dump: de instance-map zelf (`.env` met `APP_KEY`, en
 `.deployed-tag`) hoort in dezelfde backup. Zonder `APP_KEY` is een restore een nieuwe
 installatie: versleutelde kolommen en lopende sessies zijn dan weg.
 
 ```sh
-cd /opt/vakproef1 && tar czf /var/backups/vakproef/vakproef1-env-$(date +%F).tar.gz instance.env .deployed-tag
+cd /opt/vakproef1 && tar czf /var/backups/vakproef/vakproef1-env-$(date +%F).tar.gz .env .deployed-tag
 ```
 
 ## Restore
 
 Database eerst, dan pas de stack: de applicatie migreert bij een deploy vanzelf verder.
 
-1. Stoppen: `cd /opt/vakproef1 && docker compose --project-name vakproef1 --env-file instance.env stop app horizon scheduler nginx`
-2. Terugzetten (naam uit `instance.env`, `DB_DATABASE`):
+1. Stoppen: `cd /opt/vakproef1 && docker compose --project-name vakproef1 --env-file .env stop app horizon scheduler nginx`
+2. Terugzetten (naam uit `.env`, `DB_DATABASE`):
    `gunzip -c <dump>.sql.gz | mariadb vakproef1`
 3. Starten: `./deploy-instance.sh --no-pull $(cat .deployed-tag)`
 4. Controleren: `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: vakproef1.markmeijerman.nl' http://127.0.0.1:8095/up`
@@ -257,7 +275,7 @@ het te repareren.
 ## Logs
 
 - Applicatie en stack (vanuit de instance-map):
-  `docker compose --project-name vakproef1 --env-file instance.env logs -f app nginx`.
+  `docker compose --project-name vakproef1 --env-file .env logs -f app nginx`.
 - nginx op de host: `journalctl -u nginx -f`.
 - Laravel zelf: `storage/logs/laravel.log` in de container (`LOG_STACK=single`).
 - Queues: `/admin/outbox` en het Horizon-dashboard van de instance. Een relay die
@@ -326,8 +344,62 @@ containers opnieuw gemaakt, dus Horizon draait al op de nieuwe code;
 `horizon:terminate` is alleen nodig als je code bijwerkt zonder de container te
 vervangen.
 
-Vastgelopen worker: `docker compose --project-name vakproef1 --env-file instance.env restart horizon`.
+Vastgelopen worker: `docker compose --project-name vakproef1 --env-file .env restart horizon`.
 Dashboard: `/horizon` op het domein van de instance (achter de admin-login).
+
+## Mail
+
+Mail gaat over de host, niet door de image: de container heeft geen `sendmail` en
+verstuurt nooit zelf iets. De app levert de boodschap af bij de Postfix van de machine op
+`host.docker.internal:25` (de docker-brug, `172.17.0.1`), ongeauthenticeerd en zonder TLS
+omdat het dezelfde machine is; Postfix tekent met OpenDKIM voor het domein van de
+instance en geeft het door aan de wereld. Welk adres er in de `From` staat is daarom geen
+detail maar de kern: DKIM tekent voor dat domein
+(`noreply@vakproef1.markmeijerman.nl`, `noreply@vakproef2.markmeijerman.nl`), en een
+instance die als een ander domein mailt levert post die niet uitlijnt en dus in spam of
+nergens landt. De relay is per instance te verzetten (`MAIL_HOST`, `MAIL_PORT`,
+`MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` in `.env`), voor een klant die een
+echte ESP wil.
+
+De deploy zegt bij elke geslaagde deploy één regel over de mail, en de entrypoint zegt
+hetzelfde bij elke boot:
+
+```
+deploy: mail smtp at host.docker.internal:25 answers, mail can leave
+```
+
+Staat daar `NOTHING ANSWERS`, dan is de app gezond en komt er geen enkele uitnodiging,
+wachtwoordreset of 2FA-code aan. In die volgorde kijken:
+
+1. **De relay vanaf de host.** `ss -ltn | grep ':25 '` moet luisteren, en
+   `postconf -n | grep -E 'inet_interfaces|mynetworks'` moet de brug toelaten
+   (`172.17.0.0/16`). `systemctl status postfix`, `journalctl -u postfix -n 50`.
+2. **Dezelfde vraag uit de container.** Zegt de host ja en de container nee, dan is het
+   `MAIL_HOST` of de `extra_hosts`-regel, niet Postfix:
+   `docker compose --project-name vakproef1 --env-file .env exec -T app php -r 'var_dump(@fsockopen(getenv("MAIL_HOST"), (int) getenv("MAIL_PORT")));'`.
+3. **Postfix aannemen en tekenen.** `tail -f /var/log/mail.log`: een geweigerde afzender
+   of `Relay access denied` staat daar met de reden. OpenDKIM: `systemctl status opendkim`
+   en `grep -c DKIM-Signature /var/log/mail.log` (elke regel met een handtekening is er
+   één).
+4. **DNS, als de mail wél verzonden is.** SPF (`dig TXT vakproef1.markmeijerman.nl`),
+   DKIM (`dig TXT default._domainkey.vakproef1.markmeijerman.nl`) en DMARC
+   (`dig TXT _dmarc.vakproef1.markmeijerman.nl`) moeten staan zoals de box ze tekent.
+5. **De queue, als de relay het wel doet.** Een uitnodiging gaat door de outbox en Horizon
+   (zie *Horizon en queues*); `MAIL_MAILER=log` in de env-file schrijft post naar
+   `storage/logs/laravel.log` in plaats van naar buiten, en dat is een configuratiefout,
+   geen relay-fout.
+
+Eén testbericht met de hand, langs precies de weg die de app neemt:
+
+```sh
+cd /opt/vakproef1
+docker compose --project-name vakproef1 --env-file .env exec -T app \
+  php artisan tinker --execute='Illuminate\Support\Facades\Mail::raw("test van vakproef1", fn ($m) => $m->to("beheer@example.com")->subject("test"));'
+```
+
+Het antwoord is leeg als het gelukt is; dezelfde regel in `/var/log/mail.log` bewijst het
+en laat de `DKIM-Signature` met `d=` zien. Een lokaal bewijs zonder server: 
+`scripts/deploy-dryrun.sh` met een Mailpit als relay, zie de reportage bij `feat/mail-transport`.
 
 ## Incidenten
 

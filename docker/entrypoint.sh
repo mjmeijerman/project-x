@@ -54,6 +54,45 @@ wait_for_redis() {
     '
 }
 
+# Mail, and the one failure that is invisible until somebody is waiting for it.
+#
+# This used to be a mailer nobody could send from: MAIL_MAILER=sendmail while the image
+# carries no sendmail binary, so every invitation, password reset and 2FA code threw an
+# exception when it was handed to the transport, and the customer's answer was "I never
+# got the mail". The stack now hands mail to the host's Postfix (deploy/docker-compose.prod.yml,
+# docs/runbook.md "Mail"), and this says out loud, at every boot, that the relay does or
+# does not answer.
+#
+# A warning, never a failed boot: Postfix being restarted is not a reason to make the whole
+# instance answer 502, and a deploy that rolls back over mail takes a working site down.
+# The line lands in `docker compose logs app` and in the deploy output.
+say_where_mail_goes() {
+    case "${MAIL_MAILER:-smtp}" in
+        smtp|smtps)
+            php -r '
+                $host = getenv("MAIL_HOST") ?: "127.0.0.1";
+                $port = (int) (getenv("MAIL_PORT") ?: 25);
+                if (@fsockopen($host, $port, $errno, $errstr, 5)) {
+                    printf("entrypoint: mail: relay %s:%d answers, mail can leave\n", $host, $port);
+                    exit(0);
+                }
+                fwrite(STDERR, sprintf(
+                    "entrypoint: mail: WARNING: nothing answers on %s:%d (%s): invitations, password resets and 2FA codes will not arrive. The relay is the host\x27s Postfix; docs/runbook.md, Mail.\n",
+                    $host,
+                    $port,
+                    $errstr ?: "no answer"
+                ));
+            '
+            ;;
+        sendmail)
+            echo "entrypoint: mail: WARNING: MAIL_MAILER=sendmail and this image ships no sendmail binary (nothing at /usr/sbin/sendmail): every mail will fail. Set MAIL_MAILER=smtp and MAIL_HOST to the relay (docs/runbook.md, Mail)." >&2
+            ;;
+        log|array)
+            echo "entrypoint: mail: MAIL_MAILER=${MAIL_MAILER}: mail is written to the log and never sent" >&2
+            ;;
+    esac
+}
+
 cd "${APP_ROOT}"
 
 if [ "${APP_ENV:-local}" != "production" ] && [ ! -f vendor/autoload.php ]; then
@@ -86,6 +125,10 @@ if [ "${APP_ENV:-local}" = "production" ]; then
     if [ "${WAIT_FOR_SERVICES:-true}" = "true" ]; then
         wait_for_database
         wait_for_redis
+        # After the waits and before the caches, so the line is in the boot log a person
+        # reads when the first invitation never arrived, and so a relay that is not up yet
+        # is reported instead of being cached into silence.
+        say_where_mail_goes
     fi
     php artisan config:cache --no-interaction
     php artisan route:cache --no-interaction
