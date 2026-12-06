@@ -24,6 +24,14 @@ use Symfony\Component\HttpFoundation\Response;
  * injected tag or a markdown link cannot pull code from a third party. Tightening it to a
  * nonce-based policy is a change of its own, with the browser journey as the proof.
  *
+ * 'unsafe-eval' in `script-src` is a decision, not an oversight, and it is the directive that
+ * cost a first login: a browser enforces the intersection of every Content-Security-Policy on
+ * a response, and a proxy in front that added a policy of its own - without 'unsafe-eval' -
+ * left every Alpine component on the panel throwing "unsafe-eval is not an allowed source".
+ * So exactly one policy may reach a browser, and this one is it: the edge adds a policy only
+ * to the files it answers from disk (deploy/nginx.conf) and none to a FastCGI response.
+ * tests/Functional/Security/SecurityHeadersTest.php pins both - one header, and the directive.
+ *
  * `connect-src` carries `data:` and `blob:` because the interface hands files around as
  * object URLs: the cropper publishes its crop as a data URL for the field that owns the
  * upload, and the browser journey reads it back by fetching that URL. Refusing them broke a
