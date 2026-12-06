@@ -49,6 +49,13 @@ export MAILPIT_TEST_PORT=${MAILPIT_TEST_PORT:-3425}
 export APP_PORT_B=${APP_PORT_B:-3426}
 export TLS_PORT=${TLS_PORT:-3428}
 export CLOCK_PORT=${CLOCK_PORT:-3429}
+export DEBUG_PORT=${DEBUG_PORT:-3427}
+# The subnets are defaults like the ports are: another stack on this machine can already
+# route 172.29.0.0/16, and docker refuses an overlapping pool. This run used
+# 172.31.240.0/24, .241.0/24 and .242.0/24 - never 172.31.199.0/24.
+export PENTEST_SUBNET_A=${PENTEST_SUBNET_A:-172.29.77.0/24}
+export PENTEST_SUBNET_B=${PENTEST_SUBNET_B:-172.29.78.0/24}
+export PENTEST_SUBNET_CLOCK=${PENTEST_SUBNET_CLOCK:-172.29.79.0/24}
 
 export APP_DEBUG=${APP_DEBUG:-false}
 export SESSION_SECURE_COOKIE=${SESSION_SECURE_COOKIE:-false}
@@ -94,9 +101,10 @@ seed_one() {
 }
 
 clock_network() {
-    # The clock twin's own network (172.29.79.0/24), and A's data services on it. The
+    # The clock twin's own network (PENTEST_SUBNET_CLOCK, default 172.29.79.0/24), and
+    # A's data services on it. The
     # names matter: deploy/nginx.conf is used unchanged, and it says `app:9000`.
-    docker network create --subnet 172.29.79.0/24 vakproef-pentest-clock >/dev/null 2>&1 || true
+    docker network create --subnet "$PENTEST_SUBNET_CLOCK" vakproef-pentest-clock >/dev/null 2>&1 || true
     for service in mariadb redis mailpit; do
         container=$(dc_a ps -q "$service" 2>/dev/null || true)
         [ -n "$container" ] || continue
@@ -121,7 +129,7 @@ case "${1:-}" in
     certs
     dc_a up -d --wait --wait-timeout 300
     clock_network
-    docker build -q -f "$here/Dockerfile.clock" -t "$PENTEST_CLOCK_IMAGE" "$here" >/dev/null
+    docker build -q --build-arg BASE="$PENTEST_IMAGE" -f "$here/Dockerfile.clock" -t "$PENTEST_CLOCK_IMAGE" "$here" >/dev/null
     dc_c up -d --wait --wait-timeout 300
     dc_b up -d --wait --wait-timeout 300
     wait_up "http://127.0.0.1:${APP_PORT}"
