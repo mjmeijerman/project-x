@@ -1,0 +1,97 @@
+# Dependabot: which four ecosystems this repository actually has, and how a week of
+# updates arrives.
+#
+# Composer (PHP), npm (the Vite/Tailwind build), Docker (the base images and the compose
+# files that ship) and Actions (the workflows themselves). Weekly, so a week's updates
+# arrive as one batch with one gate run per pull request, not as a drip of PRs that each
+# cost a 20-minute browser journey.
+#
+# Grouping is chosen for the one thing a reviewer has to do: patch and minor updates
+# inside an ecosystem arrive as one pull request with one name, so "the PHP toolchain
+# moved" is one review. A *major* update is left out of every group on purpose - it is
+# the update that needs somebody's judgement, so it gets its own pull request and
+# `.github/workflows/dependabot-automerge.yml` refuses to merge it.
+#
+# Security updates are not configured here, and that is not an omission: Dependabot's
+# security updates are a separate channel that ignores `groups` and `schedule`. An
+# advisory opens its own pull request as soon as the advisory is published - not on the
+# Monday window - and it is never swept into a group with version updates. Nothing in
+# this file can or should change that. What the automerge workflow does with a security
+# PR is the same as with any other: the whole gate, or no merge.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /   # the one composer.json, with the lock file next to it
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      php:
+        # Laravel, Symfony, Filament and the PHP tooling in one pull request, so the
+        # suites run once for the batch. Majors fall out of the group and stand alone.
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      frontend:
+        # Vite, Tailwind, Sass and the plugin that wires them into Laravel: one build
+        # either compiles or it does not, and it is checked once.
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Docker, no groups. Every bump here changes the image a customer runs - a base image
+  # bump ships new libc, new openssl, new node - so it is one pull request, one gate, and
+  # one squashed commit that can be reverted on its own. That is where the CVE gate and
+  # the browser journey earn their keep, and it is why a rolling "docker: all" group
+  # would be the wrong shape: it would make the php image and the mailpit fixture
+  # inseparable.
+  #
+  # Known limit, stated rather than discovered later: docker/Dockerfile names PHP through
+  # `ARG PHP_VERSION` and `FROM php:${PHP_VERSION}-fpm`, and Dependabot follows literal
+  # image references, so that one base image stays a manual line. It was pinned to a
+  # patch-level tag on purpose (the comment in the Dockerfile: a floating tag is what
+  # PW-18 measured), so a human bumping it is the intended path. The first scheduled run
+  # is what proves which of these it picked up.
+  - package-ecosystem: docker
+    directory: /docker      # Dockerfile, compose.yml, compose.test.yml, compose.ci.yml
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: docker
+    directory: /deploy      # docker-compose.prod.yml: the images the customers' hosts run
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        # Actions move every few weeks, and a bump of `actions/checkout` and a bump of
+        # `actions/cache` are the same kind of change: the gate ran or it did not.
+        patterns: ["*"]
+        update-types: [minor, patch]
