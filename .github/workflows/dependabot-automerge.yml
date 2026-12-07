@@ -99,17 +99,32 @@ jobs:
             head=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
               --json headRefOid --jq '.headRefOid' 2>/dev/null || true)
 
+            # The three answers, and only the middle one is a non-zero exit: 0 allow,
+            # 10 wait, 20 refuse. This step runs under GitHub's `bash -e`, where a
+            # non-zero command substitution in an assignment ends the step on that line -
+            # so `status=$?` is never reached, `refuse` is reported as "Process completed
+            # with exit code 20", and a declined major looks like a broken workflow.
+            # Hence `|| status=$?`: the exit code is captured as a value, never inherited.
+            status=0
             output=$(AUTHOR='dependabot[bot]' \
               UPDATE_TYPE="$UPDATE_TYPE" \
               CHECKS="$checks" \
               REQUIRED_CHECKS="$REQUIRED_CHECKS" \
               HEAD_SHA="$head" \
-              bash .github/scripts/dependabot-decision.sh)
-            status=$?
+              bash .github/scripts/dependabot-decision.sh) || status=$?
             decision=$(printf '%s\n' "$output" | head -1)
             reason=$(printf '%s\n' "$output" | sed -n 2p)
 
+            # 0 and 20 are verdicts: stop asking. Only 10 loops.
+            if [ "$status" -eq 0 ] || [ "$status" -eq 20 ]; then
+              break
+            fi
+
+            # Any other status is not a verdict: the script crashed, or the file is
+            # missing, or it has a syntax error. That is a broken workflow and stays one.
             if [ "$status" -ne 10 ]; then
+              decision='error'
+              reason="the decision script exited $status, which is not a verdict: no merge"
               break
             fi
 
@@ -137,7 +152,19 @@ jobs:
           echo "decision=$decision" >> "$GITHUB_OUTPUT"
           echo "head=$head" >> "$GITHUB_OUTPUT"
 
+          # A refuse verdict is a decision, not a failure: a major bump, an unknown
+          # update type, a failing or skipped check all mean "a person should merge this
+          # one", so the job ends green with the reason in the summary. A red X on a
+          # declined major teaches people to ignore red Xs, which is what hid the trap
+          # above for ten pull requests.
           if [ "$decision" = refuse ]; then
+            echo "::notice::not merging: $reason"
+            exit 0
+          fi
+
+          # `error` and anything else that is not `allow` is the script breaking, not a
+          # verdict about this pull request, and that must be loud.
+          if [ "$decision" != allow ]; then
             echo "::error::not merging: $reason"
             exit 1
           fi
