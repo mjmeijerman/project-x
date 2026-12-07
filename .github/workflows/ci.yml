@@ -444,7 +444,7 @@ jobs:
       # the spec, and that file dies with the runner. Keep it.
       - name: Playwright results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: tests/e2e/test-results
@@ -545,7 +545,7 @@ jobs:
       # the spec, and that file dies with the runner. Keep it.
       - name: Playwright results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: tests/e2e/test-results
