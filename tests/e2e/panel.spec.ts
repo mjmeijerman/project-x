@@ -1,4 +1,5 @@
 import { expect, test } from './support/admin-session'
+import { setToken } from './support/appearance'
 
 /*
  * The panel answers when a person touches it.
@@ -62,9 +63,6 @@ test('a toggle that goes off takes its navigation entry with it, without a reloa
 test('a saved appearance changes the page it was saved on', async ({ page }) => {
   await page.goto('/admin/appearance')
 
-  const radius = page.getByLabel('Afronding (px)').first()
-  const save = page.getByRole('button', { name: 'Opslaan' }).first()
-
   const token = (property: string) =>
     page.evaluate((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(), property)
 
@@ -73,23 +71,23 @@ test('a saved appearance changes the page it was saved on', async ({ page }) => 
 
   // 0 is the hard case for a derived scale: every corner in the panel has to go square,
   // including the one Filament draws square by design.
-  await radius.fill('0')
-  await save.click()
+  //
+  // Every write below goes through `setToken`: it reads the field and moves it off the value
+  // it is asked for before writing that value, so the save is the test's and not the fixture's.
+  await setToken(page, 'Afronding (px)', '0')
 
   await expect.poll(() => token('--vakproef-radius')).toBe('0px')
   await expect.poll(barRadius).toBe('0px')
 
   // The other end of the same bound, so a rule that only ever zeroes passes nothing.
-  await radius.fill('32')
-  await save.click()
+  await setToken(page, 'Afronding (px)', '32')
 
   await expect.poll(() => token('--vakproef-radius')).toBe('32px')
   await expect.poll(barRadius).toBe('32px')
 
   // And a colour, which is not a length: the property is what the page re-reads, whatever
   // kind of token it came from.
-  await page.getByLabel('Primair').first().fill('#123456')
-  await save.click()
+  await setToken(page, 'Primair', '#123456')
 
   await expect.poll(() => token('--vakproef-primary')).toBe('#123456')
 })

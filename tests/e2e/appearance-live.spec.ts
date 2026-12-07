@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './support/admin-session'
+import { bound, other, save, setToken } from './support/appearance'
 
 /*
  * A save on Weergave is visible before the hand leaves the mouse.
@@ -82,26 +83,6 @@ const uploadCropper = (page: Page, upload: Upload) =>
   page.locator(upload === 'icon' ? '#favicon-cropper' : '#logo-cropper')
 
 /**
- * The form is bound, and this is the page saying so.
- *
- * Everything the operator touches here is Livewire's: `wire:model.blur` on the text and
- * number fields, `x-model` with `x-on:blur` on the colour pickers, `wire:click` on Save.
- * Those listeners are attached when the runtime starts and not before, and Livewire
- * publishes that moment itself: `initialRenderIsFinished` is set in the tick after
- * `Alpine.start()`, which is what walks the form and binds it. A control driven inside
- * that window keeps the value the server sent - the typing reaches nobody and the save
- * that follows writes the old one - which is the same shape as the field the bytes went
- * into before FilePond had taken it over.
- */
-async function bound(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () =>
-      (window as unknown as { Livewire?: { initialRenderIsFinished?: boolean } }).Livewire
-        ?.initialRenderIsFinished === true,
-  )
-}
-
-/**
  * The two readiness signals the page publishes before a field may be handed a file, the
  * same pair `panel-brand.spec.ts` waits for since #76, and neither of them a guess.
  *
@@ -178,20 +159,23 @@ test('a save on Weergave reaches the page that saved it, without a reload', asyn
   // mode: every one of them is visible in a different way, and a fix that only moves the
   // custom property passes the first assertion and none of the others.
   //
+  // Each field is read and then written with a value it is not holding, and the values the
+  // assertions below use are the ones written here: the seed, or a run before this one, may
+  // already be drawing any of them, and a test that assumes otherwise passes once and fails
+  // on the second run of its own file.
+  //
   // The label carries a required marker in its text, so the name is matched loosely; the
   // brand field is the first `Naam` on the page.
-  await page.getByLabel('Naam').first().fill('Kliniek Zonnewende')
-  await page.getByLabel('Primair').first().fill('#c81e1e')
-  await page.getByLabel('Afronding (px)').first().fill('20')
-  await page.getByLabel('Dichtheid').first().selectOption('roomy')
-  await page.getByLabel('Standaardweergave').first().selectOption('dark')
+  const name = await other(page, 'Naam', ['Kliniek Zonnewende', 'Praktijk Nieuwe Maan'])
+  const radius = await other(page, 'Afronding (px)', ['20', '8'])
+  const density = await other(page, 'Dichtheid', ['roomy', 'compact'])
+  const mode = await other(page, 'Standaardweergave', ['dark', 'light'])
 
-  await Promise.all([
-    page.waitForResponse(
-      (response) => response.url().includes('/livewire/update') && response.ok() && (response.request().postData() ?? '').includes('save'),
-    ),
-    page.getByRole('button', { name: 'Opslaan' }).first().click(),
-  ])
+  // The primary is not held in a variable: what it did is asserted where it is visible, on
+  // the two colours the panel paints from it.
+  await other(page, 'Primair', ['#c81e1e', '#1d4ed8'])
+
+  await save(page)
 
   // No `page.goto`, no `page.reload`, no waiting for the next request: what follows is the
   // page the operator is looking at, a moment after the click.
@@ -204,23 +188,32 @@ test('a save on Weergave reaches the page that saved it, without a reload', asyn
   await expect.poll(async () => (await shown(page)).button).not.toBe(before.button)
 
   // The radius, at a card's corner rather than in the token.
-  await expect.poll(async () => (await shown(page)).radius).toBe('20px')
+  await expect.poll(async () => (await shown(page)).radius).toBe(`${radius}px`)
 
   // Density is two variables and one row height, so the row is what proves the rule ran.
-  await expect.poll(async () => (await shown(page)).density).toBe('roomy')
-  await expect.poll(async () => (await shown(page)).row).toBe('1.15rem')
+  const rows: Record<string, string> = { compact: '.4rem', normal: '.75rem', roomy: '1.15rem' }
+
+  await expect.poll(async () => (await shown(page)).density).toBe(density)
+  await expect.poll(async () => (await shown(page)).row).toBe(rows[density])
 
   // Mode: the class Filament's own switch sets, and a surface that answers it.
-  await expect.poll(async () => (await shown(page)).dark).toBe(true)
+  await expect.poll(async () => (await shown(page)).dark).toBe(mode === 'dark')
   await expect.poll(async () => (await shown(page)).surface).not.toBe(before.surface)
 
   // The brand, in the panel's top bar, after a save and not after a refresh.
-  await expect.poll(async () => (await shown(page)).name).toBe('Kliniek Zonnewende')
+  await expect.poll(async () => (await shown(page)).name).toBe(name)
 
-  // The tab icon: the four links the pages emit, from the file that was just saved, and not
+  // The tab icon: the renditions the pages emit for the file that was just saved, and not
   // the layout's single frozen `.ico`.
-  await expect.poll(async () => (await shown(page)).icons).not.toEqual(before.icons)
-  await expect.poll(async () => (await shown(page)).icons.some((href) => href.includes('favicon-32.png'))).toBe(true)
+  //
+  // Asserted by what they are, and not by being different from the links the same instance
+  // emitted before: a run before this one saved the same names, so "different" is a property
+  // of the fixture and not of the save.
+  const icons = (await shown(page)).icons
+
+  for (const size of ['32', '96', '180']) {
+    expect(icons.some((href) => href.includes(`favicon-${size}.png`))).toBe(true)
+  }
 
   expect(new URL(page.url()).pathname).toBe('/admin/appearance')
 })
@@ -275,25 +268,7 @@ async function uploadLogo(page: Page, colour: string, width: number): Promise<vo
   )
 }
 
-/** Clicks Save and waits for the request that carries it, and for its answer. */
-async function save(page: Page): Promise<void> {
-  const saving = page.waitForRequest(
-    (request) =>
-      request.url().includes('/livewire/update') &&
-      request.method() === 'POST' &&
-      (request.postData() ?? '').includes('"save"'),
-  )
-
-  await page.getByRole('button', { name: 'Opslaan' }).first().click()
-
-  const response = await (await saving).response()
-
-  if (response === null || !response.ok()) {
-    throw new Error(`The save answered ${response?.status() ?? 'nothing'}.`)
-  }
-}
-
-/*
+/**
  * The height of the logo, from the field the operator changes.
  *
  * "ik wijzig hoogte van het logo en afronding. Afronding zie je gelijk, hoogte van het logo
@@ -321,10 +296,12 @@ test('the logo’s height follows a save without a reload', async ({ page }) => 
   const before = await shown(page)
 
   expect(before.logo).toContain('/brand/')
-  expect(before.logoHeight).not.toBe('72px')
 
-  await page.getByLabel('Hoogte van het logo (px)').first().fill('72')
-  await save(page)
+  // The value the page is drawing is not asserted to be something other than 72: the seed,
+  // or a run before this one, may be drawing exactly that, and a test that needs the
+  // instance to be holding something else is a test that fails on the second run. `setToken`
+  // reads the field and moves it, so the change is the test's and not the fixture's.
+  await setToken(page, 'Hoogte van het logo (px)', '72')
 
   await expect.poll(async () => (await shown(page)).logoHeight).toBe('72px')
 

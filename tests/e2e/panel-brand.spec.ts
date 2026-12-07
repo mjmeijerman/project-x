@@ -1,4 +1,5 @@
 import { type Page, expect, test } from './support/admin-session'
+import { setToken } from './support/appearance'
 
 /*
  * The brand in the panel's top bar is the site's brand, and its logo is the height the
@@ -45,16 +46,6 @@ const wordmark = (page: Page): Promise<Buffer> =>
     })
     .then((data) => Buffer.from(data.replace(/^data:image\/png;base64,/, ''), 'base64'))
 
-/** The panel's Save: one live request, waited for, so the next page is the saved one. */
-const save = async (page: Page): Promise<void> => {
-  const saving = page.waitForRequest(
-    (request) => request.url().includes('/livewire/update') && (request.postData() ?? '').includes('"save"'),
-  )
-
-  await page.getByRole('button', { name: 'Opslaan' }).first().click()
-  await (await saving).response()
-}
-
 test.use({ viewport: { width: 1440, height: 900 } })
 
 test('the top bar draws the brand in the site’s type, at the height the token asks for', async ({ page }) => {
@@ -90,10 +81,11 @@ test('the top bar draws the brand in the site’s type, at the height the token 
   await expect(cropper).toHaveAttribute('data-cropper-output', /^data:image\/png/)
 
   // The tallest height the token allows, so a cap on the picture is the thing that shows.
-  const height = page.getByLabel('Hoogte van het logo (px)').first()
-  await height.fill('96')
-  await height.blur()
-  await save(page)
+  //
+  // Through `setToken`, which reads the field first: the seed, or an earlier run of this
+  // file, may be holding 96 already, and a field given the value it holds asks the panel for
+  // nothing - the save that follows would then be waited for and never sent.
+  await setToken(page, 'Hoogte van het logo (px)', '96')
 
   // The site's own brand, for comparison: the public header draws the same component.
   await page.goto('/')

@@ -27,6 +27,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
+import { save } from './support/appearance';
 import { signInAsAdmin } from './support/second-factor';
 
 const RED: Rgb = { r: 255, g: 0, b: 0 };
@@ -163,30 +164,12 @@ async function samplePng(page: Page, source: string): Promise<Rgb & { ratio: num
   }, source);
 }
 
-/**
- * Clicks Save and waits for the save to have landed.
- *
+/*
  * A click returns when the browser has dispatched it, not when the server has answered, and
  * the save writes the renditions before it updates the row: navigating away straight after
- * the click reads the appearance from before it. Waiting for the request that carries the
- * `save` call, and for its answer, is waiting for the save itself.
+ * the click reads the appearance from before it. That wait is `save`, in
+ * `support/appearance.ts`.
  */
-async function save(page: Page): Promise<void> {
-  const saving = page.waitForRequest(
-    (request) =>
-      request.url().includes('/livewire/update') &&
-      request.method() === 'POST' &&
-      (request.postData() ?? '').includes('"save"'),
-  );
-
-  await page.getByRole('button', { name: /Opslaan|Save/ }).first().click();
-
-  const response = await (await saving).response();
-
-  if (response === null || !response.ok()) {
-    throw new Error(`The save answered ${response?.status() ?? 'nothing'}.`);
-  }
-}
 
 test('the cropper shows the same crop in the previews and in the file it saves', async ({
   page,

@@ -23,6 +23,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
+import { save } from './support/appearance';
 import { signInAsAdmin } from './support/second-factor';
 
 /** The favicon field, found by its own label: the page has two uploads, and position lies. */
@@ -109,24 +110,6 @@ async function handOverPhoto(page: Page): Promise<number> {
 
     return blob.size;
   });
-}
-
-/** Clicks Save and waits for the save to have landed. */
-async function save(page: Page): Promise<void> {
-  const saving = page.waitForRequest(
-    (request) =>
-      request.url().includes('/livewire/update') &&
-      request.method() === 'POST' &&
-      (request.postData() ?? '').includes('"save"'),
-  );
-
-  await page.getByRole('button', { name: /Opslaan|Save/ }).first().click();
-
-  const response = await (await saving).response();
-
-  if (response === null || !response.ok()) {
-    throw new Error(`The save answered ${response?.status() ?? 'nothing'}.`);
-  }
 }
 
 test('a 5 MB phone photo is made square and small for us, and the four previews follow it', async ({
