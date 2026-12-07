@@ -32,7 +32,10 @@ const wordmark = (page: Page): Promise<Buffer> =>
       const context = canvas.getContext('2d')
 
       if (context === null) {
-        return ''
+        // An empty wordmark is not a wordmark: zero bytes reach the field, the cropper opens
+        // on a picture that cannot decode and closes again, and the failure surfaces as a
+        // hidden dialog. Say what actually happened instead.
+        throw new Error('the page refused a 2d canvas, so there is no wordmark to upload')
       }
 
       context.fillStyle = '#1d4ed8'
@@ -57,16 +60,34 @@ test.use({ viewport: { width: 1440, height: 900 } })
 test('the top bar draws the brand in the site’s type, at the height the token asks for', async ({ page }) => {
   await page.goto('/admin/appearance')
 
-  // An uploaded wordmark is what makes the panel draw a name at all: without a logo
-  // Filament draws the name itself and the top bar's brand block is not there.
-  await page
+  const cropper = page.locator('#logo-cropper')
+  const logoInput = page
     .locator('.fi-fo-file-upload')
     .filter({ has: page.locator('input[aria-labelledby="form.logo-label"]') })
     .locator('input[aria-labelledby="form.logo-label"]')
-    .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: await wordmark(page) })
 
-  await expect(page.locator('#logo-cropper')).toBeVisible()
-  await page.locator('#logo-cropper .cropper-use').click()
+  // Two readiness signals before the file is handed over, and neither is a guess: the
+  // cropper publishes `data-cropper-ready` once the document listener that catches the
+  // chosen file is attached, and FilePond marks the field's input `filepond--browser` once
+  // it has taken that input over. FilePond *replaces* the input while it mounts - the node
+  // the page shipped ends up detached, a new one carries the class - and a change event
+  // fired on the replaced node bubbles to nobody: not to the cropper, which listens on the
+  // document, and not to the field. Handing the bytes over inside that window loses them
+  // silently and leaves the dialog hidden for the whole poll.
+  await expect(cropper).toHaveAttribute('data-cropper-ready', '1')
+  await expect(logoInput).toHaveClass(/filepond--browser/)
+
+  // An uploaded wordmark is what makes the panel draw a name at all: without a logo
+  // Filament draws the name itself and the top bar's brand block is not there.
+  await logoInput.setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: await wordmark(page) })
+
+  // The cropper's own readout is the receipt: it can show the picture's size only once the
+  // bytes arrived and decoded, so a file that went nowhere fails here, by name, instead of
+  // passing on a dialog that merely lost `hidden`.
+  await expect(cropper).toBeVisible()
+  await expect(cropper.locator('.cropper-size')).toContainText('400 × 100')
+  await cropper.locator('.cropper-use').click()
+  await expect(cropper).toHaveAttribute('data-cropper-output', /^data:image\/png/)
 
   // The tallest height the token allows, so a cap on the picture is the thing that shows.
   const height = page.getByLabel('Hoogte van het logo (px)').first()
