@@ -29,6 +29,11 @@ declare(strict_types=1);
  * The decision script is proved by running it: .github/scripts/dependabot-decision.test.sh
  * is the shell half (thirteen cases, no GitHub, no token), and it runs inside `make ci`
  * because this test runs it.
+ *
+ * The workflow's own step bodies are proved the same way by
+ * .github/scripts/dependabot-automerge-step.test.sh, also run from here: they are pulled
+ * out of the YAML and executed under `bash -e`, the shell GitHub uses, so a step that
+ * dies on a deliberately non-zero exit cannot pass as a decision.
  */
 
 use Illuminate\Support\Facades\Process;
@@ -153,6 +158,36 @@ it('waits for the check names ci actually publishes', function (): void {
     sort($fromWorkflow);
 
     expect($fromWorkflow)->toBe($fromCi);
+});
+
+it('reads a refused verdict as a decision, not as a crash', function (): void {
+    // The failure this pins: dependabot-decision.sh answers 0 allow, 10 wait, 20 refuse,
+    // the step runs under `bash -e`, so `output=$(...)` followed by `status=$?` ended the
+    // step on the non-zero substitution. Every Dependabot pull request went red with
+    // "Process completed with exit code 20", no summary was written, and nothing merged -
+    // including ten open pull requests, which is how this was found.
+    $run = Process::path(base_path())->run('bash .github/scripts/dependabot-automerge-step.test.sh');
+
+    if ($run->exitCode() !== 0) {
+        $this->fail("dependabot-automerge-step.test.sh failed (exit {$run->exitCode()}):\n".$run->output().$run->errorOutput());
+    }
+
+    expect($run->output())
+        ->toContain('cases passed')
+        ->not->toContain('FAIL');
+
+    $workflow = dependencyAutomationWithoutComments('.github/workflows/dependabot-automerge.yml');
+
+    // The exit code is captured as a value. A bare `status=$?` after a command
+    // substitution is the bug, and it is invisible until a refusal meets `-e`.
+    expect($workflow)
+        ->toContain('|| status=$?')
+        ->not->toMatch('/^[ \t]*status=\$\?[ \t]*$/m');
+
+    // A refused major explains itself in green, because the merge is still gated on allow.
+    expect($workflow)
+        ->toContain('::notice::not merging:')
+        ->toContain("if: steps.gate.outputs.decision == 'allow'");
 });
 
 it('can build and deploy a merge no push event announced', function (): void {
