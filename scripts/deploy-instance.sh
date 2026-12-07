@@ -15,20 +15,34 @@
 #                             default: one is per instance, and a wrong one is invisible.
 #   3. compare with the tag it deployed last time, and stop if it is the same one
 #                             a re-run of the same sha is not a deploy, and must not
-#                             restart a healthy stack (the deploy is idempotent)
-#   4. pull the image         fail here and nothing has changed
-#   5. migrate                an explicit step, before the new containers exist, so a
+#                             restart a healthy stack (the deploy is idempotent). The
+#                             nginx config is part of that comparison: an edited
+#                             nginx.conf behind the same tag is a deploy, and then it
+#                             is *only* the config - no pull, no migrate, no `up`,
+#                             because nothing in the image moved.
+#   4. validate nginx.conf    against the image that will load it, in a container that is
+#                             thrown away. A config nginx refuses stops the deploy here,
+#                             before anything is pulled or migrated - the same promise the
+#                             migration makes, one step earlier.
+#   5. pull the image         fail here and nothing has changed
+#   6. migrate                an explicit step, before the new containers exist, so a
 #                             failed migration leaves the previous tag serving
-#   6. up                     recreate what changed, leave the rest alone - and an edited
+#   7. up                     recreate what changed, leave the rest alone - and an edited
 #                             .env is *not* part of "what changed": compose does
 #                             not look inside the file, and Laravel caches its config at
 #                             boot. Change the file by hand and run
 #                             `docker compose --project-name <instance> --env-file
 #                             .env up -d --force-recreate`, or the stack keeps
 #                             serving the old values.
-#   7. wait for /up           with the instance's own Host header: a stack that answers
+#   8. apply the nginx config a copy changes the file and the service definition does not,
+#                             so `up` leaves nginx running: reload it, or recreate that
+#                             one container when the copy replaced the file its bind
+#                             mount pinned. Both end by asking the container which config
+#                             it holds, and failing the deploy when the answer is not the
+#                             one this deploy shipped.
+#   9. wait for /up           with the instance's own Host header: a stack that answers
 #                             under another name is a stack with the wrong APP_URL
-#   8. roll back on failure   to the tag that was deployed before, and exit non-zero, so
+#  10. roll back on failure   to the tag that was deployed before, and exit non-zero, so
 #                             the run is red and the instance is not left half-new
 #
 # The one thing it cannot undo is a migration: the new schema stays when the image goes
@@ -130,10 +144,180 @@ compose() { docker compose --project-name "$INSTANCE" --env-file "$ENV_FILE" "$@
 DEPLOYED_FILE="$DIR/.deployed-tag"
 previous="$(cat "$DEPLOYED_FILE" 2>/dev/null || true)"
 
+# The nginx config this instance's container was last told to load, as a sha of the file.
+# A config is the one part of a deploy compose does not compare: an edit behind a bind
+# mount changes neither the image nor the service definition, so `up -d` leaves the nginx
+# container alone and it keeps serving the config it started with. #72 shipped a policy
+# for static files exactly that way - /opt/vakproef1/nginx.conf was current, .deployed-tag
+# was the new sha, and `docker exec vakproef1-nginx-1 grep -c file_csp
+# /etc/nginx/conf.d/default.conf` answered 0 for weeks while /favicon.ico carried no policy
+# at all. This file is what lets a deploy notice. Absent (a box deployed before this line
+# existed) means "not known to be served", so the first deploy after it applies what is on
+# disk instead of trusting a tag.
+CONFIG_FILE="$DIR/.deployed-nginx"
+applied_config="$(cat "$CONFIG_FILE" 2>/dev/null || true)"
+# Empty when the file is not here at all, so `--status` still says what it knows and the deploy
+# itself dies with the one sentence that explains what is missing.
+shipped_config="$( [ -f "$DIR/nginx.conf" ] && sha256sum "$DIR/nginx.conf" | awk '{print $1}' || true)"
+
 image_for() { printf '%s:%s' "$IMAGE_REF" "$1"; }
 
 running() {
     [ -n "$(compose ps --status running --quiet app 2>/dev/null || true)" ]
+}
+
+# -- the nginx config, in the container that serves it ------------------------
+
+# The last config this instance is known to have served, kept as content and not only as a
+# sha: a config nginx refuses is already on disk - the copy happened before this script ran,
+# and the bind mount means the running container reads that path - so putting the last good
+# one back is what makes "the stack was not touched" true of the disk too, and not only of the
+# process that is still holding yesterday's config in memory.
+LAST_GOOD="$DIR/.nginx.conf.last-good"
+
+restore_last_good_config() {
+    [ -f "$LAST_GOOD" ] || return 0
+
+    cat "$LAST_GOOD" > "$DIR/nginx.conf"
+    printf 'deploy: put the config this instance last served back on disk (%s), so a restart of its nginx does not load the refused one\n' \
+        "$(sha256sum "$DIR/nginx.conf" | awk '{print $1}' | cut -c1-12)" >&2
+}
+
+# The image this stack runs nginx from, read from the stack and not assumed: a probe against
+# a different nginx than the one that will load the file proves something about the wrong
+# binary. The running container is the truth when there is one; on a first deploy it is the
+# compose file that says it.
+nginx_image() {
+    local image
+
+    image="$(compose ps -q nginx 2>/dev/null | head -1 \
+        | xargs -r docker inspect --format '{{.Config.Image}}' 2>/dev/null || true)"
+
+    if [ -z "$image" ]; then
+        image="$(compose config --images 2>/dev/null | grep -E 'nginx:' | head -1 || true)"
+    fi
+
+    printf '%s' "$image"
+}
+
+# Validate the file this deploy shipped, not the file the container happens to hold.
+#
+# That distinction is the whole defect: after a copy that replaced the inode, the file inside
+# the container and the file next to this script are two different files with one name, so
+# `compose exec nginx nginx -t` validates yesterday's config and happily passes. Here the
+# shipped file is mounted where the compose file mounts it, in a container that is thrown
+# away afterwards - so this fails on a config the running nginx is not even holding.
+validate_shipped_config() {
+    if [ -z "$1" ]; then
+        printf 'deploy: cannot tell which nginx image to validate against\n' >&2
+        return 1
+    fi
+
+    docker run --rm -v "$DIR/nginx.conf:/etc/nginx/conf.d/default.conf:ro" "$1" nginx -t
+}
+
+# The inode answers "does this container read the file on disk": a bind mount of a file pins
+# one inode, and a copy that writes a new file and renames it over the old one (rsync does
+# that by default) leaves the container reading the copy it was created with.
+container_config_inode() {
+    docker exec "$1" stat -c %i /etc/nginx/conf.d/default.conf 2>/dev/null || true
+}
+
+# What the container actually holds, which is the second question: the same path is not the
+# same content, and only the content says a reload or a recreate did anything.
+container_config_sha() {
+    docker exec "$1" sha256sum /etc/nginx/conf.d/default.conf 2>/dev/null | awk '{print $1}' || true
+}
+
+# Make the running nginx serve the config on disk, or fail the deploy saying why not.
+#
+# Two ways, and the file system decides which one:
+#
+#   reload     the container still reads the file on disk, so nginx loaded a config from
+#              this path when it started and one HUP makes it read the current edition.
+#              No downtime, nothing else restarted, no request lost: the normal case, and
+#              the reason this is a reload rather than a recreate (a recreate is a second
+#              of the instance's only listener, on every deploy, for nothing).
+#   recreate   the copy replaced the inode, so the container and the host hold different
+#              files with the same name. A reload re-reads the container's own copy and
+#              reports success - the deploy that lies. Only a new container re-resolves the
+#              bind mount, so that is the one case that pays for it.
+#
+# Both end in the same two witnesses, asked inside the container: it holds the inode that is
+# on disk, and it holds the content this deploy shipped. "The reload exited 0" is a claim
+# about a signal, never about a file.
+apply_nginx_config() {
+    local id
+
+    id="$(compose ps -q nginx 2>/dev/null | head -1 || true)"
+    if [ -z "$id" ]; then
+        printf 'deploy: %s has no nginx container to serve its config\n' "$INSTANCE" >&2
+        return 1
+    fi
+
+    if [ "$(container_config_inode "$id")" != "$(stat -c %i "$DIR/nginx.conf")" ]; then
+        echo "deploy: $INSTANCE nginx still holds the config the copy replaced; recreating that container to re-resolve the mount"
+
+        compose up -d --no-deps --force-recreate nginx || {
+            printf 'deploy: %s nginx did not come back after the recreate\n' "$INSTANCE" >&2
+            return 1
+        }
+
+        id="$(compose ps -q nginx 2>/dev/null | head -1 || true)"
+    else
+        compose exec -T nginx nginx -t || return 1
+        compose exec -T nginx nginx -s reload || return 1
+    fi
+
+    if [ -z "$id" ]; then
+        printf 'deploy: %s has no nginx container after applying its config\n' "$INSTANCE" >&2
+        return 1
+    fi
+
+    if [ "$(container_config_inode "$id")" != "$(stat -c %i "$DIR/nginx.conf")" ]; then
+        printf 'deploy: %s nginx is not holding the config on disk after the apply\n' "$INSTANCE" >&2
+        return 1
+    fi
+
+    if [ "$(container_config_sha "$id")" != "$shipped_config" ]; then
+        printf 'deploy: %s nginx holds a different config than the one this deploy shipped\n' "$INSTANCE" >&2
+        return 1
+    fi
+
+    # Recorded here and nowhere earlier: this file means "the container is holding this
+    # config", and the idempotency check in a minute has to be able to trust it. The content
+    # is kept next to the sha for the one case that needs it: a later config that nginx
+    # refuses gets replaced by this one.
+    printf '%s\n' "$shipped_config" > "$CONFIG_FILE"
+    cp "$DIR/nginx.conf" "$LAST_GOOD"
+    printf 'deploy: nginx serves the shipped config (%s)\n' "${shipped_config:0:12}"
+}
+
+# What nginx answers, not what it was told: the number of Content-Security-Policy headers on
+# a file the image serves from disk. One is the point of the map in deploy/nginx.conf; zero
+# is the defect this whole step exists for, and two would be the intersection the panel's
+# Alpine components died on. A line in the log and not an exit code: which policy a path
+# carries is deploy/nginx.conf's business, and tests/Arch/EdgeHeaderConfigTest.php owns it.
+static_file_policy_headers() {
+    if ! command -v curl >/dev/null 2>&1; then
+        printf 'not checked (no curl here)'
+        return 0
+    fi
+
+    curl -sI --max-time 5 -H "Host: $APP_HOST" "http://127.0.0.1:$APP_PORT/favicon.ico" 2>/dev/null \
+        | grep -ci '^content-security-policy:' || true
+}
+
+# What /up answers right now, so a failure can say what changed and what did not: an
+# instance that was already answering 500 before a config-only deploy is not an instance
+# this deploy broke, and a report that does not say so sends someone to the wrong log.
+up_code() {
+    if command -v curl >/dev/null 2>&1; then
+        curl -s -o /dev/null -w '%{http_code}' --max-time 5 \
+            -H "Host: $APP_HOST" "http://127.0.0.1:$APP_PORT/up" 2>/dev/null || printf 'no answer'
+    else
+        printf 'unknown (no curl here)'
+    fi
 }
 
 # One HTTP request per second to the published port, with the instance's own name: a 200
@@ -159,10 +343,22 @@ healthy() {
     return 1
 }
 
+# The end of a deploy that worked, in one place: a config-only deploy and a tag deploy reach
+# the same three witnesses (the recorded tag, /up under the instance's own Host header, and
+# the policy a static file answers with), and neither may report success without them.
+deployed() {
+    printf '%s\n' "$TAG" > "$DEPLOYED_FILE"
+    echo "deploy: $INSTANCE is on $TAG; $APP_URL answered /up 200 on 127.0.0.1:$APP_PORT"
+    printf 'deploy: a static file answers with %s Content-Security-Policy header(s)\n' "$(static_file_policy_headers)"
+    echo "deploy: mail $(mail_state)"
+    compose ps
+}
+
 report_state() {
     printf 'deploy: instance %s, directory %s\n' "$INSTANCE" "$DIR"
     printf 'deploy: url %s -> 127.0.0.1:%s\n' "$APP_URL" "$APP_PORT"
     printf 'deploy: deployed tag %s\n' "${previous:-<none>}"
+    printf 'deploy: nginx config %s\n' "${applied_config:-<not recorded>}"
     printf 'deploy: image %s\n' "$(image_for "${previous:-latest}")"
     printf 'deploy: mail %s\n' "$(mail_state)"
     compose ps || true
@@ -201,6 +397,8 @@ fi
 
 [ -n "$TAG" ] || die "usage: $0 [--dir <path>] [--wait <s>] [--no-pull] [--status] <tag>"
 
+[ -n "$shipped_config" ] || die "$DIR/nginx.conf is missing: deploy/nginx.conf is copied next to this script on every deploy, and the instance's nginx container serves exactly that file"
+
 # The two values a stack cannot boot without, said here rather than 90 seconds later in a
 # container's log: an empty APP_KEY is replaced by key:generate on the first boot, and
 # every session, every encrypted column and every signed link dies with it; an empty
@@ -235,9 +433,60 @@ fi
 
 IMAGE="$(image_for "$TAG")"
 
-if [ "$TAG" = "$previous" ] && running && healthy; then
-    echo "deploy: $INSTANCE is already on $TAG and answers $APP_URL -> /up 200; nothing to do"
+# The tag and the config, both. A deploy of the same tag with an edited nginx.conf is not a
+# no-op: .deployed-tag says which image is live and cannot say whether the running nginx ever
+# loaded the file next to it. That is the sha in .deployed-nginx, and it is why an edit alone
+# still reaches the reload below.
+if [ "$TAG" = "$previous" ] && running && healthy && [ "$applied_config" = "$shipped_config" ]; then
+    echo "deploy: $INSTANCE is already on $TAG and serves the shipped nginx config; nothing to do"
     exit 0
+fi
+
+# -- the config, before anything is touched ----------------------------------
+#
+# Before the pull and the migration, so a config nginx refuses costs this instance nothing:
+# the promise a failed migration already makes, one step earlier and cheaper.
+NGINX_IMAGE="$(nginx_image)"
+if [ -z "$NGINX_IMAGE" ]; then
+    printf 'deploy: cannot tell which nginx image %s runs, so its config cannot be validated\n' "$INSTANCE" >&2
+    exit 1
+fi
+
+echo "deploy: validating nginx.conf against $NGINX_IMAGE"
+if ! validate_shipped_config "$NGINX_IMAGE"; then
+    printf 'deploy: nginx refused the shipped config; nothing was pulled, nothing was migrated and %s is still on %s\n' \
+        "$INSTANCE" "${previous:-nothing}" >&2
+    restore_last_good_config
+    exit 1
+fi
+
+# The tag did not move, so nothing in the image changed and no migration can be new: the only
+# thing that changed is the file next to the compose file, and applying that alone is also the
+# only correct thing to do. `compose run --rm app php artisan migrate` boots a second copy of
+# the app against the same storage volume, the entrypoint clears and rebuilds the compiled
+# views, and the *running* app is left holding paths to view files that are now gone: every
+# page then dies on `filemtime(): stat failed for .../storage/framework/views/<hash>.php` and
+# /up answers 500. A tag move recreates the app and hides that; here nothing would recreate it.
+if [ "$TAG" = "$previous" ] && running; then
+    echo "deploy: $TAG is already running, so only the shipped nginx config is applied"
+
+    before="$(up_code)"
+    if [ "$before" != "200" ]; then
+        printf 'deploy: %s answered /up %s before this deploy touched anything; only the nginx config changes here\n' \
+            "$INSTANCE" "$before" >&2
+    fi
+
+    if apply_nginx_config && healthy; then
+        deployed
+        exit 0
+    fi
+
+    echo "deploy: $INSTANCE did not serve the shipped nginx config" >&2
+    compose ps >&2 || true
+    compose logs --tail 40 nginx app >&2 || true
+    printf 'deploy: %s is still on %s; /up answered %s before the config change and %s after it, and a person has to look at it\n' \
+        "$INSTANCE" "$TAG" "$before" "$(up_code)" >&2
+    exit 1
 fi
 
 if [ "$PULL" = yes ]; then
@@ -262,11 +511,8 @@ if ! compose run --rm --no-deps app php artisan migrate --force --no-interaction
 fi
 
 echo "deploy: starting $TAG"
-if compose up -d --remove-orphans --no-build && healthy; then
-    printf '%s\n' "$TAG" > "$DEPLOYED_FILE"
-    echo "deploy: $INSTANCE is on $TAG; $APP_URL answered /up 200 on 127.0.0.1:$APP_PORT"
-    echo "deploy: mail $(mail_state)"
-    compose ps
+if compose up -d --remove-orphans --no-build && apply_nginx_config && healthy; then
+    deployed
     exit 0
 fi
 

@@ -208,6 +208,12 @@ cd /opt/vakproef1
 docker compose --project-name vakproef1 --env-file .env up -d --force-recreate
 ```
 
+**Een gewijzigde `nginx.conf` bereikt de container pas na een reload, en `deploy-instance.sh`
+doet die zelf** (met een `nginx -t` van de nieuwe file vóór de pull, en daarna `nginx -s reload`,
+of een recreate van alleen `nginx` als de kopie de inode van de file verving). Compose vergelijkt
+de service en nooit de inhoud van een bind mount, dus `up -d` alleen laat nginx op zijn oude
+config staan. Een config die `nginx -t` niet haalt breekt de deploy af vóór er iets verandert.
+
 Met de hand, op de server (of `gh workflow run deploy -f tag=<sha>`):
 
 ```sh
