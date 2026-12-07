@@ -68,8 +68,66 @@ const shown = (page: Page): Promise<Shown> =>
     }
   })
 
+/** The appearance form's two uploads, by the label each field belongs to. */
+type Upload = 'icon' | 'logo'
+
+const field = (page: Page, upload: Upload) =>
+  page.locator('.fi-fo-file-upload').filter({ has: page.locator(`input[aria-labelledby="form.${upload}-label"]`) })
+
+const fileInput = (page: Page, upload: Upload) =>
+  field(page, upload).locator(`input[aria-labelledby="form.${upload}-label"]`)
+
+/** The cropper that owns one of those fields, never the other one beside it. */
+const uploadCropper = (page: Page, upload: Upload) =>
+  page.locator(upload === 'icon' ? '#favicon-cropper' : '#logo-cropper')
+
+/**
+ * The form is bound, and this is the page saying so.
+ *
+ * Everything the operator touches here is Livewire's: `wire:model.blur` on the text and
+ * number fields, `x-model` with `x-on:blur` on the colour pickers, `wire:click` on Save.
+ * Those listeners are attached when the runtime starts and not before, and Livewire
+ * publishes that moment itself: `initialRenderIsFinished` is set in the tick after
+ * `Alpine.start()`, which is what walks the form and binds it. A control driven inside
+ * that window keeps the value the server sent - the typing reaches nobody and the save
+ * that follows writes the old one - which is the same shape as the field the bytes went
+ * into before FilePond had taken it over.
+ */
+async function bound(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { Livewire?: { initialRenderIsFinished?: boolean } }).Livewire
+        ?.initialRenderIsFinished === true,
+  )
+}
+
+/**
+ * The two readiness signals the page publishes before a field may be handed a file, the
+ * same pair `panel-brand.spec.ts` waits for since #76, and neither of them a guess.
+ *
+ * The cropper sets `data-cropper-ready="1"` on its own element once the document listener
+ * that keeps the chosen file away from the upload library is attached, and FilePond marks
+ * the field's input `filepond--browser` once it has taken that input over. FilePond
+ * *replaces* the input while it mounts: the node the page shipped ends up detached and a
+ * new one inside `.filepond--root` carries the class. A cropper that recorded the shipped
+ * node - which is what the document listener does when the change arrives early - hands
+ * the cropped file to a node nobody listens on, the field never gets an item, and the
+ * dialog closes over a file that went nowhere. Nothing on the page reports an error.
+ */
+async function fieldReady(page: Page, upload: Upload) {
+  const cropper = uploadCropper(page, upload)
+  const input = fileInput(page, upload)
+
+  await expect(cropper).toHaveAttribute('data-cropper-ready', '1')
+  await expect(input).toHaveClass(/filepond--browser/)
+
+  return { cropper, input }
+}
+
 test('a save on Weergave reaches the page that saved it, without a reload', async ({ page }) => {
   await page.goto('/admin/appearance')
+
+  await bound(page)
 
   const before = await shown(page)
 
@@ -91,7 +149,9 @@ test('a save on Weergave reaches the page that saved it, without a reload', asyn
     return canvas.toDataURL('image/png')
   })
 
-  await page.locator('input[aria-labelledby="form.icon-label"]').setInputFiles({
+  const icon = await fieldReady(page, 'icon')
+
+  await icon.input.setInputFiles({
     name: 'favicon.png',
     mimeType: 'image/png',
     buffer: Buffer.from(square.replace(/^data:image\/png;base64,/, ''), 'base64'),
@@ -99,15 +159,19 @@ test('a save on Weergave reaches the page that saved it, without a reload', asyn
 
   // A raster file is the cropper's, not the field's: it takes the change event before the
   // upload library sees it, and hands the field the square that was chosen. The operator
-  // presses the same button.
-  await expect(page.locator('#favicon-cropper')).toBeVisible()
-  await page.locator('#favicon-cropper .cropper-use').click()
+  // presses the same button. The cropper's own readout is the receipt that the bytes
+  // arrived and decoded, so a file that went nowhere fails here, by name, instead of
+  // passing on a dialog that merely lost `hidden`.
+  await expect(icon.cropper).toBeVisible()
+  await expect(icon.cropper.locator('.cropper-size')).toContainText('64 × 64')
+  await icon.cropper.locator('.cropper-use').click()
 
   // The renditions are written before the row is updated, so the save waits for the field
   // to have taken the file rather than for a fixed pause.
-  const field = page.locator('.fi-fo-file-upload').filter({ has: page.locator('input[aria-labelledby="form.icon-label"]') })
-
-  await expect(field.locator('.filepond--item').first()).toHaveAttribute('data-filepond-item-state', 'processing-complete')
+  await expect(field(page, 'icon').locator('.filepond--item').first()).toHaveAttribute(
+    'data-filepond-item-state',
+    'processing-complete',
+  )
 
   // A colour far from the shipped green, a name that shares no word with the old one, a
   // radius at a value the panel does not use anywhere, the other density, and the other
@@ -161,10 +225,6 @@ test('a save on Weergave reaches the page that saved it, without a reload', asyn
   expect(new URL(page.url()).pathname).toBe('/admin/appearance')
 })
 
-/** The logo field, found by its own label: the appearance form has a favicon upload beside it. */
-const logoField = (page: Page) =>
-  page.locator('.fi-fo-file-upload').filter({ has: page.locator('input[aria-labelledby="form.logo-label"]') })
-
 /**
  * Hands the logo field a wide, flat picture - a mark, not a square - and lets the cropper
  * hand the frame back to the field.
@@ -172,7 +232,8 @@ const logoField = (page: Page) =>
  * The cropper binds itself to the document once, on load, and takes the change event before
  * the upload library sees it (the same reason the favicon in the first test is uploaded
  * before anything is edited). Every caller here loads the page first, so the cropper holding
- * the file is the one this document has.
+ * the file is the one this document has - and waits for the same two readiness signals the
+ * first test waits for, because "on load" and "mounted" are two different moments here.
  */
 async function uploadLogo(page: Page, colour: string, width: number): Promise<void> {
   const data = await page.evaluate(
@@ -192,20 +253,23 @@ async function uploadLogo(page: Page, colour: string, width: number): Promise<vo
     { colour, width },
   )
 
-  await logoField(page)
-    .locator('input[aria-labelledby="form.logo-label"]')
-    .setInputFiles({
-      name: 'logo.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from(data.replace(/^data:image\/png;base64,/, ''), 'base64'),
-    })
+  const logo = await fieldReady(page, 'logo')
 
-  // The cropper's own readiness mark, then the operator's button: the crop it publishes is
-  // what the field uploads, so waiting for the button is waiting for the file.
-  await expect(page.locator('#logo-cropper')).toBeVisible()
-  await page.locator('#logo-cropper .cropper-use').click()
+  await logo.input.setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(data.replace(/^data:image\/png;base64,/, ''), 'base64'),
+  })
 
-  await expect(logoField(page).locator('.filepond--item').first()).toHaveAttribute(
+  // The cropper's own readiness mark, then its readout as the receipt that the bytes arrived
+  // and decoded, then the operator's button: the crop it publishes is what the field uploads,
+  // so the file it hands over is the thing to wait for and not the button's clock.
+  await expect(logo.cropper).toBeVisible()
+  await expect(logo.cropper.locator('.cropper-size')).toContainText(`${width} × ${Math.round(width / 4)}`)
+  await logo.cropper.locator('.cropper-use').click()
+  await expect(logo.cropper).toHaveAttribute('data-cropper-output', /^data:image\/png/)
+
+  await expect(field(page, 'logo').locator('.filepond--item').first()).toHaveAttribute(
     'data-filepond-item-state',
     'processing-complete',
   )
@@ -241,6 +305,8 @@ async function save(page: Page): Promise<void> {
 test('the logo’s height follows a save without a reload', async ({ page }) => {
   await page.goto('/admin/appearance')
 
+  await bound(page)
+
   // The height needs something to be applied to: an instance with no logo draws its name,
   // and a `img.fi-logo` is what the panel paints a height on.
   await uploadLogo(page, '#1d4ed8', 400)
@@ -249,6 +315,8 @@ test('the logo’s height follows a save without a reload', async ({ page }) => 
   // A page served with the logo in it: this is the markup a visitor gets, not the fragment a
   // save patched into a layout that was rendered without one.
   await page.goto('/admin/appearance')
+
+  await bound(page)
 
   const before = await shown(page)
 
@@ -273,10 +341,15 @@ test('the logo’s height follows a save without a reload', async ({ page }) => 
  */
 test('a new logo is a new URL, so the browser cannot keep the old one', async ({ page }) => {
   await page.goto('/admin/appearance')
+
+  await bound(page)
+
   await uploadLogo(page, '#1d4ed8', 400)
   await save(page)
 
   await page.goto('/admin/appearance')
+
+  await bound(page)
 
   const before = await shown(page)
 
@@ -327,6 +400,12 @@ const specimenPaint = async (
 
 test('the specimen lives in a frame of its own, and a typed colour paints it without a save', async ({ page }) => {
   await page.goto('/admin/appearance')
+
+  // The colour field is a picker, and a picker is Alpine's: `x-model` holds what is typed
+  // and `x-on:blur` is what sends it. Neither exists until the runtime has started, so the
+  // typing waits for the page to say it has - otherwise the frame below is measured on a
+  // draft the typing never reached.
+  await bound(page)
 
   // The tab that is on screen: both modes are rendered, each with its own frame.
   const specimen = page.locator('[data-specimen-frames]:visible')
