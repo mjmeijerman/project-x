@@ -134,6 +134,7 @@ return [
         'passed' => 'Passed',
         'failed' => 'Not passed',
         'retry_at' => 'You can try again from :time.',
+        'retake' => 'Try again',
         'certificate' => 'View your certificate',
         'minutes' => ':minutes minutes',
         'objectives' => 'What you learn here',
