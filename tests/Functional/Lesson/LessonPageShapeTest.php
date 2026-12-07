@@ -286,9 +286,11 @@ it('renders the verdict of an attempt inside the quiz block the anchor names', f
 
     // One block, one id: the sentence and the questions that earned it are anchored
     // together, so checking answers can land on both instead of at the top of the page.
+    // The attempt finished the lesson, so the block keeps the verdict and loses the form:
+    // a finished lesson is read, never answered a second time.
     expect(shapeCount($document, '//*[@id="quiz"][contains(@class, "quiz-block")]'))->toBe(1)
         ->and(shapeCount($document, '//*[@id="quiz"]//ol[contains(@class, "feedback")]/li'))->toBe(1)
-        ->and(shapeCount($document, '//*[@id="quiz"]//form[@data-quiz]'))->toBe(1);
+        ->and(shapeCount($document, '//*[@id="quiz"]//form[@data-quiz]'))->toBe(0);
 
     // The block is what the anchor parks under the header, not under it.
     expect(file_get_contents(resource_path('views/components/shell/styles.blade.php')))

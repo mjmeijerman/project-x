@@ -147,6 +147,10 @@ return [
         'passed' => 'Gehaald',
         'failed' => 'Niet gehaald',
         'retry_at' => 'Je kunt het opnieuw proberen vanaf :time.',
+        // De knop die de vragen van de eindtoets terughaalt. De uitslag staat er al; dit is
+        // de enige manier om de toets nog eens te zien, en de server weigert hem zolang er
+        // geen nieuwe poging open is.
+        'retake' => 'Opnieuw proberen',
         'certificate' => 'Bekijk je certificaat',
         'minutes' => ':minutes minuten',
         'objectives' => 'Wat je hier leert',
