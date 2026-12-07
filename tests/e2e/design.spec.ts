@@ -1,5 +1,8 @@
 import { expect, test } from './support/admin-session';
 
+// The panel's Save, and the wait for the request that carries it, live in one place.
+import { save } from './support/appearance';
+
 /**
  * The favicon's own square cropper, walked the way an admin walks it.
  *
@@ -134,10 +137,7 @@ test('a favicon is dragged into its own square, saved square, and shown at four 
 
   // Save, and wait for the save to have landed rather than for the click to return: the
   // renditions are written before the row is updated.
-  await Promise.all([
-    page.waitForResponse((response) => response.url().includes('/livewire/update') && response.ok() && (response.request().postData() ?? '').includes('save')),
-    page.getByRole('button', { name: /Opslaan|Save/ }).click(),
-  ]);
+  await save(page);
 
   await page.goto('/admin/appearance');
 

@@ -19,6 +19,8 @@
 
 import { expect, test } from './support/admin-session';
 
+// The panel's Save, and the wait for the request that carries it, live in one place.
+import { save } from './support/appearance';
 
 const RED = { r: 255, g: 0, b: 0 };
 
@@ -105,31 +107,12 @@ async function open(page: import('@playwright/test').Page): Promise<void> {
   await expect(page.locator('input[aria-labelledby="form.icon-label"]')).toHaveCount(1);
 }
 
-/**
- * Clicks Save and waits for the save to have landed.
- *
+/*
  * A click returns when the browser has dispatched it, not when the server has answered, and
  * the save writes the renditions before it updates the row: navigating away straight after
- * the click can beat the save and read the appearance from before it. Waiting for the
- * request that actually carries the `save` call, and for its answer, is waiting for the save
- * itself rather than for a guess about how long it takes.
+ * the click can beat the save and read the appearance from before it. That wait is
+ * `save`, in `support/appearance.ts`.
  */
-async function save(page: import('@playwright/test').Page): Promise<void> {
-  const saving = page.waitForRequest(
-    (request) =>
-      request.url().includes('/livewire/update') &&
-      request.method() === 'POST' &&
-      (request.postData() ?? '').includes('"save"'),
-  );
-
-  await page.getByRole('button', { name: /Opslaan|Save/ }).first().click();
-
-  const response = await (await saving).response();
-
-  if (response === null || !response.ok()) {
-    throw new Error(`The save answered ${response?.status() ?? 'nothing'}.`);
-  }
-}
 
 /** The brand colour the instance renders, read from the page and not from a constant. */
 async function brand(page: import('@playwright/test').Page): Promise<Rgb> {
