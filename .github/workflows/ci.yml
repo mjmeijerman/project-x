@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Not for a person to press: this is how a Dependabot merge is built and deployed.
+  # .github/workflows/dependabot-automerge.yml merges with GITHUB_TOKEN, and a token's
+  # own write starts no workflow runs - so main would receive the commit and nothing
+  # would build or deploy it. The automerge workflow dispatches this one on main after a
+  # merge; a dispatched run on main publishes the image exactly like a push does.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -24,9 +30,12 @@ concurrency:
 # and not on a laptop. `make ci` runs the same set in one process, in parallel, for the
 # case where a runner is not available.
 #
-# Branch protection lists the required checks by name: "quality", "tests" and
-# "browser". Renaming a job here means renaming it in the repository settings in the
-# same change, or a pull request is blocked by a check that never reports.
+# The required checks are the ones .github/workflows/dependabot-automerge.yml waits for
+# by name ("image", "quality", "tests" and "browser"): this repository has no branch
+# protection and no rulesets, so a name is a contract between these two files and nothing
+# else. Renaming a job here means renaming it there in the same change, or dependency
+# pull requests wait for a check that never reports - which is the safe direction, and
+# still a bug.
 #
 # The images are built once, in the image job, and it exports the layer cache to the
 # Actions cache as well as to GHCR. Compose accepts `build.cache_to` and silently drops
@@ -59,8 +68,10 @@ env:
   HOST_COMPOSER_CACHE: /tmp/vakproef-cache/composer
   HOST_NPM_CACHE: /tmp/vakproef-cache/npm
   # A pull request from a fork gets a read-only GITHUB_TOKEN: no `packages: write`,
-  # so it imports the caches and never exports them. Everything else writes.
-  CAN_WRITE_CACHE: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+  # so it imports the caches and never exports them. Everything else writes. A dispatched
+  # run writes only on main: that is the run a Dependabot merge started, and it publishes
+  # the image the deploy pulls, so it needs the same rights a push has.
+  CAN_WRITE_CACHE: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || github.event.pull_request.head.repo.full_name == github.repository }}
 
 jobs:
   image:
@@ -217,10 +228,19 @@ jobs:
           # GHCR rejects uppercase repository names; GitHub allows them in the owner.
           echo "IMAGE_REF=ghcr.io/${GITHUB_REPOSITORY,,}/app" >> "$GITHUB_ENV"
 
-          # Only a push to main with a token that may write packages publishes. A pull
-          # request, a fork, or a degraded GHCR login publishes nothing: the tag would
-          # either fail the run for no reason or name bytes nobody deploys.
-          if [ "${{ github.event_name }}" = push ] && [ "${CAN_WRITE_CACHE:-false}" = true ]; then
+          # Only a run on main with a token that may write packages publishes: a push, or
+          # the dispatched run that follows a Dependabot merge. A pull request, a fork, or
+          # a degraded GHCR login publishes nothing: the tag would either fail the run for
+          # no reason or name bytes nobody deploys.
+          publishes=false
+          if [ "${{ github.event_name }}" = push ]; then
+            publishes=true
+          fi
+          if [ "${{ github.event_name }}" = workflow_dispatch ] && [ "${{ github.ref }}" = refs/heads/main ]; then
+            publishes=true
+          fi
+
+          if [ "$publishes" = true ] && [ "${CAN_WRITE_CACHE:-false}" = true ]; then
             echo "PUSH_IMAGE=true" >> "$GITHUB_ENV"
           else
             echo "PUSH_IMAGE=false" >> "$GITHUB_ENV"
