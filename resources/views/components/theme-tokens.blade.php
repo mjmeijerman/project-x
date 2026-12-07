@@ -41,12 +41,18 @@
      * generator (`Color::hex`), not a second idea of what a 600 is, and only the panel asks
      * for them: the learner shell spends its tokens directly and would carry ten variables
      * per colour for nothing.
+     *
+     * A ramp per mode, from the colour that mode renders: a shade declared once, from the
+     * light colour, was a dark override that reached the shell and stopped at the panel's
+     * buttons - the same asymmetry the surface tokens had.
      */
     $ramps = [];
+    $darkRamps = [];
 
     if ($filament) {
         foreach (['primary', 'success', 'warning', 'danger'] as $token) {
             $ramps[$token] = \Filament\Support\Colors\Color::hex($tokens->brandColour($token, 'light'));
+            $darkRamps[$token] = \Filament\Support\Colors\Color::hex($tokens->brandColour($token, 'dark'));
         }
     }
 @endphp
@@ -73,6 +79,11 @@
 @foreach ($dark as $property => $value)
         {{ $property }}: {{ $value }};
 @endforeach
+@foreach ($darkRamps as $token => $ramp)
+@foreach ($ramp as $shade => $value)
+        --vakproef-{{ $token }}-{{ $shade }}: {{ $value }};
+@endforeach
+@endforeach
     }
 
     {{ $scope }}[data-theme='light'],
@@ -88,6 +99,11 @@
 @foreach ($dark as $property => $value)
         {{ $property }}: {{ $value }};
 @endforeach
+@foreach ($darkRamps as $token => $ramp)
+@foreach ($ramp as $shade => $value)
+        --vakproef-{{ $token }}-{{ $shade }}: {{ $value }};
+@endforeach
+@endforeach
     }
 
     @if ($media && $follow)
@@ -98,6 +114,11 @@
                 color-scheme: dark;
 @foreach ($dark as $property => $value)
                 {{ $property }}: {{ $value }};
+@endforeach
+@foreach ($darkRamps as $token => $ramp)
+@foreach ($ramp as $shade => $value)
+                --vakproef-{{ $token }}-{{ $shade }}: {{ $value }};
+@endforeach
 @endforeach
             }
         }

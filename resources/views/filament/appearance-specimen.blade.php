@@ -33,9 +33,13 @@
 <div id="appearance-preview" class="vp" data-theme="{{ $mode }}">
     <x-theme-tokens :tokens="$tokens" :media="true" :scope="'#appearance-preview'" />
 
-    {{-- The shell's own stylesheet, once, however many specimens the page renders: the
-         sheet is only a sheet if the rules that read the tokens are on the page too. --}}
-    @once
+    {{-- The shell's own stylesheet, once per mode, however many specimens the page renders:
+         the sheet is only a sheet if the rules that read the tokens are on the page too. Keyed
+         by mode and not once for the page, because the panel renders both sheets in one render
+         and pushes each into its own frame - an unkeyed once left the second frame with the
+         token block and no rules, which is a dark preview that never shows dark (the operator's
+         "hij doet het niet in dark mode"). --}}
+    @once('specimen-shell-'.$mode)
         <x-shell.styles :tokens="$tokens" />
     @endonce
 
