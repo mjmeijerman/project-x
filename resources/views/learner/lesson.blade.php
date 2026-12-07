@@ -102,14 +102,15 @@
             </ol>
         @endif
 
-        @if ($quiz !== null && ! $quiz->isEmpty())
-            {{-- The lesson ends in its quiz: the primary action of this screen while the
-                 lesson is still open, and a way to try again once it is done. --}}
+        {{-- A lesson is answered once. The quiz is the primary action of this screen
+             while the lesson is open, and a finished lesson keeps the review above and
+             nothing else: no radio, no submit, no second attempt that would overwrite the
+             verdict on the first. --}}
+        @if (! $lesson->completed && $quiz !== null && ! $quiz->isEmpty())
             <x-shell.quiz
                 :questions="$quiz->questions"
                 :action="route('learner.lessons.quiz', ['course' => $course->courseId, 'lesson' => $lesson->lessonId])"
                 :submit="__('trainee.quiz.submit')"
-                :variant="$lesson->completed ? 'secondary' : 'primary'"
             />
         @elseif (! $lesson->completed)
             <div class="card-actions">
