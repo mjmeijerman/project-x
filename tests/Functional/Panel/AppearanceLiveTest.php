@@ -99,6 +99,29 @@ it('writes the shade references after Filament’s own palette, because source o
         ->and((int) $reference)->toBeGreaterThan((int) $literal);
 });
 
+it('paints the panel from the instance’s own surfaces, in both modes', function (): void {
+    // The panel is a page too, and Filament paints it from its own grey scale: `.fi-body` is
+    // `--gray-950` in dark and `--gray-50` in light, a card is `--gray-900` in dark. An instance
+    // whose dark palette is navy kept Filament's slate in the admin, in either mode - light only
+    // looked right because the shipped light palette and Filament's grey are the same shade.
+    // Both declarations are references into the token block, and the dark set is scoped to the
+    // class the panel puts on <html>, so it wins on specificity without a media query.
+    $html = (string) $this->actingAs(anAdmin(), 'admin')->get('/admin')->assertOk()->getContent();
+
+    expect($html)->toContain('--gray-50: var(--vakproef-bg)')
+        ->and($html)->toContain('--gray-900: var(--vakproef-surface)')
+        ->and($html)->toContain(':root.dark {');
+
+    // Filament's literal first, the reference that decides after it: source order is what the
+    // cascade breaks a tie on, and both blocks are one selector deep.
+    $literal = strrpos($html, '--gray-950:oklch(');
+    $reference = strrpos($html, '--gray-950: var(--vakproef-bg)');
+
+    expect($literal)->toBeInt()
+        ->and($reference)->toBeInt()
+        ->and((int) $reference)->toBeGreaterThan((int) $literal);
+});
+
 it('carries the panel’s scale in the token block, from the colour that was saved', function (): void {
     // A red far from the shipped green: the hue of the ramp is the only thing that can
     // tell the saved colour from the shipped one.

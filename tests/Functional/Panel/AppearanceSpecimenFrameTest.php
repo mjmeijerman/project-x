@@ -99,6 +99,28 @@ it('renders the tokens the instance was saved with, in the mode it was asked for
         ->and($dark)->toContain("#appearance-preview[data-theme='dark']");
 });
 
+it('gives every frame a sheet with the shell’s own rules in it', function (): void {
+    // One sheet per tab, both rendered in one render of the settings page and each pushed into
+    // its own frame. An unkeyed `@once` gave the stylesheet to the first sheet only, so the
+    // frame behind the dark tab was handed the token block and none of the rules that read it:
+    // a dark preview that painted nothing, which the operator reported as "hij doet het niet in
+    // dark mode" and the panel next to it as looking unchanged.
+    $html = (string) $this->actingAs(anAdmin(), 'admin')
+        ->get('/admin/appearance')
+        ->assertOk()
+        ->getContent();
+
+    preg_match_all('/<noscript class="appearance-specimen-sheet">(.*?)<\/noscript>/s', $html, $sheets);
+
+    expect($sheets[1])->toHaveCount(2);
+
+    foreach ($sheets[1] as $sheet) {
+        // The sheet, and the stylesheet that makes it a page rather than a list of colours.
+        expect($sheet)->toContain('id="appearance-preview"')
+            ->and($sheet)->toContain('.vp .landing-block');
+    }
+});
+
 it('is not there when the appearance feature is off', function (): void {
     app(EventDispatcher::class)->dispatch(new FeatureToggleRequested(
         Id::generate(),
