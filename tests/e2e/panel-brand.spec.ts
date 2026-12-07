@@ -1,5 +1,5 @@
 import { type Page, expect, test } from './support/admin-session'
-import { setToken } from './support/appearance'
+import { persisted, setToken } from './support/appearance'
 
 /*
  * The brand in the panel's top bar is the site's brand, and its logo is the height the
@@ -85,7 +85,15 @@ test('the top bar draws the brand in the site’s type, at the height the token 
   // Through `setToken`, which reads the field first: the seed, or an earlier run of this
   // file, may be holding 96 already, and a field given the value it holds asks the panel for
   // nothing - the save that follows would then be waited for and never sent.
-  await setToken(page, 'Hoogte van het logo (px)', '96')
+  const height = '96'
+
+  await setToken(page, 'Hoogte van het logo (px)', height)
+
+  // The save's receipt, read back from the instance: a hard reload of the page, and the
+  // field as the panel renders it. A call the panel answered says the press arrived; only
+  // this says the value reached the database, and it fails on the value rather than on a
+  // request shape.
+  expect(await persisted(page, 'Hoogte van het logo (px)')).toBe(height)
 
   // The site's own brand, for comparison: the public header draws the same component.
   await page.goto('/')
