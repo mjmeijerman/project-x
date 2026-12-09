@@ -35,8 +35,11 @@ x-prod: &prod
     APP_ENV: production
     APP_DEBUG: "false"
     # The instance's own address, and the only host its links are built from (PW-12).
-    # A deployment that leaves this at http://localhost mails links to nowhere.
-    APP_URL: ${APP_URL:-https://vakproef.markmeijerman.nl}
+    # A deployment that leaves this at http://localhost mails links to nowhere. The default
+    # is the product's own name so a stack with no environment file (the smoke test) is
+    # still coherent; a deployed instance always sets APP_URL - production is
+    # https://vakproef.nl, staging https://staging.vakproef.nl.
+    APP_URL: ${APP_URL:-https://vakproef.nl}
     # PW-03: nginx terminates TLS and the application only ever sees http, so the
     # session cookie is flagged Secure by configuration rather than by sniffing the
     # connection. Over http:// it is never sent, which is the point.
