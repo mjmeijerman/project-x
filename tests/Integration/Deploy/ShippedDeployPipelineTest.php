@@ -110,12 +110,23 @@ it('deploys after CI is green, to both environments, and lets one failure stay l
         ->toContain('types: [completed]')
         ->toContain('branches: [main]');
 
-    // Both customers, one job definition, each behind its own GitHub Environment - that
-    // is where the per-instance secrets and variables live.
-    expect($workflow)->toContain('instance: [vakproef1, vakproef2]')
-        ->toContain('name: ${{ matrix.instance }}')
-        // Without this a failure on one instance cancels the other.
-        ->toContain('fail-fast: false')
+    // Two deploy jobs, in the one order that makes a merge prove itself: each behind its
+    // own GitHub Environment - that is where the per-instance host, user and key live -
+    // and production waiting for the stage. The matrix is gone and has to stay gone: it
+    // runs both instances at once, which promotes nothing, and `fail-fast` only ever said
+    // "one instance must not cancel the other" about two jobs that cannot overlap.
+    expect($workflow)
+        ->toContain('  deploy-staging:')
+        ->toContain('  deploy-prod:')
+        ->not->toContain('matrix:')
+        ->not->toContain('fail-fast:')
+        // The environment a job runs in, by the exact two lines: staging is vakproef2 and
+        // production is vakproef1, and swapping them deploys the wrong tag to a customer
+        // while every other assertion here still passes.
+        ->toContain("    environment:\n      name: vakproef2")
+        ->toContain("    environment:\n      name: vakproef1")
+        // The promotion itself: production starts only after the stage succeeded.
+        ->toContain('needs: [image, deploy-staging]')
         // The image has to exist before anything is touched: a deploy is a pull.
         ->toContain('docker manifest inspect');
 
@@ -201,14 +212,43 @@ it('deploys only after a green gate, and never after a cancelled or failed one',
     preg_match_all('/^ {2}([a-z][a-z0-9_-]*):$/m', $jobsBlock, $matches);
     $jobs = $matches[1];
 
-    expect($jobs)->toBe(['image', 'deploy', 'summary'], 'a job was added or renamed without this test being read: every job that can deploy waits for the gate');
+    // Every job, by name, in that order: `deploy-staging` then `deploy-prod` is the
+    // promotion, so a job that deploys has to be one of these two.
+    expect($jobs)->toBe(['image', 'deploy-staging', 'deploy-prod', 'summary'], 'a job was added or renamed without this test being read: every job that can deploy waits for the gate');
 
     $verdict = "github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'";
 
-    // Counted, not searched for once: one guarded job and two unguarded ones is exactly the
-    // partial fix this test exists to stop.
-    expect(substr_count($jobsBlock, $verdict))->toBe(count($jobs));
-    expect(substr_count($jobsBlock, 'if: '.$verdict))->toBe(count($jobs) - 1);
+    // Checked per job, not by counting the string: production carries the staging result in
+    // front of the same verdict, and the parenthesis that broke the count was not a weaker
+    // condition. The property is the old one - every job that can deploy states the gate's
+    // verdict in its own condition, so one unguarded job cannot ride along - asked once per
+    // job instead of twice over the whole block.
+    $ownCondition = [];
+    $current = null;
+
+    foreach (explode("\n", $jobsBlock) as $line) {
+        if (preg_match('/^ {2}([a-z][a-z0-9_-]*):$/', $line, $job) === 1) {
+            $current = $job[1];
+            $ownCondition[$current] = '';
+
+            continue;
+        }
+
+        // A job's own keys sit at four spaces; a step's sit deeper and are not conditions.
+        if ($current !== null && str_starts_with($line, '    ') && ! str_starts_with($line, '     ')) {
+            $ownCondition[$current] .= $line."\n";
+        }
+    }
+
+    expect(array_keys($ownCondition))->toBe($jobs);
+
+    foreach ($ownCondition as $job => $condition) {
+        expect($condition)->toContain($verdict);
+        expect($condition)->toContain('if:');
+    }
+
+    // Production is the one job with a second half: the stage has to have succeeded.
+    expect($ownCondition['deploy-prod'])->toContain("needs.deploy-staging.result == 'success'");
 
     // `summary` still runs when the deploy job was cancelled or failed, which is why it
     // carries always() in front of the same verdict: the run that says "one instance is on

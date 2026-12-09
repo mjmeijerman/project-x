@@ -57,9 +57,10 @@ it('leaves the from address to the instance, because DKIM signs for that domain'
 
     $example = mailShipment('deploy/instance.env.example');
 
-    expect($example)->toContain('MAIL_FROM_ADDRESS=noreply@vakproef1.markmeijerman.nl')
-        // The second instance's own address, named in the file that documents the choice.
-        ->toContain('noreply@vakproef2.markmeijerman.nl')
+    expect($example)->toContain('MAIL_FROM_ADDRESS=noreply@vakproef.nl')
+        // The stage's own address, named in the file that documents the choice: it answers
+        // different mail on a different domain, and DKIM signs for whichever one is here.
+        ->toContain('noreply@staging.vakproef.nl')
         // The relay is a default, and an instance that wants a real ESP sets these here.
         ->toContain('# MAIL_HOST=host.docker.internal')
         ->toContain('# MAIL_PORT=25')
