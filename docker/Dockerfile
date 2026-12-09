@@ -15,7 +15,24 @@ LABEL org.opencontainers.image.title="vakproef" \
       org.opencontainers.image.description="Vakproef - medical training and certification platform" \
       org.opencontainers.image.source="https://github.com/mjmeijerman/project-x"
 
-RUN apt-get update \
+# PW-18, second half. The base tag is a snapshot of Debian trixie, and Debian keeps
+# publishing security updates for that point release after the snapshot. The RUN below
+# upgrades to them. With `cache-from` pointing at the layer cache (CI: scope dev and prod)
+# that RUN is a cache hit and never re-runs, so the fixable-CVE gate goes red on every
+# pull request while a fix is already published: run 48390343280, CVE-2026-136270
+# libc-bin 2.41-12+deb13u5 -> 2.41-12+deb13u6, measured by scripts/image-cve-gate.sh,
+# which is the gate this exists to clear.
+#
+# The argument is the cache key: its value is part of the RUN's command text, so a new
+# value rebuilds the Debian refresh (and every layer after it) and nothing before it.
+# .github/workflows/ci.yml overrides it with the ISO week, which is what makes the apt
+# layers refresh weekly instead of never. The default is a fixed string, so a plain
+# `docker build` and a laptop `make image` stay on the cache; nothing is installed here
+# just to force a miss.
+ARG DEBIAN_REFRESH=default
+
+RUN echo "debian package refresh: ${DEBIAN_REFRESH}" \
+    && apt-get update \
     # PW-18: the tag is a snapshot of Debian trixie, and Debian keeps publishing
     # security updates for that point release after it. Without this line the image
     # ships whatever the tag froze (openssl 3.5.9 with two fixable HIGH advisories,

@@ -8,12 +8,29 @@ vps1 provisioneert.
 ## Omgeving
 
 Twee instances op één host (vps1), dezelfde image, eigen database, eigen naam
-(ADR-0004, ADR-0012):
+(ADR-0004, ADR-0012). Eén is de stage, één is het product:
 
-| Instance | URL | map op de server | poort (loopback) | database |
-|---|---|---|---|---|
-| vakproef1 | https://vakproef1.markmeijerman.nl | `/opt/vakproef1` | `127.0.0.1:8095` | `vakproef1` |
-| vakproef2 | https://vakproef2.markmeijerman.nl | `/opt/vakproef2` | `127.0.0.1:8096` | `vakproef2` |
+| Instance | Rol | URL | map op de server | poort (loopback) | database |
+|---|---|---|---|---|---|
+| vakproef1 | productie | https://vakproef.nl | `/opt/vakproef1` | `127.0.0.1:8095` | `vakproef1` |
+| vakproef2 | staging | https://staging.vakproef.nl | `/opt/vakproef2` | `127.0.0.1:8096` | `vakproef2` |
+
+De apex is canonical: `https://www.vakproef.nl` antwoordt een 301 naar
+`https://vakproef.nl` in de vhost van de host, dus vóór de instance iets ziet. Het
+TLS-certificaat op de host dekt die drie namen (`vakproef.nl`, `www.vakproef.nl`,
+`staging.vakproef.nl`); de instance zelf termineert geen TLS.
+
+DNS staat live en is het werk van de operator, niet van een deploy:
+
+| Naam | Record |
+|---|---|
+| `vakproef.nl` | `A 5.79.100.71` en `AAAA 2001:1af8:4700:a121:4::` |
+| `staging.vakproef.nl` | `A 5.79.100.71` en `AAAA 2001:1af8:4700:a121:4::` |
+| `www.vakproef.nl` | `CNAME vakproef.nl` (301 naar de apex) |
+| `vakproef.nl` (TXT) | SPF met `ip4:5.79.100.71`, DMARC `p=none` |
+
+Alleen IPv4 in SPF is geen vergetelheid: de Postfix van de box is
+`inet_protocols = ipv4` en verstuurt dus nooit over IPv6. Zie *Mail* hieronder.
 
 De deploy-gebruiker is `vakproef` (geen root, wel in de `docker`-groep) en de
 SSH-sleutel, de host-key en de rest van de per-instance waarden staan in de GitHub
@@ -94,12 +111,14 @@ three are configuration, never code:
 
 ### Instances
 
-Two deployments are live on one host, one per customer, all running the same image:
+Two deployments are live on one host, the same image in both: production for the
+customer, and staging - the same application, deployed first, so a merge has somewhere to
+fail that is not a customer's screen:
 
-| Instance | `TENANT` | Hostname |
-|---|---|---|
-| vakproef1 | `vakproef1` | `vakproef1.markmeijerman.nl` |
-| vakproef2 | `vakproef2` | `vakproef2.markmeijerman.nl` |
+| Instance | `TENANT` | Rol | Hostname |
+|---|---|---|---|
+| vakproef1 | `vakproef1` | productie | `vakproef.nl` (apex; `www` 301't hierheen) |
+| vakproef2 | `vakproef2` | staging | `staging.vakproef.nl` |
 
 The `TENANT` value is the instance's own name, and it is data: the third customer is
 an environment file with a third name in it. Nothing in the code enumerates customers,
@@ -121,18 +140,18 @@ De `.env` van een instance is het hele verschil. Instance 1, in full:
 
 ```sh
 TENANT=vakproef1
-APP_URL=https://vakproef1.markmeijerman.nl
+APP_URL=https://vakproef.nl
 APP_PORT=8095
-MAIL_FROM_ADDRESS=noreply@vakproef1.markmeijerman.nl
+MAIL_FROM_ADDRESS=noreply@vakproef.nl
 ```
 
 Instance 2 is the same file with those four lines changed:
 
 ```sh
 TENANT=vakproef2
-APP_URL=https://vakproef2.markmeijerman.nl
+APP_URL=https://staging.vakproef.nl
 APP_PORT=8096
-MAIL_FROM_ADDRESS=noreply@vakproef2.markmeijerman.nl
+MAIL_FROM_ADDRESS=noreply@staging.vakproef.nl
 ```
 
 A new customer is a new instance: its own database, its own `.env`, its own admin
@@ -174,10 +193,16 @@ Een merge naar `main` deployed vanzelf, als de gate groen is. De keten:
 2. `.github/workflows/deploy.yml` start op `workflow_run` van `ci` en controleert eerst
    dat die tag echt in GHCR staat. Ontbreekt hij, dan is de run rood en is er niets
    aangeraakt.
-3. Per instance (GitHub Environments `vakproef1` en `vakproef2`) kopieert de workflow
-   `deploy/docker-compose.prod.yml`, `deploy/nginx.conf` en `scripts/deploy-instance.sh`
-   naar de instance-map en draait daar `./deploy-instance.sh <sha>`.
-4. Dat script doet, in deze volgorde: lock, env lezen, `APP_KEY` en `DB_PASSWORD`
+3. Eerst de stage: job `deploy-staging` kopieert naar de GitHub Environment `vakproef2`
+   (`https://staging.vakproef.nl`) `deploy/docker-compose.prod.yml`, `deploy/nginx.conf`
+   en `scripts/deploy-instance.sh` naar de instance-map en draait daar
+   `./deploy-instance.sh <sha>`.
+4. En pas als dat slaagde: job `deploy-prod` doet hetzelfde voor environment `vakproef1`
+   (`https://vakproef.nl`). `needs: [image, deploy-staging]` is die volgorde, en er is
+   géén handmatige goedkeuring: de operator wil dat promotie vanzelf gebeurt op een
+   groene staging-deploy. Een rode staging-deploy slaat productie over - die blijft op de
+   tag van zijn vorige geslaagde deploy staan - en de run wordt rood op staging.
+5. Dat script doet, in deze volgorde: lock, env lezen, `APP_KEY` en `DB_PASSWORD`
    controleren, tag vergelijken, image pullen, migreren, `up -d`, wachten tot `/up` 200
    antwoordt met de eigen Host-header. Mislukt er iets na de pull, dan gaat de instance
    terug naar de tag van de vorige geslaagde deploy en is de run rood.
@@ -190,6 +215,20 @@ als een container die niet opkomt te melden:
   dan weg. Zet hem er vóór de eerste deploy in.
 - **`DB_PASSWORD` leeg.** Dat komt in de app aan als "access denied" en leest als een
   kapotte image.
+
+**Een merge van de dependabot-bot deployt niet, en dat is de bedoeling.** De operator wil
+bij elke productie-deploy aanwezig zijn, dus een merge die GitHub zelf doet (de
+`GITHUB_TOKEN` van de automerge-workflow) start geen `ci`-run en dus geen deploy. Zo'n
+commit staat gebouwd noch uitgerold op `main` tot iemand hem met de hand vraagt:
+
+```sh
+gh workflow run deploy.yml -f tag=<sha>   # de sha die de bot op main zette
+```
+
+Dat is geen bug om te "fixen" met een `workflow_dispatch` in de automerge-workflow of een
+`push`-trigger erbij: dan rolt een bot-merge zonder toezicht door naar productie, en dat
+is precies wat deze regel voorkomt. Blijft het te lang liggen, dan is het antwoord de
+merge zelf niet door de bot laten doen.
 
 **Een geannuleerde of rode CI-run deployt niet.** De workflow start op elke afgeronde
 `ci`-run - `completed` telt ook een geannuleerde en een mislukte run mee - maar elke job
@@ -233,9 +272,15 @@ De image terugzetten is één commando, en het is hetzelfde commando als deploye
 
 ```sh
 cd /opt/vakproef2
-./deploy-instance.sh <vorige-sha>   # of: gh workflow run deploy -f tag=<vorige-sha>
+./deploy-instance.sh <vorige-sha>   # of: gh workflow run deploy.yml -f tag=<vorige-sha>
 cat .deployed-tag                   # wat er nu staat
 ```
+
+Een dispatch promotet net als een merge: dezelfde tag gaat eerst naar staging en pas naar
+productie als die deploy slaagde. Is het de bedoeling productie alleen terug te zetten,
+dan is het commando op de server het korte pad (`cd /opt/vakproef1 && ./deploy-instance.sh
+<vorige-sha>`), want een tag die op de box niet wil starten hoort niet opnieuw in
+productie geprobeerd te worden.
 
 Wat een rollback **niet** terugdraait: migraties. Die zijn al gedraaid en het oude image
 verwacht een ouder schema. Twee gevallen:
@@ -311,10 +356,11 @@ Database eerst, dan pas de stack: de applicatie migreert bij een deploy vanzelf 
    maakt `docker volume create vakproef1_storage` een lege aan, en vult Docker hem bij de
    eerste container met de mappen uit de image.
 4. Starten: `./deploy-instance.sh --no-pull $(cat .deployed-tag)`
-5. Controleren: `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: vakproef1.markmeijerman.nl' http://127.0.0.1:8095/up`
+5. Controleren: `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: vakproef.nl' http://127.0.0.1:8095/up`
    geeft `200`, en `/admin/login` heeft styling. (Poort 8095 voor instance 1, 8096
-   voor instance 2.) Sta daarna op `/admin/appearance`: het logo van de instance staat
-   er, niet het meegeleverde.
+   voor instance 2; staging controleer je met `-H 'Host: staging.vakproef.nl'`.) Sta
+   daarna op `/admin/appearance`: het logo van de instance staat er, niet het
+   meegeleverde.
 
 Een restore van een uur oude dump is data van een uur kwijt: mail uit die periode staat
 niet in de outbox en wordt niet opnieuw verstuurd. Zeg dat tegen de klant in plaats van
@@ -404,12 +450,29 @@ verstuurt nooit zelf iets. De app levert de boodschap af bij de Postfix van de m
 `host.docker.internal:25` (de docker-brug, `172.17.0.1`), ongeauthenticeerd en zonder TLS
 omdat het dezelfde machine is; Postfix tekent met OpenDKIM voor het domein van de
 instance en geeft het door aan de wereld. Welk adres er in de `From` staat is daarom geen
-detail maar de kern: DKIM tekent voor dat domein
-(`noreply@vakproef1.markmeijerman.nl`, `noreply@vakproef2.markmeijerman.nl`), en een
+detail maar de kern: DKIM tekent voor dat domein (`noreply@vakproef.nl` voor productie,
+`noreply@staging.vakproef.nl` voor staging), en een
 instance die als een ander domein mailt levert post die niet uitlijnt en dus in spam of
 nergens landt. De relay is per instance te verzetten (`MAIL_HOST`, `MAIL_PORT`,
 `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME` in `.env`), voor een klant die een
 echte ESP wil.
+
+**De PTR en de `myhostname` van Postfix blijven `mail.bakmark.nl`, en dat is geen bug.**
+Het ziet eruit als een vergeten regel naast een `From` van `vakproef.nl`, dus staat het
+hier:
+
+- Eén IP heeft één PTR. De box verstuurt ook post voor `bakmark.nl`, en de PTR hoort bij
+de machine, niet bij de klant die er toevallig op draait.
+- Ontvangers controleren de HELO-naam tegen de PTR (`mail.bakmark.nl` →
+  `5.79.100.71`), niet tegen het domein in de `From`. Een `myhostname` van
+  `vakproef.nl` met een PTR van `mail.bakmark.nl` is juist een mismatch, en een PTR die
+  je niet bezit kun je niet zetten.
+- `vakproef.nl` lijnt daarom op iets anders uit: SPF met `ip4:5.79.100.71` in de TXT van
+  het domein, en zijn eigen DKIM-selector `default` (`default._domainkey.vakproef.nl`),
+  die OpenDKIM per domein tekent. Dat is wat de ontvanger naast de `From` legt.
+- De Postfix van de box is `inet_protocols = ipv4`. Er is geen `ip6:` in de SPF-record,
+en dat is geen vergeetpunt: post verlaat de machine nooit over IPv6, dus een `ip6:` zou
+een bron goedkeuren die niet bestaat.
 
 De deploy zegt bij elke geslaagde deploy één regel over de mail, en de entrypoint zegt
 hetzelfde bij elke boot:
@@ -431,9 +494,10 @@ wachtwoordreset of 2FA-code aan. In die volgorde kijken:
    of `Relay access denied` staat daar met de reden. OpenDKIM: `systemctl status opendkim`
    en `grep -c DKIM-Signature /var/log/mail.log` (elke regel met een handtekening is er
    één).
-4. **DNS, als de mail wél verzonden is.** SPF (`dig TXT vakproef1.markmeijerman.nl`),
-   DKIM (`dig TXT default._domainkey.vakproef1.markmeijerman.nl`) en DMARC
-   (`dig TXT _dmarc.vakproef1.markmeijerman.nl`) moeten staan zoals de box ze tekent.
+4. **DNS, als de mail wél verzonden is.** SPF (`dig TXT vakproef.nl`),
+   DKIM (`dig TXT default._domainkey.vakproef.nl`) en DMARC
+   (`dig TXT _dmarc.vakproef.nl`) moeten staan zoals de box ze tekent. Voor staging zijn
+   dat dezelfde vragen op `staging.vakproef.nl`.
 5. **De queue, als de relay het wel doet.** Een uitnodiging gaat door de outbox en Horizon
    (zie *Horizon en queues*); `MAIL_MAILER=log` in de env-file schrijft post naar
    `storage/logs/laravel.log` in plaats van naar buiten, en dat is een configuratiefout,
@@ -444,7 +508,7 @@ Eén testbericht met de hand, langs precies de weg die de app neemt:
 ```sh
 cd /opt/vakproef1
 docker compose --project-name vakproef1 --env-file .env exec -T app \
-  php artisan tinker --execute='Illuminate\Support\Facades\Mail::raw("test van vakproef1", fn ($m) => $m->to("beheer@example.com")->subject("test"));'
+  php artisan tinker --execute='Illuminate\Support\Facades\Mail::raw("test van vakproef.nl", fn ($m) => $m->to("beheer@example.com")->subject("test"));'
 ```
 
 Het antwoord is leeg als het gelukt is; dezelfde regel in `/var/log/mail.log` bewijst het
