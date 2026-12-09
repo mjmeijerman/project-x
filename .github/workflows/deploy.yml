@@ -170,10 +170,13 @@ jobs:
   # Production, and it waits for the stage: a red staging deploy never reaches a customer.
   deploy-prod:
     name: deploy-prod
-    # `image` for the tag, `deploy-staging` for the promotion. A failed or cancelled stage
-    # skips this job, and production stays on the tag of its previous successful deploy.
+    # `image` for the tag, `deploy-staging` for the promotion. The staging result comes
+    # first and the gate's verdict after it: a dispatch carries no conclusion of its own,
+    # but it does not promote a tag the stage could not run either - and production never
+    # starts when the stage was skipped, cancelled or red, which leaves it on the tag of
+    # its previous successful deploy.
     needs: [image, deploy-staging]
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && needs.deploy-staging.result == 'success')
+    if: needs.deploy-staging.result == 'success' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
