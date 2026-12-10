@@ -102,7 +102,17 @@
         @endif
     </section>
 
-    {{-- 6. The footer: who this is, how to reach them, and the administrator's door as one
+    {{-- 6. Not for a learner but for an employer: the aside that asks whether they want a
+         place of their own. It is one `.landing-block` with the note's own small type, no
+         heading of its own and no second primary action - a hero below the hero reads as
+         two front doors. The address and the sentence are translations, so this page is
+         not the only file that knows where the mail goes. --}}
+    <section class="landing-block landing-business">
+        @php($email = e(__('catalog.landing.business.email')))
+        <p class="note">{!! str_replace(':link', '<a href="mailto:'.$email.'">'.$email.'</a>', e(__('catalog.landing.business.body'))) !!}</p>
+    </section>
+
+    {{-- 7. The footer: who this is, how to reach them, and the administrator's door as one
          quiet line. The language and palette switches are in the header, where every other
          page keeps them. --}}
     <footer class="shell-footer">

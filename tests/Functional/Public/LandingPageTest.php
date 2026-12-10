@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Symfony\Component\Finder\Finder;
 use Vakproef\Catalog\Application\Command\AddLesson;
 use Vakproef\Catalog\Application\Command\CreateCourse;
 use Vakproef\Catalog\Application\Command\PublishCourse;
@@ -84,7 +85,9 @@ it('says how a visitor gets in, and never links at a wall', function (): void {
         // A link to another site is not a page this application answers, and the front
         // door carries exactly one: the builder's credit in the footer. Fetching it here
         // would make the suite depend on somebody else's server, so it is named instead -
-        // a second external link fails as loudly as a wall does.
+        // a second external link fails as loudly as a wall does. A `mailto:` is not a page
+        // either and never reaches this branch: the address is not a url this application
+        // answers, and a visitor's browser opens their own mail client with it.
         if (parse_url($href, PHP_URL_HOST) !== parse_url((string) route('home'), PHP_URL_HOST)) {
             expect($href)->toBe('https://markmeijerman.nl');
 
@@ -182,4 +185,57 @@ it('sends a signed-in trainee to their own courses instead of the front door', f
     $this->actingAs($trainee, 'trainee')
         ->get('/')
         ->assertRedirect(route('learner.courses.index'));
+});
+
+it('offers an employer a demo, as an aside above the footer and not as a second hero', function (): void {
+    $response = $this->get('/');
+    $html = (string) $response->getContent();
+
+    // The sentence, up to the address it points at: the address itself is the anchor and is
+    // asserted as an href, so a page that prints the words without a link fails here.
+    [$before] = explode(':link', (string) __('catalog.landing.business.body'));
+
+    $response->assertOk()
+        ->assertSee($before, false)
+        // The address is the link, and the link is the address: one href, spelled out.
+        ->assertSee('href="mailto:vakproef@markmeijerman.nl"', false)
+        ->assertSee('>vakproef@markmeijerman.nl</a>', false);
+
+    $address = strpos($html, 'mailto:vakproef@markmeijerman.nl');
+    $footer = strpos($html, '<footer class="shell-footer">');
+
+    expect(substr_count($html, 'mailto:vakproef@markmeijerman.nl'))->toBe(1)
+        ->and($address)->not->toBeFalse()
+        ->and($footer)->not->toBeFalse()
+        // Above the footer, where an aside belongs: the footer is who this is, the block
+        // is the one thing a visitor who is not a learner can still want.
+        ->and((int) $address)->toBeLessThan((int) $footer)
+        // No second primary action: a hero under the hero is two front doors.
+        ->and(substr_count($html, 'button--primary'))->toBe(1);
+});
+
+it('translates the demo block, in both locales, from one address', function (): void {
+    // The address is one value, the sentence around it is another, and neither is written
+    // in a view: a demo address typed into a Blade file is an address an instance cannot
+    // change and a translator cannot see.
+    expect(__('catalog.landing.business.email', [], 'nl'))->toBe('vakproef@markmeijerman.nl')
+        ->and(__('catalog.landing.business.email', [], 'en'))->toBe('vakproef@markmeijerman.nl')
+        ->and(__('catalog.landing.business.body', [], 'en'))->toContain(':link')
+        ->and(__('catalog.landing.business.body', [], 'nl'))->toContain(':link');
+
+    $english = (string) $this->withCookie(VisitorPreferences::LOCALE_COOKIE, 'en')->get('/')->getContent();
+
+    expect($english)->toContain('href="mailto:vakproef@markmeijerman.nl"')
+        ->and($english)->toContain('Send a mail to')
+        ->and($english)->not->toContain('Stuur een mail naar');
+
+    $offenders = [];
+
+    foreach (Finder::create()->files()->in(resource_path('views'))->name('*.blade.php') as $view) {
+        if (str_contains((string) file_get_contents($view->getPathname()), 'vakproef@markmeijerman.nl')) {
+            $offenders[] = $view->getRelativePathname();
+        }
+    }
+
+    expect($offenders)->toBe([]);
 });

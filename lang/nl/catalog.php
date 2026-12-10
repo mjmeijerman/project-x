@@ -104,6 +104,13 @@ return [
         ],
         'courses_note' => 'Deze cursussen gaan open met een uitnodiging van je opleider.',
         'course_invite_only' => 'Alleen met een uitnodiging',
+        // The aside for an employer who is not here for a course but for a platform of
+        // their own: one sentence, the address in the sentence, and no second hero. The
+        // address is a key of its own so no file builds the mailto by hand.
+        'business' => [
+            'body' => 'Heb je zelf behoefte aan een online leeromgeving voor je bedrijf of wil je graag een demo? Stuur een mail naar :link.',
+            'email' => 'vakproef@markmeijerman.nl',
+        ],
         'footer_contact' => 'Vragen over je opleiding? Je opleider helpt je verder.',
         // The two pages that are not a page. Their words live here because the errors file
         // is the domain's own catalogue - one sentence per exception code, and a test pins
