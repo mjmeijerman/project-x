@@ -76,7 +76,7 @@ return [
         'dark' => 'Dark',
         'skip' => 'Skip to the content',
         'footer' => 'A learning environment by :brand',
-        'credit' => 'Built by <a href="https://markmeijerman.nl" target="_blank" rel="noopener noreferrer">Mark Meijerman</a>',
+        'credit' => 'Built by <a href="https://markmeijerman.nl" target="_blank" rel="noopener noreferrer">markmeijerman.nl</a>',
         'greeting' => 'Hello :name',
         'impersonating' => 'You are signed in as :name',
         'back_to_admin' => 'Back to admin',

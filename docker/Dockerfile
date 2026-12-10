@@ -12,7 +12,7 @@ ARG UID=1000
 ARG GID=1000
 
 LABEL org.opencontainers.image.title="vakproef" \
-      org.opencontainers.image.description="Vakproef - medical training and certification platform" \
+      org.opencontainers.image.description="Vakproef - training and certification platform" \
       org.opencontainers.image.source="https://github.com/mjmeijerman/vakproef"
 
 # PW-18, second half. The base tag is a snapshot of Debian trixie, and Debian keeps

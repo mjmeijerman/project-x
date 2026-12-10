@@ -173,6 +173,14 @@ final class AdminPanelProvider extends PanelProvider
                 // admin page; this hook is the only place the top bar lends to it.
                 static fn (): string => view('filament.panel-brand-name')->render(),
             )
+            ->renderHook(
+                PanelsRenderHook::FOOTER,
+                // Who built this, on every panel page - the signed-in screens and the
+                // login form both, because Filament renders this hook in `layout/index`
+                // and in `layout/simple`. Registered once here instead of on each page:
+                // a page that forgets it is a page that credits nobody.
+                static fn (): string => view('filament.panel-credit')->render(),
+            )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

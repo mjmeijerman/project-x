@@ -70,7 +70,9 @@ function avatarSvgs(string $html): array
  *
  * This is the policy's promise in markup form: `img-src 'self' data:` means no replaced
  * element may name another origin, and a page that does is one the policy breaks (or one
- * somebody widened the policy for).
+ * somebody widened the policy for). The credit in the panel's footer is the one exception
+ * a page may carry - an anchor a reader follows, not an image the browser fetches - and
+ * the test that uses this names it instead of filtering it out here.
  *
  * @return list<string>
  */
@@ -120,8 +122,12 @@ it('draws the admin’s initials itself, from this instance’s own bytes', func
     // The third-party URL the policy blocks: gone from the page, not merely un-drawn.
     expect($html)->not->toContain('ui-avatars');
 
-    // And nothing else on the page reaches for another origin either.
-    expect(foreignHosts($html))->toBe([]);
+    // And nothing else on the page reaches for another origin either. The one foreign host
+    // is the credit's, in the footer: an `<a href>` a reader may follow, never an element
+    // the browser fetches, which is what `img-src 'self' data: blob:` speaks about. Named
+    // rather than allowed by pattern - a second foreign host fails here as loudly as the
+    // avatar URL did.
+    expect(foreignHosts($html))->toBe(['markmeijerman.nl']);
 });
 
 it('skips the punctuation in a name, the way Filament’s own rule does', function (): void {

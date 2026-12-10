@@ -24,24 +24,24 @@ it('renders the switch itself, in both languages', function (): void {
 
 it('says what the instance says in its own language by default', function (): void {
     $this->get('/')
-        ->assertSee('Trainings- en certificeringsplatform voor de zorg.')
-        ->assertDontSee('Training and certification platform for healthcare.');
+        ->assertSee('Trainings- en certificeringsplatform.')
+        ->assertDontSee('Training and certification platform.');
 });
 
 it('changes the copy when the visitor picks English', function (): void {
     $this->withCookie(VisitorPreferences::LOCALE_COOKIE, 'en')
         ->get('/')
-        ->assertSee('Training and certification platform for healthcare.')
-        ->assertDontSee('Trainings- en certificeringsplatform voor de zorg.');
+        ->assertSee('Training and certification platform.')
+        ->assertDontSee('Trainings- en certificeringsplatform.');
 });
 
 it('remembers the choice across a reload', function (): void {
     $this->withCookie(VisitorPreferences::LOCALE_COOKIE, 'en')->get('/')
-        ->assertSee('Training and certification platform for healthcare.');
+        ->assertSee('Training and certification platform.');
 
     // A second request, as a reload: nothing in the session, only the cookie.
     $this->withCookie(VisitorPreferences::LOCALE_COOKIE, 'en')->get('/')
-        ->assertSee('Training and certification platform for healthcare.');
+        ->assertSee('Training and certification platform.');
 });
 
 it('stores the choice in a cookie and a session', function (): void {
@@ -65,5 +65,5 @@ it('leaves the panel in the admin language, whatever the visitor chose', functio
         ->get('/admin')
         ->assertOk()
         ->assertSee('Dashboard')
-        ->assertDontSee('Training and certification platform for healthcare.');
+        ->assertDontSee('Training and certification platform.');
 });

@@ -91,6 +91,15 @@ for (const width of [1280, 375]) {
     const origin = new URL(page.url()).origin
 
     for (const href of hrefs) {
+      // A `mailto:` is not a page this application answers and not a url the browser can
+      // fetch: a visitor's own mail client opens it. The demo address on the front door is
+      // the only one, and it is named rather than requested.
+      if (href.startsWith('mailto:')) {
+        expect(href, 'the front door mails one address').toBe('mailto:vakproef@markmeijerman.nl')
+
+        continue
+      }
+
       // Another site is not a page this application answers, and the front door carries
       // exactly one: the builder's credit in the footer. Following it would make the
       // journey depend on somebody else's server, so it is named instead - a second
