@@ -30,11 +30,20 @@ beforeEach(function (): void {
     Mail::fake();
 });
 
+/**
+ * Livewire's `test()` returns a Testable typed by its component; naming the page here is
+ * what keeps `instance()` a ListAdmins instead of a bare Component.
+ *
+ * @return Testable<ListAdmins>
+ */
 function inviteAdmin(string $name, string $email): Testable
 {
-    return Livewire::actingAs(anAdmin(), 'admin')
+    /** @var Testable<ListAdmins> $page */
+    $page = Livewire::actingAs(anAdmin(), 'admin')
         ->test(ListAdmins::class)
         ->callAction(TestAction::make('invite')->table(), data: ['name' => $name, 'email' => $email]);
+
+    return $page;
 }
 
 /**

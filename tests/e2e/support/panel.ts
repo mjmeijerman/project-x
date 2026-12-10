@@ -39,13 +39,22 @@ const TOAST_MS = 2_000;
 
 /**
  * The POST that runs a panel action, as opposed to the one Filament sends to pull toasts:
- * the notification component polls `/livewire/update`, so "a POST to /livewire/" answered
- * with a 200 that did nothing at all, and the action's own answer went unread.
+ * the notification component polls the same endpoint, so "a POST that was answered with a
+ * 200 and did nothing at all" is what the action's own answer went unread as.
+ *
+ * The endpoint's path is not `/livewire/update` any more: Livewire prefixes every one of
+ * its routes with a hash of `APP_KEY` (`/livewire-<hash>/update`, see
+ * `EndpointResolver::prefix()`), so an invitation that the panel carried out perfectly - a
+ * `mountAction` and a `callMountedAction` answered with a success toast - matched nothing
+ * here and was reported as a button that never became the button. Match the shape, not the
+ * hash: the hash is per installation and this test does not own it.
  */
+const LIVEWIRE_UPDATE = /\/livewire-[^/]+\/update$/;
+
 const ACTION_CALL = /call(?:Mounted|Table)?Action/;
 
 function isActionCall(response: Response): boolean {
-  if (response.request().method() !== 'POST' || !response.url().includes('/livewire/')) {
+  if (response.request().method() !== 'POST' || !LIVEWIRE_UPDATE.test(response.url())) {
     return false;
   }
 
