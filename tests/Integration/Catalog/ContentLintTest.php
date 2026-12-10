@@ -22,7 +22,7 @@ it('catches a doubled article, a stray Dutch word and a whisper from the intervi
     'first person' => ['nl/00-setup.md', 'Ik heb de migratie gisteren gedraaid.', 'first person'],
     'the interview' => ['nl/00-setup.md', 'Dit is de vacaturestack die je gaat gebruiken.', 'forbidden word'],
     'an undefined project' => ['nl/00-setup.md', 'In het eindproject-project bouw je dit.', 'eindproject'],
-    'the repository on disk' => ['nl/00-setup.md', 'Zie /home/mark/projects/project-x voor de code.', 'repository path'],
+    'the repository on disk' => ['nl/00-setup.md', 'Zie /home/mark/projects/vakproef voor de code.', 'repository path'],
     // Translated sentence by sentence, headings left in Dutch: the seeder then finds no
     // body, and the course stops being publishable without anyone touching a sentence.
     'an English lesson with Dutch headings' => ['en/00-setup.md', "---\ntitle: Setup\n---\n\n## Wat je hier leert\n\nA paragraph.\n\n## Uitleg\n\nAnother paragraph.\n", 'lesson section heading'],

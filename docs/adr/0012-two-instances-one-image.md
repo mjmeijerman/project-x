@@ -41,7 +41,7 @@ Considered and rejected:
 
 ## Decision
 
-CI is the only producer. Its `image` job pushes `ghcr.io/mjmeijerman/project-x/app:<commit
+CI is the only producer. Its `image` job pushes `ghcr.io/mjmeijerman/vakproef/app:<commit
 sha>` on a push to `main`. A second workflow, `.github/workflows/deploy.yml`, triggers on
 `workflow_run` of `ci` for `main`, checks that the sha's manifest exists in GHCR, and then
 deploys to two GitHub Environments (`vakproef1`, `vakproef2`) as a matrix with
@@ -50,6 +50,13 @@ instance URL; nothing about a customer is in the repository. The container regis
 on the server uses the run's own `GITHUB_TOKEN`, scoped by `packages: read`, and not a
 long-lived personal access token: one secret fewer to create, rotate and leak, and the
 login is repeated on every deploy, right before the pull that needs it.
+
+The package did not rename itself with the repository: GHCR keeps the images built under
+the previous repository name in a package of that name, so a rollback to a tag built before the
+rename pulls from there, and whether that package is still linked to this repository (and so
+still readable by the deploy's `packages: read` token) is checked on the first deploy after the
+rename instead of assumed. A tag built after it lives in `ghcr.io/mjmeijerman/vakproef/app`, and
+that is the package a rollback should reach for.
 
 One compose file, `deploy/docker-compose.prod.yml`, parameterised by an environment file
 that lives only on the server: `INSTANCE` (the compose project, so containers, network and
