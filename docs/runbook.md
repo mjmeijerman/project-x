@@ -194,6 +194,14 @@ Een merge naar `main` deployed vanzelf, als de gate groen is. De keten:
    images van vóór de rename staan nog in het pakket onder de oude naam. Een terugrol naar
    zo'n tag pullt daar vandaan: controleer bij de eerste deploy na de rename dat de `image`-job
    naar het nieuwe pakket pushte en dat `deploy-staging` die tag vindt.
+
+   **Actie vóór die eerste deploy.** `IMAGE_REF` komt uit het instance-env op de server, niet
+   uit deze repository. Staat daar nog het pakket onder de oude repositorynaam
+   (`ghcr.io/mjmeijerman/<oude-naam>/app`), dan stopt
+   `deploy-instance.sh` bij de pull (`cannot pull ...: has CI pushed this commit's image`) en is
+   de stack niet aangeraakt - dat is een weigering, geen halve deploy. Zet in `/opt/vakproef1/.env`
+   en `/opt/vakproef2/.env` `IMAGE_REF=ghcr.io/mjmeijerman/vakproef/app`, of laat de regel weg
+   zodat de default van het script geldt.
 2. `.github/workflows/deploy.yml` start op `workflow_run` van `ci` en controleert eerst
    dat die tag echt in GHCR staat. Ontbreekt hij, dan is de run rood en is er niets
    aangeraakt.
