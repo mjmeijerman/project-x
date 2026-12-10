@@ -95,6 +95,7 @@ it('names a group for every key it ships, with nothing quietly in Overig', funct
         'trainee.shell.back_to_admin',
         'trainee.shell.certificates',
         'trainee.shell.courses',
+        'trainee.shell.credit',
         'trainee.shell.dark',
         'trainee.shell.footer',
         'trainee.shell.greeting',

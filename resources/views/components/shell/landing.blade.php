@@ -111,5 +111,8 @@
             {{ $brand }} &middot;
             <a href="{{ url('/admin') }}">{{ __('app.staff') }}</a>
         </p>
+        {{-- The same quiet credit the learner and account shells carry: the landing page is
+             a visitor's only page, and who built the product is part of what it says. --}}
+        <x-shell.credit />
     </footer>
 </main>

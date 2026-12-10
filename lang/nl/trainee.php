@@ -78,6 +78,10 @@ return [
         'dark' => 'Donker',
         'skip' => 'Naar de inhoud',
         'footer' => 'Een leeromgeving van :brand',
+        // The credit under every page a visitor or a learner reads: the sentence and the
+        // anchor are one value, so a translator translates the words and the name cannot
+        // drift away from the link it belongs to.
+        'credit' => 'Gebouwd door <a href="https://markmeijerman.nl" target="_blank" rel="noopener noreferrer">Mark Meijerman</a>',
         'greeting' => 'Hallo :name',
         'impersonating' => 'Je bent ingelogd als :name',
         'back_to_admin' => 'Terug naar beheer',

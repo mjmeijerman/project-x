@@ -38,6 +38,7 @@
 
         <footer class="shell-footer">
             {{ __('trainee.shell.footer', ['brand' => $theme->brand]) }}
+            <x-shell.credit />
         </footer>
     </main>
 
