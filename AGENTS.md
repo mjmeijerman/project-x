@@ -5,9 +5,9 @@ first edit; the CI pipeline enforces most of it.
 
 ## What this project is
 
-Vakproef is a training and certification platform for medical professionals:
-courses are published, learners enrol and progress, exams lead to certificates
-that expire and can be revoked. Three bounded contexts, one Laravel application.
+Vakproef is a training and certification platform: courses are published,
+learners enrol and progress, exams lead to certificates that expire and can be
+revoked. Three bounded contexts, one Laravel application.
 
 ## Non-negotiables
 

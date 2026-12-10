@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "mjmeijerman/vakproef",
     "type": "project",
-    "description": "Vakproef - training and certification platform for medical professionals.",
+    "description": "Vakproef - training and certification platform.",
     "keywords": [
         "vakproef",
         "training",
