@@ -353,6 +353,39 @@
     .vp .landing-hero .note { margin: .85rem 0 0; max-width: 40ch; }
     .vp .landing-hero .meta { margin: .85rem 0 0; }
     .vp .landing-hero .meta a { color: var(--vakproef-primary); }
+
+    /* The demo band, directly under the hero: the one thing on this page for a visitor
+       who is not looking for a course but for a place of their own.
+
+       The surface is `--vakproef-surface` mixed with 8% of `--vakproef-primary`, so the
+       band is brand-tinted in whatever colour an admin set and dark in dark mode - both
+       halves are tokens, and no colour is written here. Text on that band is
+       `--vakproef-text`: the pair that the palette already guarantees at WCAG AA for body
+       text (4.5:1), and an 8% tint cannot pull it under, measured at 13.32:1 in the
+       shipped dark palette and 16.04:1 in the light one. The worst a brand colour can do
+       is 11.25:1 (white primary on the dark surface) - still AA, so an instance that sets
+       any colour keeps a readable band. The small label is `--vakproef-muted`, whose own
+       pair is guaranteed at 3:1 and measures 6.49:1 there at worst, so it clears body text
+       too. Full width of the content column, one padding, one radius: the same box the
+       block above uses, not a second design. */
+    .vp .landing-demo {
+        margin-top: var(--vakproef-density-section);
+        padding: calc(var(--vakproef-density-row) * 1.6) clamp(1.25rem, 4vw, 2rem);
+        border: 1px solid var(--vakproef-border);
+        border-radius: var(--vakproef-radius);
+        background: color-mix(in srgb, var(--vakproef-primary) 8%, var(--vakproef-surface));
+        color: var(--vakproef-text);
+    }
+    .vp .landing-demo-label { margin: 0 0 .35rem; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--vakproef-muted); }
+    /* One step above the block headings and nothing more: the hero stays the loudest type
+       on the page, and this is a band, not a second front door. */
+    .vp .landing-demo h2 { margin: 0 0 .5rem; font-size: 1.15rem; letter-spacing: -.005em; }
+    .vp .landing-demo-body { max-width: 52ch; margin: 0 0 1.25rem; }
+    .vp .landing-demo .button { min-height: 2.75rem; }
+    @media (max-width: 40rem) {
+        .vp .landing-demo .button { width: 100%; }
+    }
+
     .vp .card .status { margin: 0 0 .5rem; }
     .vp .landing .card ul { margin: .5rem 0 0; padding-left: 1.1rem; display: grid; gap: .4rem; font-size: .95rem; }
 

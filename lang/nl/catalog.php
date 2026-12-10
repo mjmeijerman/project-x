@@ -104,11 +104,15 @@ return [
         ],
         'courses_note' => 'Deze cursussen gaan open met een uitnodiging van je opleider.',
         'course_invite_only' => 'Alleen met een uitnodiging',
-        // The aside for an employer who is not here for a course but for a platform of
-        // their own: one sentence, the address in the sentence, and no second hero. The
-        // address is a key of its own so no file builds the mailto by hand.
-        'business' => [
-            'body' => 'Heb je zelf behoefte aan een online leeromgeving voor je bedrijf of wil je graag een demo? Stuur een mail naar :link.',
+        // The demo band under the hero: a visitor who is not here for a course but for an
+        // environment of their own. A label, a heading, one sentence and one mail action;
+        // the address is a key of its own so no view builds the mailto by hand. Calm on
+        // purpose - an invitation, not an advertisement.
+        'demo' => [
+            'label' => 'Demo',
+            'heading' => 'Deze omgeving is een demo',
+            'body' => 'Wil je zelf een online leeromgeving voor je bedrijf, of eerst een demo zien?',
+            'action' => 'Vraag een demo aan',
             'email' => 'vakproef@markmeijerman.nl',
         ],
         'footer_contact' => 'Vragen over je opleiding? Je opleider helpt je verder.',
