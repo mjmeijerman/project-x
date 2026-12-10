@@ -126,6 +126,30 @@ for (const width of [1280, 375]) {
   })
 }
 
+test('the demo band sits under the hero, and its tint comes from the instance', async ({ page }) => {
+  await page.goto('/')
+
+  // One band, and it is the hero's next sibling: a stranger meets the invitation before
+  // the proof, the sample certificate and the course list.
+  const band = page.locator('.landing-demo')
+  await expect(band).toHaveCount(1)
+  await expect(page.locator('.landing-hero + .landing-demo')).toHaveCount(1)
+
+  // Not the footer's, and said once: the page carries one address, as a button.
+  await expect(page.locator('footer .landing-demo')).toHaveCount(0)
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(1)
+  await expect(band.locator('a[href]')).toHaveAttribute('href', 'mailto:vakproef@markmeijerman.nl')
+
+  // The band is tinted from the tokens (`--vakproef-surface` mixed with the instance's
+  // primary): a `color-mix` the browser refuses paints nothing, and a band that is the
+  // page's own background is the footnote it replaces.
+  const bandFill = await band.evaluate((element) => getComputedStyle(element).backgroundColor)
+  const pageFill = await page.evaluate(() => getComputedStyle(document.querySelector('.vp') as Element).backgroundColor)
+
+  expect(bandFill, 'the band has no background of its own').not.toBe('rgba(0, 0, 0, 0)')
+  expect(bandFill, 'the band is the page background').not.toBe(pageFill)
+})
+
 test('the sample certificate is drawn from the instance, not pasted in as a picture', async ({ page }) => {
   await page.goto('/')
 
