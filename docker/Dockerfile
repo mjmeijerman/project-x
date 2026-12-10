@@ -131,7 +131,7 @@ CMD ["php-fpm"]
 # ---------------------------------------------------------------------------
 # assets: node build of the frontend, shared with the prod stage
 # ---------------------------------------------------------------------------
-FROM node:22-alpine AS assets
+FROM node:24-alpine AS assets
 
 WORKDIR /build
 
