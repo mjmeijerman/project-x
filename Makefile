@@ -274,7 +274,7 @@ e2e-check:
 E2E_DB_ENV := GATE_PROJECT=$(TEST_PROJECT) GATE_COMPOSE_FILE=docker/compose.test.yml GATE_OVERRIDE=$(COMPOSE_OVERRIDE)
 E2E_RESEED := $(E2E_DB_ENV) ./scripts/e2e-reseed.sh $(TEST_DATABASE)
 
-E2E_IMAGE := vakproef/e2e:1.56.0
+E2E_IMAGE := vakproef/e2e:1.65.2
 
 # The journey's own image, built once. Its command used to `npm install
 # @playwright/test` on every one of the nine invocations, which is nine downloads from
