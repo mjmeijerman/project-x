@@ -6,6 +6,7 @@ use App\Filament\Resources\CertificateResource\Pages\ListCertificates;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Vakproef\Certification\Infrastructure\Persistence\CertificateRecord;
 
@@ -71,9 +72,10 @@ it('opens the certificate page a trainee can hand to somebody, in its own tab', 
         ->assertActionVisible(TestAction::make('open')->table($record))
         ->assertActionHasUrl(TestAction::make('open')->table($record), route('certificates.show', ['number' => 'CERT-2026-000123']));
 
-    $action = Livewire::actingAs($admin, 'admin')
-        ->test(ListCertificates::class)
-        ->instance()
+    /** @var Testable<ListCertificates> $page */
+    $page = Livewire::actingAs($admin, 'admin')->test(ListCertificates::class);
+
+    $action = $page->instance()
         ->getTable()
         ->getFlatActions()['open'];
 
@@ -98,7 +100,9 @@ it('has no page that shows a single certificate', function (): void {
 it('offers the row exactly two actions, and no link into a record', function (): void {
     $admin = anAdmin();
     $record = CertificateRecord::query()->findOrFail(uuid(500)->toString());
-    $table = Livewire::actingAs($admin, 'admin')->test(ListCertificates::class)->instance()->getTable();
+    /** @var Testable<ListCertificates> $page */
+    $page = Livewire::actingAs($admin, 'admin')->test(ListCertificates::class);
+    $table = $page->instance()->getTable();
 
     // `open` is the page an employer is handed, in its own tab; `revoke` is the write.
     // An eye that opened an empty screen was the third, and it is the one that went.

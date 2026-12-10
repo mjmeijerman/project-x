@@ -9,6 +9,7 @@ use Filament\Forms\Components\ColorPicker;
 use Filament\Schemas\Components\Section;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Vakproef\Shared\Domain\Theme\Palette;
 use Vakproef\Shared\Domain\Theme\ThemeTokens;
@@ -270,6 +271,7 @@ it('names every colour in Dutch, and no custom property reaches the page', funct
 });
 
 it('renders the shared brand colours once, and each mode override in its own section', function (): void {
+    /** @var Testable<AppearanceSettings> $page */
     $page = Livewire::actingAs(anAdmin(), 'admin')->test(AppearanceSettings::class);
 
     // Flat, not top level: the fields live under sections and inside the mode tabs.

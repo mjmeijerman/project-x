@@ -89,12 +89,16 @@ function openedSheet(CourseRecord $course, string $owner): array
  * the one already open.
  *
  * @param  array<string, mixed>  $data
+ * @return Testable<ViewCourse>
  */
 function saveSheet(AdminUser $admin, CourseRecord $course, array $data): Testable
 {
-    return Livewire::actingAs($admin, 'admin')
+    /** @var Testable<ViewCourse> $page */
+    $page = Livewire::actingAs($admin, 'admin')
         ->test(ViewCourse::class, ['record' => $course->id])
         ->callAction('questions', data: $data);
+
+    return $page;
 }
 
 /**
