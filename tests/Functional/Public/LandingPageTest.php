@@ -81,6 +81,16 @@ it('says how a visitor gets in, and never links at a wall', function (): void {
             continue;
         }
 
+        // A link to another site is not a page this application answers, and the front
+        // door carries exactly one: the builder's credit in the footer. Fetching it here
+        // would make the suite depend on somebody else's server, so it is named instead -
+        // a second external link fails as loudly as a wall does.
+        if (parse_url($href, PHP_URL_HOST) !== parse_url((string) route('home'), PHP_URL_HOST)) {
+            expect($href)->toBe('https://markmeijerman.nl');
+
+            continue;
+        }
+
         $answer = $this->get($href);
 
         expect($answer->status())->toBeLessThan(400, "The front door links to {$href}, which answers {$answer->status()} to a visitor.");

@@ -88,7 +88,19 @@ for (const width of [1280, 375]) {
 
     expect(hrefs.length).toBeGreaterThan(0)
 
+    const origin = new URL(page.url()).origin
+
     for (const href of hrefs) {
+      // Another site is not a page this application answers, and the front door carries
+      // exactly one: the builder's credit in the footer. Following it would make the
+      // journey depend on somebody else's server, so it is named instead - a second
+      // external link fails as loudly as a wall does.
+      if (new URL(href).origin !== origin) {
+        expect(new URL(href).origin, 'the front door links off this site').toBe('https://markmeijerman.nl')
+
+        continue
+      }
+
       const answer = await page.request.get(href, { maxRedirects: 0 })
 
       expect(answer.status(), `${href} answers ${answer.status()} to a visitor`).toBeLessThan(400)
