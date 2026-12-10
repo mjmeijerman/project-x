@@ -96,7 +96,11 @@ final class ContentLint
             $problems[] = 'eindproject named outside the capstone lesson';
         }
 
-        if (preg_match('#(/home/|github\.com|project-x)#i', $prose) === 1) {
+        // A lesson that says where the code lives says something about one machine, not about
+        // the subject: a checkout path and a GitHub link are the two shapes it takes. The old
+        // repository identifier that used to sit in this pattern is now read tree-wide by
+        // tests/Arch/NoLegacyNameTest.php, which is the guard that can spell it in parts.
+        if (preg_match('#(/home/|github\.com)#i', $prose) === 1) {
             $problems[] = 'repository path';
         }
 

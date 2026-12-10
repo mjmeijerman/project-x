@@ -50,7 +50,7 @@ it('parameterises the one production compose file per instance', function (): vo
     // customers in one stack.
     expect($compose)->toContain('name: ${INSTANCE:-vakproef}')
         // The image CI built, and the tag of the commit it built it from. No `latest`.
-        ->toContain('${IMAGE_REF:-ghcr.io/mjmeijerman/project-x/app}:${IMAGE_TAG:-latest}')
+        ->toContain('${IMAGE_REF:-ghcr.io/mjmeijerman/vakproef/app}:${IMAGE_TAG:-latest}')
         // The one published port, on the loopback: the host's nginx points a vhost here.
         // Required, never defaulted: an invented 8095 per instance is how the second
         // instance on the host was deployed on the first one's port.

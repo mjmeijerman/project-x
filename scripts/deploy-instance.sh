@@ -127,7 +127,7 @@ case "$APP_PORT" in
     *[!0-9]*) die "APP_PORT must be a port number, and \"$APP_PORT\" is not" ;;
 esac
 APP_URL="$(env_get APP_URL)"
-IMAGE_REF="$(env_get IMAGE_REF)"; IMAGE_REF="${IMAGE_REF:-ghcr.io/mjmeijerman/project-x/app}"
+IMAGE_REF="$(env_get IMAGE_REF)"; IMAGE_REF="${IMAGE_REF:-ghcr.io/mjmeijerman/vakproef/app}"
 
 # The host half of APP_URL: the Host header the health check sends, so the request goes
 # through the same trusted-host test a browser does (PW-12).

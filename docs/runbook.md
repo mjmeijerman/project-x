@@ -189,7 +189,11 @@ which prints a generated password when none is given.
 Een merge naar `main` deployed vanzelf, als de gate groen is. De keten:
 
 1. CI bouwt de productie-image één keer en pusht hem op `main` als
-   `ghcr.io/mjmeijerman/project-x/app:<commit-sha>` (job `image` in `ci.yml`).
+   `ghcr.io/mjmeijerman/vakproef/app:<commit-sha>` (job `image` in `ci.yml`). Het pakket heet
+   sinds de rename van de repository `vakproef`; GHCR hernoemt een pakket niet mee, dus de
+   images van vóór de rename staan nog in het pakket onder de oude naam. Een terugrol naar
+   zo'n tag pullt daar vandaan: controleer bij de eerste deploy na de rename dat de `image`-job
+   naar het nieuwe pakket pushte en dat `deploy-staging` die tag vindt.
 2. `.github/workflows/deploy.yml` start op `workflow_run` van `ci` en controleert eerst
    dat die tag echt in GHCR staat. Ontbreekt hij, dan is de run rood en is er niets
    aangeraakt.

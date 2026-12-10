@@ -23,7 +23,7 @@
 name: ${INSTANCE:-vakproef}
 
 x-prod: &prod
-  image: ${IMAGE_REF:-ghcr.io/mjmeijerman/project-x/app}:${IMAGE_TAG:-latest}
+  image: ${IMAGE_REF:-ghcr.io/mjmeijerman/vakproef/app}:${IMAGE_TAG:-latest}
   # The instance's settings and secrets, read from the instance directory. `environment`
   # below wins over this file: a value pinned here (APP_ENV, SESSION_SECURE_COOKIE,
   # MAIL_MAILER) cannot be softened by an environment file. Not required, so a smoke

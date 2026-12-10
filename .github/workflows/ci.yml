@@ -466,8 +466,11 @@ jobs:
         run: |
           timeout 60 make logs || true
           timeout 60 make test-logs || true
-          docker compose -p vakproef-project-x-test -f docker/compose.test.yml \
-            exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
+          # The test stack's compose project, derived the way the Makefile derives it
+          # (COMPOSE_PROJECT = vakproef-<checkout directory>, lowercased): a checkout that
+          # is not named after the repository is the normal case on a runner.
+          docker compose -p "vakproef-$(basename "$GITHUB_WORKSPACE" | tr 'A-Z' 'a-z')-test" \
+            -f docker/compose.test.yml exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
 
       # A failed journey is only diagnosable from the snapshot Playwright wrote next to
       # the spec, and that file dies with the runner. Keep it.
@@ -578,8 +581,11 @@ jobs:
         run: |
           timeout 60 make logs || true
           timeout 60 make test-logs || true
-          docker compose -p vakproef-project-x-test -f docker/compose.test.yml \
-            exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
+          # The test stack's compose project, derived the way the Makefile derives it
+          # (COMPOSE_PROJECT = vakproef-<checkout directory>, lowercased): a checkout that
+          # is not named after the repository is the normal case on a runner.
+          docker compose -p "vakproef-$(basename "$GITHUB_WORKSPACE" | tr 'A-Z' 'a-z')-test" \
+            -f docker/compose.test.yml exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
 
       # A failed journey is only diagnosable from the snapshot Playwright wrote next to
       # the spec, and that file dies with the runner. Keep it.

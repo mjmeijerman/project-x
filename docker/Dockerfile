@@ -13,7 +13,7 @@ ARG GID=1000
 
 LABEL org.opencontainers.image.title="vakproef" \
       org.opencontainers.image.description="Vakproef - medical training and certification platform" \
-      org.opencontainers.image.source="https://github.com/mjmeijerman/project-x"
+      org.opencontainers.image.source="https://github.com/mjmeijerman/vakproef"
 
 # PW-18, second half. The base tag is a snapshot of Debian trixie, and Debian keeps
 # publishing security updates for that point release after the snapshot. The RUN below

@@ -8,7 +8,7 @@ declare(strict_types=1);
  *
  * Written because the failure here is silent and expensive in a way nothing else in this
  * repository is. This repository has no branch protection and no rulesets
- * (`gh api repos/mjmeijerman/project-x/rules/branches/main` answers `[]`,
+ * (`gh api repos/mjmeijerman/vakproef/rules/branches/main` answers `[]`,
  * `/branches/main/protection` answers 404), so nothing outside .github decides whether a
  * dependency pull request may merge: `.github/workflows/dependabot-automerge.yml` does,
  * by reading the check runs of the head commit. A merge to main then builds the production
