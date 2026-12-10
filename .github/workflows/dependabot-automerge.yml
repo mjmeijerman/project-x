@@ -1,7 +1,7 @@
 # Auto-merge for Dependabot pull requests that pass the whole gate.
 #
 # THE TRAP THIS FILE IS SHAPED AROUND. This repository has no branch protection and no
-# rulesets: `gh api repos/mjmeijerman/project-x/rules/branches/main` answers `[]` and
+# rulesets: `gh api repos/mjmeijerman/vakproef/rules/branches/main` answers `[]` and
 # `/branches/main/protection` answers 404. `gh pr merge --auto` therefore has no
 # conditions to wait for and merges on the spot - it is not a gate, it is a merge, and
 # the repository even has auto-merge disabled, so the flag fails rather than waits. The
@@ -61,7 +61,7 @@ jobs:
 
       - name: What Dependabot is updating
         id: metadata
-        uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 

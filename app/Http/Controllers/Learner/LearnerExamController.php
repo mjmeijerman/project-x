@@ -55,10 +55,17 @@ final readonly class LearnerExamController
             abort(404);
         }
 
+        // The questions are on the page for the attempt and for nothing else. An exam that
+        // has been attempted shows its score; the form is one GET away (`?retake=1`), and
+        // that GET is honoured only while a retry is actually open - the page is never
+        // asked whether it may draw a question, so a typed url cannot get past the rule.
+        $questionsVisible = $exam->canAttempt() && ($exam->attempts === 0 || $request->boolean('retake'));
+
         return view('learner.exam', [
             'course' => $view,
             'exam' => $exam,
             'everyLessonDone' => $view->isCompleted(),
+            'questionsVisible' => $questionsVisible,
         ]);
     }
 

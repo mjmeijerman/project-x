@@ -88,6 +88,15 @@ return [
         ],
         'courses_note' => 'These courses open with an invitation from your trainer.',
         'course_invite_only' => 'Invitation only',
+        // The same band as the Dutch file: an employer who wants an environment of their
+        // own, not a seat in this course. Same address, translated words.
+        'demo' => [
+            'label' => 'Demo',
+            'heading' => 'This environment is a demo',
+            'body' => 'Would you like an online learning environment for your own company, or would you like to see a demo first?',
+            'action' => 'Request a demo',
+            'email' => 'vakproef@markmeijerman.nl',
+        ],
         'footer_contact' => 'Questions about your training? Your trainer can help.',
         // The two pages that are not a page: see the Dutch file for why they sit here.
         'page_back' => 'Back to the front page',

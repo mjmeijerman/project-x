@@ -78,6 +78,11 @@ return [
         'dark' => 'Donker',
         'skip' => 'Naar de inhoud',
         'footer' => 'Een leeromgeving van :brand',
+        // The credit under every page a person can reach: the sentence and the anchor are
+        // one value, so a translator translates the words and the address cannot drift
+        // away from the link it belongs to. It names the domain, not the person: that is
+        // the address a visitor can act on, the name is not.
+        'credit' => 'Gebouwd door <a href="https://markmeijerman.nl" target="_blank" rel="noopener noreferrer">markmeijerman.nl</a>',
         'greeting' => 'Hallo :name',
         'impersonating' => 'Je bent ingelogd als :name',
         'back_to_admin' => 'Terug naar beheer',
@@ -147,6 +152,10 @@ return [
         'passed' => 'Gehaald',
         'failed' => 'Niet gehaald',
         'retry_at' => 'Je kunt het opnieuw proberen vanaf :time.',
+        // De knop die de vragen van de eindtoets terughaalt. De uitslag staat er al; dit is
+        // de enige manier om de toets nog eens te zien, en de server weigert hem zolang er
+        // geen nieuwe poging open is.
+        'retake' => 'Opnieuw proberen',
         'certificate' => 'Bekijk je certificaat',
         'minutes' => ':minutes minuten',
         'objectives' => 'Wat je hier leert',

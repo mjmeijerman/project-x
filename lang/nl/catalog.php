@@ -104,6 +104,17 @@ return [
         ],
         'courses_note' => 'Deze cursussen gaan open met een uitnodiging van je opleider.',
         'course_invite_only' => 'Alleen met een uitnodiging',
+        // The demo band under the hero: a visitor who is not here for a course but for an
+        // environment of their own. A label, a heading, one sentence and one mail action;
+        // the address is a key of its own so no view builds the mailto by hand. Calm on
+        // purpose - an invitation, not an advertisement.
+        'demo' => [
+            'label' => 'Demo',
+            'heading' => 'Deze omgeving is een demo',
+            'body' => 'Wil je zelf een online leeromgeving voor je bedrijf, of eerst een demo zien?',
+            'action' => 'Vraag een demo aan',
+            'email' => 'vakproef@markmeijerman.nl',
+        ],
         'footer_contact' => 'Vragen over je opleiding? Je opleider helpt je verder.',
         // The two pages that are not a page. Their words live here because the errors file
         // is the domain's own catalogue - one sentence per exception code, and a test pins

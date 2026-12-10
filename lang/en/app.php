@@ -7,7 +7,7 @@ declare(strict_types=1);
  * keys exist, an override only changes a value.
  */
 return [
-    'tagline' => 'Training and certification platform for healthcare.',
+    'tagline' => 'Training and certification platform.',
     'intro' => 'Work through the lessons at your own pace, take the final exam and earn your certificate. All in one place, in Dutch and in English.',
     // The front door: two doors, the courses on offer, and how it works.
     'door_courses' => 'Go to my courses',

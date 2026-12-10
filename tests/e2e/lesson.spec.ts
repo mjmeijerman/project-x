@@ -99,6 +99,10 @@ test('checking the answers of a lesson keeps the reader where they were', async 
   expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
   expect(box?.y ?? height).toBeLessThan(height);
 
+  // The lesson is answered once. The review stays on the page and the form is gone, so a
+  // second attempt cannot overwrite the verdict on the first.
+  await expect(page.locator('[data-quiz]')).toHaveCount(0);
+
   // And the position is not the top: the page did not start again.
   const after = await page.evaluate(() => window.scrollY);
   expect(after).toBeGreaterThan(0);

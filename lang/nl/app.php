@@ -8,7 +8,7 @@ declare(strict_types=1);
  * test keeps the two files in sync.
  */
 return [
-    'tagline' => 'Trainings- en certificeringsplatform voor de zorg.',
+    'tagline' => 'Trainings- en certificeringsplatform.',
     // The stranger reads this first: what the product does for them, not how it is built.
     'intro' => 'Volg de lessen in je eigen tempo, maak de eindtoets en haal je certificaat. Alles op één plek, in het Nederlands en in het Engels.',
     // The front door: two doors, the courses on offer, and how it works.

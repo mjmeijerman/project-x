@@ -1,4 +1,6 @@
-# Deploy both customers on vps1, from the image the gate just built.
+# Deploy both instances on vps1, from the image the gate just built: staging first, then
+# production, from one shas - a merge to main lands on https://staging.vakproef.nl and
+# reaches https://vakproef.nl only when that deploy succeeded.
 #
 # Why `workflow_run` and not `needs:` inside ci.yml, stated once:
 #
@@ -17,10 +19,23 @@
 # job below proves that tag exists before either instance is touched - a deploy that
 # failed because the image was missing would be a red run with no instance to blame.
 #
-# Two environments, one job definition: vakproef1 and vakproef2 are GitHub Environments,
-# each carrying its own host, deploy user and key. fail-fast is off on
-# purpose: a failing second instance must not cancel the first, and must not be hidden -
-# either failure makes the run red, and the summary names which instance is on what.
+# Two instances, two jobs, in that order: `deploy-staging` runs against the GitHub
+# Environment `vakproef2` (staging.vakproef.nl), `deploy-prod` against `vakproef1`
+# (vakproef.nl) and `needs:` the staging job. Each environment carries its own host,
+# deploy user and key, so a key taken for one instance cannot deploy the other.
+#
+# The order is the promotion and it is the only gate: a red staging deploy skips prod
+# entirely, and production keeps the tag it was already running. That is deliberate - the
+# operator wants promotion to happen on a green staging deploy, not on a person clicking
+# approve - so there is no `environment:` approval rule anywhere above, and adding one
+# would be a different decision, not a fix. The result check in deploy-prod's `if:` is
+# there so a later `always()` cannot quietly start production over a red stage: `needs:`
+# alone would still skip it, but nothing in the YAML would say why.
+#
+# A dispatch promotes the same way: the tag goes to staging first and to production when
+# that succeeded, because the tag has to be able to run on the box at all before it runs
+# in front of a customer. A production-only rollback is the command on the server
+# (docs/runbook.md, "Rollback").
 #
 # Every job waits for the gate's own verdict, and that is not decoration: `workflow_run`
 # fires on every completed run of `ci`, and `completed` includes cancelled and failed ones.
@@ -99,7 +114,7 @@ jobs:
           echo "IMAGE=$image" >> "$GITHUB_ENV"
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -116,34 +131,28 @@ jobs:
             exit 1
           fi
 
-  deploy:
-    name: deploy
+  # The stage. https://staging.vakproef.nl, which is the instance named vakproef2.
+  deploy-staging:
+    name: deploy-staging
     needs: image
     # The same verdict as `image`: a job that is only reachable through a skipped one is
     # still a job whose condition has to say why it may run.
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      # A failing instance 1 must not cancel instance 2, and instance 1 keeps whatever
-      # tag it was already running: the two are independent stacks with independent
-      # rollbacks. The run goes red on either, which is the point.
-      fail-fast: false
-      matrix:
-        instance: [vakproef1, vakproef2]
-    # One GitHub Environment per customer: the host, the deploy user, the key and the
-    # GHCR read token are per instance and are read from here, so a stolen
-    # vakproef1 credential cannot deploy vakproef2. The names are the instance names.
+    # The instance's GitHub Environment: host, deploy user, ssh key and the GHCR login are
+    # read from here. The names are the instance names; `vars.APP_URL` is the domain that
+    # instance answers to.
     environment:
-      name: ${{ matrix.instance }}
+      name: vakproef2
       url: ${{ vars.APP_URL }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy ${{ matrix.instance }}
+      - name: Deploy vakproef2 (staging)
         uses: ./.github/actions/deploy-instance
         with:
-          instance: ${{ matrix.instance }}
+          instance: vakproef2
           tag: ${{ needs.image.outputs.tag }}
           host: ${{ vars.DEPLOY_HOST }}
           user: ${{ vars.DEPLOY_USER }}
@@ -158,31 +167,43 @@ jobs:
           ghcr-user: ${{ github.actor }}
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Where ${{ matrix.instance }} stands
-        if: always()
-        env:
-          INSTANCE: ${{ matrix.instance }}
-          JOB_STATUS: ${{ job.status }}
-          TAG: ${{ needs.image.outputs.tag }}
-        run: |
-          set -euo pipefail
+  # Production, and it waits for the stage: a red staging deploy never reaches a customer.
+  deploy-prod:
+    name: deploy-prod
+    # `image` for the tag, `deploy-staging` for the promotion. The staging result comes
+    # first and the gate's verdict after it: a dispatch carries no conclusion of its own,
+    # but it does not promote a tag the stage could not run either - and production never
+    # starts when the stage was skipped, cancelled or red, which leaves it on the tag of
+    # its previous successful deploy.
+    needs: [image, deploy-staging]
+    if: needs.deploy-staging.result == 'success' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: vakproef1
+      url: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v4
 
-          # One line per instance, in the run's summary, so "which customer is on which
-          # tag" is answered by the run page and not by ssh.
-          {
-            echo "### $INSTANCE"
-            echo
-            echo "| result | image tag |"
-            echo "| --- | --- |"
-            cell="\`$TAG\`"
-            printf '| %s | %s |\n' "$JOB_STATUS" "$cell"
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Deploy vakproef1 (production)
+        uses: ./.github/actions/deploy-instance
+        with:
+          instance: vakproef1
+          tag: ${{ needs.image.outputs.tag }}
+          host: ${{ vars.DEPLOY_HOST }}
+          user: ${{ vars.DEPLOY_USER }}
+          port: ${{ vars.DEPLOY_PORT }}
+          path: ${{ vars.DEPLOY_PATH }}
+          ssh-key: ${{ secrets.DEPLOY_SSH_KEY }}
+          known-hosts: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          ghcr-user: ${{ github.actor }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
 
   summary:
     name: summary
-    needs: [image, deploy]
+    needs: [image, deploy-staging, deploy-prod]
     # always(): this is the job that says a partial deploy happened, so it also runs when
-    # the deploy job was cancelled or skipped - and the conclusion guard, so a run of the
+    # a deploy job was cancelled or skipped - and the conclusion guard, so a run of the
     # gate that never reached a deploy is not reported as one.
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
@@ -190,23 +211,52 @@ jobs:
       - name: Both instances, or a red run
         env:
           IMAGE_RESULT: ${{ needs.image.result }}
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          STAGING_RESULT: ${{ needs.deploy-staging.result }}
+          PROD_RESULT: ${{ needs.deploy-prod.result }}
+          TAG: ${{ needs.image.outputs.tag }}
         run: |
           set -euo pipefail
 
           {
             echo "## Deploy"
             echo
+            echo "| instance | stage | result | image tag |"
+            echo "| --- | --- | --- | --- |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+          # The two questions a person has from the run page: which instance runs which
+          # tag, and - for one that did not deploy - that it is still on the tag of its
+          # previous good deploy, not on this one.
+          row() {
+            instance="$1"; stage="$2"; result="$3"
+
+            if [ "$result" = "success" ]; then
+              tag="\`$TAG\`"
+            else
+              tag='not this tag - still on its previous one'
+            fi
+
+            printf '| %s | %s | %s | %s |\n' "$instance" "$stage" "$result" "$tag" >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          row vakproef2 staging "$STAGING_RESULT"
+          row vakproef1 production "$PROD_RESULT"
+
+          echo >> "$GITHUB_STEP_SUMMARY"
 
           if [ "$IMAGE_RESULT" != "success" ]; then
             echo "::error::nothing was deployed: the image job did not find this commit's image in GHCR"
             exit 1
           fi
 
-          if [ "$DEPLOY_RESULT" != "success" ]; then
-            echo "::error::at least one instance failed to deploy; it was rolled back to its previous tag and this run is red"
+          if [ "$STAGING_RESULT" != "success" ]; then
+            echo "::error::staging (vakproef2) did not deploy: it was rolled back to its previous tag, production was not attempted and still runs the tag of its last good deploy"
             exit 1
           fi
 
-          echo "deploy: every instance is on the tag this run deployed"
+          if [ "$PROD_RESULT" != "success" ]; then
+            echo "::error::production (vakproef1) did not deploy although staging did: it was rolled back to its previous tag and this run is red"
+            exit 1
+          fi
+
+          echo "deploy: staging and production are both on $TAG, staging first"

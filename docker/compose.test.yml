@@ -225,7 +225,7 @@ services:
       context: .
       dockerfile: e2e.Dockerfile
     # Built once by `make e2e-image` (or `make ci`, which does it before the journey).
-    image: vakproef/e2e:1.56.0
+    image: vakproef/e2e:1.65.2
     working_dir: /e2e
     profiles: ["e2e"]
     # The same uid as the checkout: Playwright writes test-results/ and traces next

@@ -11,13 +11,13 @@
 # it symlinks that one directory into /e2e/node_modules at start: a spec that
 # `import { test } from '@playwright/test'` then resolves through the seam, and nothing
 # is copied or installed.
-FROM mcr.microsoft.com/playwright:v1.56.0-noble
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
 
 # The version is the image's own: the browsers and the library cannot drift apart.
 RUN mkdir -p /opt/e2e \
     && cd /opt/e2e \
     && npm init -y >/dev/null \
-    && npm install --no-audit --no-fund --no-package-lock @playwright/test@1.56.0 \
+    && npm install --no-audit --no-fund --no-package-lock @playwright/test@1.65.2 \
     && chmod -R a+rX /opt/e2e
 
 ENV NODE_PATH=/opt/e2e/node_modules

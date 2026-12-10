@@ -35,15 +35,32 @@
                 {{ __('trainee.courses.lessons') }}
             </x-shell.button>
         </div>
-    @elseif ($exam->retryAt !== null)
-        <x-shell.alert>{{ __('trainee.quiz.retry_at', ['time' => $exam->retryAt]) }}</x-shell.alert>
     @else
-        <div class="card">
-            <x-shell.quiz
-                :questions="$exam->questions"
-                :action="route('learner.exam.attempt', ['course' => $course->courseId])"
-                :submit="__('trainee.quiz.submit')"
-            />
-        </div>
+        @if ($exam->attempts > 0)
+            {{-- What the last attempt came to. The exam is the proof, not a study aid: a
+                 question that can be read after the attempt makes the next one a lookup,
+                 so the result stays and the questions wait behind the reveal below. --}}
+            <x-shell.alert tone="error">{{ __('trainee.quiz.failed') }}</x-shell.alert>
+        @endif
+
+        @if ($exam->retryAt !== null)
+            <x-shell.alert>{{ __('trainee.quiz.retry_at', ['time' => $exam->retryAt]) }}</x-shell.alert>
+        @endif
+
+        @if ($questionsVisible)
+            <div class="card">
+                <x-shell.quiz
+                    :questions="$exam->questions"
+                    :action="route('learner.exam.attempt', ['course' => $course->courseId])"
+                    :submit="__('trainee.quiz.submit')"
+                />
+            </div>
+        @elseif ($exam->attempts > 0 && $exam->retryAt === null)
+            {{-- One GET, honoured only while a retry is actually open: the server decided
+                 it, so a hand-typed url gets the same page as a pressed button. --}}
+            <div class="card-actions">
+                <x-shell.button :href="route('learner.exam.show', ['course' => $course->courseId, 'retake' => 1])">{{ __('trainee.quiz.retake') }}</x-shell.button>
+            </div>
+        @endif
     @endif
 @endsection

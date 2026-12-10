@@ -94,14 +94,14 @@ jobs:
           name: vakproef
 
       - name: Cache Composer downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.HOST_COMPOSER_CACHE }}
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
 
       - name: Cache npm downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.HOST_NPM_CACHE }}
           key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -115,6 +115,14 @@ jobs:
           sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
           sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
 
+      # The apt layer's cache key (docker/Dockerfile, `ARG DEBIAN_REFRESH`). Weekly, from
+      # the ISO week, deliberately not per run: a value that changed every time would make
+      # the base a cold build on every pull request, which is what the cache exists to
+      # avoid. One step per job, because a job's `env:` cannot run `date`.
+      - name: Debian refresh key (the apt layer's cache key)
+        id: refresh
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
       # -- the layer cache: where it lives, and what is in it right now ---------
 
       # A registry blip must cost the cache and nothing else. Run 46940809148 went red
@@ -126,7 +134,7 @@ jobs:
         id: ghcr
         if: env.CAN_WRITE_CACHE == 'true'
         continue-on-error: true
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -249,7 +257,7 @@ jobs:
       # -- the two images, cached per target -----------------------------------
 
       - name: Dev image (docker/Dockerfile, target dev)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
@@ -258,12 +266,13 @@ jobs:
           build-args: |
             UID=1000
             GID=1000
+            DEBIAN_REFRESH=${{ steps.refresh.outputs.week }}
           load: true
           cache-from: ${{ env.CACHE_FROM_DEV }}
           cache-to: ${{ env.CACHE_TO_DEV }}
 
       - name: Production image (docker/Dockerfile, target prod)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
@@ -276,6 +285,8 @@ jobs:
           push: ${{ env.PUSH_IMAGE == 'true' }}
           load: ${{ env.PUSH_IMAGE != 'true' }}
           tags: ${{ env.IMAGE_REF }}:${{ github.sha }}
+          build-args: |
+            DEBIAN_REFRESH=${{ steps.refresh.outputs.week }}
           cache-from: ${{ env.CACHE_FROM_PROD }}
           cache-to: ${{ env.CACHE_TO_PROD }}
 
@@ -336,14 +347,14 @@ jobs:
           name: vakproef
 
       - name: Cache Composer downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.HOST_COMPOSER_CACHE }}
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
 
       - name: Cache npm downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.HOST_NPM_CACHE }}
           key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -354,8 +365,16 @@ jobs:
           sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
           sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
 
+      # The apt layer's cache key (docker/Dockerfile, `ARG DEBIAN_REFRESH`). Weekly, from
+      # the ISO week, deliberately not per run: a value that changed every time would make
+      # the base a cold build on every pull request, which is what the cache exists to
+      # avoid. One step per job, because a job's `env:` cannot run `date`.
+      - name: Debian refresh key (the apt layer's cache key)
+        id: refresh
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
       - name: Dev image (cached layers, exported by the image job)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
@@ -364,6 +383,7 @@ jobs:
           build-args: |
             UID=1000
             GID=1000
+            DEBIAN_REFRESH=${{ steps.refresh.outputs.week }}
           load: true
           cache-from: type=gha,scope=dev
 
@@ -392,14 +412,14 @@ jobs:
           name: vakproef
 
       - name: Cache Composer downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.HOST_COMPOSER_CACHE }}
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
 
       - name: Cache npm downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.HOST_NPM_CACHE }}
           key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -410,8 +430,16 @@ jobs:
           sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
           sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
 
+      # The apt layer's cache key (docker/Dockerfile, `ARG DEBIAN_REFRESH`). Weekly, from
+      # the ISO week, deliberately not per run: a value that changed every time would make
+      # the base a cold build on every pull request, which is what the cache exists to
+      # avoid. One step per job, because a job's `env:` cannot run `date`.
+      - name: Debian refresh key (the apt layer's cache key)
+        id: refresh
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
       - name: Dev image (cached layers, exported by the image job)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
@@ -420,6 +448,7 @@ jobs:
           build-args: |
             UID=1000
             GID=1000
+            DEBIAN_REFRESH=${{ steps.refresh.outputs.week }}
           load: true
           cache-from: type=gha,scope=dev
 
@@ -437,14 +466,17 @@ jobs:
         run: |
           timeout 60 make logs || true
           timeout 60 make test-logs || true
-          docker compose -p vakproef-project-x-test -f docker/compose.test.yml \
-            exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
+          # The test stack's compose project, derived the way the Makefile derives it
+          # (COMPOSE_PROJECT = vakproef-<checkout directory>, lowercased): a checkout that
+          # is not named after the repository is the normal case on a runner.
+          docker compose -p "vakproef-$(basename "$GITHUB_WORKSPACE" | tr 'A-Z' 'a-z')-test" \
+            -f docker/compose.test.yml exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
 
       # A failed journey is only diagnosable from the snapshot Playwright wrote next to
       # the spec, and that file dies with the runner. Keep it.
       - name: Playwright results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: tests/e2e/test-results
@@ -473,14 +505,14 @@ jobs:
           name: vakproef
 
       - name: Cache Composer downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.HOST_COMPOSER_CACHE }}
           key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
 
       - name: Cache npm downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ env.HOST_NPM_CACHE }}
           key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -491,8 +523,16 @@ jobs:
           sudo mkdir -p "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
           sudo chmod -R 0777 "$HOST_COMPOSER_CACHE" "$HOST_NPM_CACHE"
 
+      # The apt layer's cache key (docker/Dockerfile, `ARG DEBIAN_REFRESH`). Weekly, from
+      # the ISO week, deliberately not per run: a value that changed every time would make
+      # the base a cold build on every pull request, which is what the cache exists to
+      # avoid. One step per job, because a job's `env:` cannot run `date`.
+      - name: Debian refresh key (the apt layer's cache key)
+        id: refresh
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
       - name: Dev image (cached layers, exported by the image job)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
@@ -501,17 +541,20 @@ jobs:
           build-args: |
             UID=1000
             GID=1000
+            DEBIAN_REFRESH=${{ steps.refresh.outputs.week }}
           load: true
           cache-from: type=gha,scope=dev
 
       - name: Production image (cached layers, exported by the image job)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: docker/Dockerfile
           target: prod
           tags: vakproef/app:prod
           load: true
+          build-args: |
+            DEBIAN_REFRESH=${{ steps.refresh.outputs.week }}
           cache-from: type=gha,scope=prod
 
       - name: Browser journey, smoke test, production image (make ci-browser)
@@ -538,14 +581,17 @@ jobs:
         run: |
           timeout 60 make logs || true
           timeout 60 make test-logs || true
-          docker compose -p vakproef-project-x-test -f docker/compose.test.yml \
-            exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
+          # The test stack's compose project, derived the way the Makefile derives it
+          # (COMPOSE_PROJECT = vakproef-<checkout directory>, lowercased): a checkout that
+          # is not named after the repository is the normal case on a runner.
+          docker compose -p "vakproef-$(basename "$GITHUB_WORKSPACE" | tr 'A-Z' 'a-z')-test" \
+            -f docker/compose.test.yml exec -T app tail -80 storage/logs/laravel.log 2>/dev/null || true
 
       # A failed journey is only diagnosable from the snapshot Playwright wrote next to
       # the spec, and that file dies with the runner. Keep it.
       - name: Playwright results
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: tests/e2e/test-results

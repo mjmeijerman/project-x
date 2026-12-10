@@ -38,7 +38,27 @@
         <p class="meta">{{ __('trainee.login.have_account') }} <a href="{{ route('login') }}">{{ __('app.door_login') }}</a></p>
     </section>
 
-    {{-- 2. What a learner and an administrator actually get. Every claim is a screen in
+    {{-- 2. The demo, said once and said early: an employer who is not here for a course but
+         for an environment of their own walks past this band before anything else, instead
+         of finding one sentence in a footnote under the courses. It is a band of its own
+         with a heading, one sentence and one mail action - not a second hero: the primary
+         action above stays the only filled button on the page.
+
+         Label, heading, sentence, action and address are five translation keys, so a
+         translator sees the whole invitation and no view spells the mailto out. The
+         address is a key of its own for the same reason.
+
+         The background is this instance's surface tinted with its own primary (see
+         `.landing-demo` in shell/styles.blade.php): brand-coloured for a customer whose
+         brand is not this one, dark in dark mode, and no colour written here. --}}
+    <section class="landing-demo" aria-labelledby="landing-demo-heading">
+        <p class="landing-demo-label">{{ __('catalog.landing.demo.label') }}</p>
+        <h2 id="landing-demo-heading">{{ __('catalog.landing.demo.heading') }}</h2>
+        <p class="landing-demo-body">{{ __('catalog.landing.demo.body') }}</p>
+        <a class="button button--secondary" href="mailto:{{ __('catalog.landing.demo.email') }}">{{ __('catalog.landing.demo.action') }}</a>
+    </section>
+
+    {{-- 3. What a learner and an administrator actually get. Every claim is a screen in
          this build: a check per lesson, an exam that opens after the lessons, a certificate
          with a number, expiry and a public verification page, and a panel that writes all
          of it. Nothing about a PDF, because there is no PDF. --}}
@@ -66,11 +86,11 @@
         </div>
     </section>
 
-    {{-- 3. The certificate is the hook, and it is this instance's certificate: the mark,
+    {{-- 4. The certificate is the hook, and it is this instance's certificate: the mark,
          the brand and every colour are the tokens the panel edits. --}}
     <x-shell.certificate-sample :brand="$brand" />
 
-    {{-- 4. How it works: an invitation, the lessons, the certificate. --}}
+    {{-- 5. How it works: an invitation, the lessons, the certificate. --}}
     <section class="landing-block">
         <h2>{{ __('app.steps_title') }}</h2>
         <ol class="steps">
@@ -80,7 +100,7 @@
         </ol>
     </section>
 
-    {{-- 5. What is published, honestly: a title, and how a visitor gets in. Never a link to
+    {{-- 6. What is published, honestly: a title, and how a visitor gets in. Never a link to
          a course, because a visitor has no seat yet and the course page would answer with a
          sign-in wall. --}}
     <section class="landing-block">
@@ -102,7 +122,7 @@
         @endif
     </section>
 
-    {{-- 6. The footer: who this is, how to reach them, and the administrator's door as one
+    {{-- 7. The footer: who this is, how to reach them, and the administrator's door as one
          quiet line. The language and palette switches are in the header, where every other
          page keeps them. --}}
     <footer class="shell-footer">
@@ -111,5 +131,8 @@
             {{ $brand }} &middot;
             <a href="{{ url('/admin') }}">{{ __('app.staff') }}</a>
         </p>
+        {{-- The same quiet credit the learner and account shells carry: the landing page is
+             a visitor's only page, and who built the product is part of what it says. --}}
+        <x-shell.credit />
     </footer>
 </main>

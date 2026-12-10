@@ -88,7 +88,28 @@ for (const width of [1280, 375]) {
 
     expect(hrefs.length).toBeGreaterThan(0)
 
+    const origin = new URL(page.url()).origin
+
     for (const href of hrefs) {
+      // A `mailto:` is not a page this application answers and not a url the browser can
+      // fetch: a visitor's own mail client opens it. The demo address on the front door is
+      // the only one, and it is named rather than requested.
+      if (href.startsWith('mailto:')) {
+        expect(href, 'the front door mails one address').toBe('mailto:vakproef@markmeijerman.nl')
+
+        continue
+      }
+
+      // Another site is not a page this application answers, and the front door carries
+      // exactly one: the builder's credit in the footer. Following it would make the
+      // journey depend on somebody else's server, so it is named instead - a second
+      // external link fails as loudly as a wall does.
+      if (new URL(href).origin !== origin) {
+        expect(new URL(href).origin, 'the front door links off this site').toBe('https://markmeijerman.nl')
+
+        continue
+      }
+
       const answer = await page.request.get(href, { maxRedirects: 0 })
 
       expect(answer.status(), `${href} answers ${answer.status()} to a visitor`).toBeLessThan(400)
@@ -104,6 +125,30 @@ for (const width of [1280, 375]) {
     }
   })
 }
+
+test('the demo band sits under the hero, and its tint comes from the instance', async ({ page }) => {
+  await page.goto('/')
+
+  // One band, and it is the hero's next sibling: a stranger meets the invitation before
+  // the proof, the sample certificate and the course list.
+  const band = page.locator('.landing-demo')
+  await expect(band).toHaveCount(1)
+  await expect(page.locator('.landing-hero + .landing-demo')).toHaveCount(1)
+
+  // Not the footer's, and said once: the page carries one address, as a button.
+  await expect(page.locator('footer .landing-demo')).toHaveCount(0)
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(1)
+  await expect(band.locator('a[href]')).toHaveAttribute('href', 'mailto:vakproef@markmeijerman.nl')
+
+  // The band is tinted from the tokens (`--vakproef-surface` mixed with the instance's
+  // primary): a `color-mix` the browser refuses paints nothing, and a band that is the
+  // page's own background is the footnote it replaces.
+  const bandFill = await band.evaluate((element) => getComputedStyle(element).backgroundColor)
+  const pageFill = await page.evaluate(() => getComputedStyle(document.querySelector('.vp') as Element).backgroundColor)
+
+  expect(bandFill, 'the band has no background of its own').not.toBe('rgba(0, 0, 0, 0)')
+  expect(bandFill, 'the band is the page background').not.toBe(pageFill)
+})
 
 test('the sample certificate is drawn from the instance, not pasted in as a picture', async ({ page }) => {
   await page.goto('/')
